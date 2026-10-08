@@ -16,6 +16,7 @@ func _ready() -> void:
 	marker.scale.y = 0.2
 	marker.visible = false
 	icon = Billboard.make(Icons.bubble("belt", Color("d9efff")))
+	icon.modulate.a = 0.0  # shown as a HUD card instead
 	icon.position = Vector3(0, 1.4, 0)
 	icon.visible = false
 	add_child(icon)

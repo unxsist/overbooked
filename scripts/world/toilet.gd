@@ -27,6 +27,7 @@ func _ready() -> void:
 	sign_light.position = Vector3(0.3, 1.45, -0.7)
 	add_child(sign_light)
 	dirty_icon = Billboard.make(Icons.bubble("clean", Color("e9ffe4")))
+	dirty_icon.modulate.a = 0.0  # shown as a HUD card instead
 	dirty_icon.position = Vector3(0, 2.0, 0)
 	dirty_icon.visible = false
 	add_child(dirty_icon)

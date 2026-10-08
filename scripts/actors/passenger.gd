@@ -125,6 +125,7 @@ func _ready() -> void:
 	pbar.position = Vector3(0, 1.17, 0)
 	pbar.visible = false
 	add_child(pbar)
+	pbar.modulate.a = 0.0  # patience shown on the HUD request card
 	call_light = OmniLight3D.new()
 	call_light.light_color = Color("ffb84a")
 	call_light.omni_range = 1.3

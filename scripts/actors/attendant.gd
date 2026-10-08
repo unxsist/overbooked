@@ -129,6 +129,14 @@ func _update_prompt() -> void:
 			"use": lines.append([InputHub.hint(device, "use"), pr[1]])
 			"hold": lines.append(["Hold " + InputHub.hint(device, "use"), pr[1]])
 			_: lines.append(["", pr[1]])
+	# keep it to the single most useful line: target actions beat throw/drop
+	if lines.size() > 1:
+		var pick: Array = lines[0]
+		for ln in lines:
+			if ln[0].begins_with("Hold") or (ln[0] != "" and not ln[1].begins_with("Throw") and not ln[1].begins_with("Drop")):
+				pick = ln
+				break
+		lines = [pick]
 	prompt_lines = lines
 
 

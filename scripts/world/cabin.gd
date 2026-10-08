@@ -526,6 +526,7 @@ func _build_crew_spots() -> void:
 		var mk := Billboard.make(Icons.bubble("sit", Color("fff1b0")), 0.034)
 		mk.position = p + Vector3(0, 1.5, 0)
 		mk.visible = false
+		mk.modulate.a = 0.0  # shown as a HUD card instead
 		add_child(mk)
 		jump_markers.append(mk)
 	# safety demo spots in the aisle (front section and the exit row)

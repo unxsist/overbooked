@@ -24,6 +24,7 @@ func _ready() -> void:
 	mi.position.y = 0.005
 	add_child(mi)
 	var icon := Billboard.make(Icons.bubble("clean", Color("e4f4ff")), 0.022)
+	icon.modulate.a = 0.0  # shown as a HUD card instead
 	icon.position = Vector3(0, 0.8, 0)
 	add_child(icon)
 

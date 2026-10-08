@@ -71,6 +71,8 @@ var _tip_t := 0.0
 var _tip_i := 0
 var _tip_scale := 1.0
 var _shown_tips := 0.0
+var cards: RequestCards
+var players_box: HBoxContainer
 var objective_panel: PanelContainer
 var objective_label: Label
 var vignette: TextureRect
@@ -121,6 +123,9 @@ func _ready() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
+	cards = RequestCards.new()
+	cards.flight = flight
+	root.add_child(cards)
 
 	# ---- top-left: order tickets
 	var tl := VBoxContainer.new()
@@ -280,7 +285,7 @@ func _ready() -> void:
 	tip_label.offset_right = 900
 	tip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(tip_label)
-	var players_box := HBoxContainer.new()
+	players_box = HBoxContainer.new()
 	players_box.anchor_top = 1.0
 	players_box.anchor_bottom = 1.0
 	players_box.anchor_left = 0.5
@@ -711,7 +716,9 @@ func _update_objective() -> void:
 		objective_panel.scale = Vector2(1.12, 1.12)
 		create_tween().tween_property(objective_panel, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	objective_panel.visible = o != ""
-	tip_label.visible = o == "" or flight.phase == "cruise"
+	tip_label.visible = o == "" and flight.flight_time < 60.0
+	var show_chips: bool = flight.flight_time < 25.0 or pause_panel.visible
+	players_box.modulate.a = lerpf(players_box.modulate.a, 1.0 if show_chips else 0.0, 0.05)
 	# critical cabin mood: pulsing red edges + one-time warning
 	var a: float = flight.anger / 100.0
 	var crit := a > 0.7 and flight.ticking()

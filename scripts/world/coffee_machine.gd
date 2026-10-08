@@ -24,6 +24,7 @@ func _ready() -> void:
 	light.position = Vector3(0, 1.3, -0.3)
 	add_child(light)
 	ready_icon = Billboard.make(Icons.bubble("coffee", Color("c8ffd0")), 0.03)
+	ready_icon.modulate.a = 0.0  # shown as a HUD card instead
 	ready_icon.position = Vector3(0, 2.05, 0)
 	ready_icon.visible = false
 	add_child(ready_icon)

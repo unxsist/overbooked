@@ -17,10 +17,12 @@ func _ready() -> void:
 	label = "Cockpit"
 	interact_offset = Vector3(0, 0, -0.55)
 	bubble = Billboard.make(Icons.bubble("captain"))
+	bubble.modulate.a = 0.0  # shown as a HUD card instead
 	bubble.position = Vector3(0, 1.75, -0.2)
 	bubble.visible = false
 	add_child(bubble)
 	pbar = Billboard.make(Icons.bar(1.0, Color("5ccb6b")))
+	pbar.modulate.a = 0.0  # shown as a HUD card instead
 	pbar.position = Vector3(0, 1.45, -0.2)
 	pbar.visible = false
 	add_child(pbar)

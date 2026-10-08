@@ -20,6 +20,7 @@ func _ready() -> void:
 	add_child(panel)
 	_place_panel()
 	arrow = Billboard.make(Icons.bubble("question", Color("fff3c4")))
+	arrow.modulate.a = 0.0  # shown as a HUD card instead
 	arrow.position = Vector3(0, 2.2, 0.4)
 	arrow.visible = false
 	add_child(arrow)

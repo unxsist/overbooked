@@ -41,10 +41,12 @@ func _ready() -> void:
 	smoke.position.y += 0.3
 	smoke.lifetime = 2.2
 	fire_icon = Billboard.make(Icons.bubble("fire", Color("ffd7c2")))
+	fire_icon.modulate.a = 0.0  # shown as a HUD card instead
 	fire_icon.position = Vector3(0, 2.1, 0)
 	fire_icon.visible = false
 	add_child(fire_icon)
 	ready_icon = Billboard.make(Icons.bubble("meal", Color("c8ffd0")), 0.03)
+	ready_icon.modulate.a = 0.0  # shown as a HUD card instead
 	ready_icon.position = Vector3(0, 2.05, 0)
 	ready_icon.visible = false
 	add_child(ready_icon)
