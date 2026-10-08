@@ -1,0 +1,90 @@
+name: Build game
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: 4.7.2
+
+jobs:
+  export:
+    name: Export ${{ matrix.preset }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - preset: Linux
+            output: export/linux/Overbooked.x86_64
+            template: linux_release.x86_64
+            artifact: Overbooked-linux
+          - preset: Windows
+            output: export/windows/Overbooked.exe
+            template: windows_release_x86_64.exe
+            artifact: Overbooked-windows
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot + export templates
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VERSION }}-${{ matrix.template }}
+
+      - name: Download Godot and export templates
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          base="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable"
+          mkdir -p ~/godot
+          curl -fsSL -o /tmp/godot.zip "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d ~/godot
+          mv ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 ~/godot/godot
+          curl -fsSL -o /tmp/templates.tpz "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          tpl=~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          mkdir -p "$tpl"
+          unzip -q -j /tmp/templates.tpz "templates/${{ matrix.template }}" "templates/version.txt" -d "$tpl"
+          rm /tmp/godot.zip /tmp/templates.tpz
+
+      - name: Import project
+        run: ~/godot/godot --headless --import --path . || ~/godot/godot --headless --import --path .
+
+      - name: Export ${{ matrix.preset }}
+        run: |
+          mkdir -p "$(dirname '${{ matrix.output }}')"
+          ~/godot/godot --headless --path . --export-release "${{ matrix.preset }}" "${{ matrix.output }}"
+          test -s "${{ matrix.output }}"
+
+      - name: Smoke test (Linux build plays a short flight)
+        if: matrix.preset == 'Linux'
+        run: |
+          chmod +x "${{ matrix.output }}"
+          timeout 240 "${{ matrix.output }}" --headless --fixed-fps 30 -- --test-flight --level=1 --bot --short --speed=4 | tee /tmp/smoke.log
+          grep -q "RESULT" /tmp/smoke.log
+          if grep -q "SCRIPT ERROR" /tmp/smoke.log; then echo "Script errors in smoke test"; exit 1; fi
+
+      - name: Package
+        run: |
+          dir="$(dirname '${{ matrix.output }}')"
+          cp README.md "$dir/"
+          if [ "${{ matrix.preset }}" = "Linux" ]; then
+            # tar keeps the executable bit
+            tar -czf "${{ matrix.artifact }}.tar.gz" -C "$dir" .
+            echo "PKG=${{ matrix.artifact }}.tar.gz" >> "$GITHUB_ENV"
+          else
+            (cd "$dir" && zip -qr "$GITHUB_WORKSPACE/${{ matrix.artifact }}.zip" .)
+            echo "PKG=${{ matrix.artifact }}.zip" >> "$GITHUB_ENV"
+          fi
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}-${{ github.sha }}
+          path: ${{ env.PKG }}
+          retention-days: 30

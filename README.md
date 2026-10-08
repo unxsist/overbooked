@@ -8,6 +8,16 @@ Voxel art, rendered at low resolution through a pixel-outline post-process, with
 lighting: sun shafts through the windows, volumetric fog, glowing call lights, oven fires
 and night-flight mood lighting.
 
+## Download a build
+
+Every push runs the **Build game** GitHub Action (`.github/workflows/build.yml`). It exports Linux and
+Windows builds with Godot 4.7.2, smoke-tests the Linux build by letting the AI crew fly a short
+flight, and uploads `Overbooked-linux` (.tar.gz) and `Overbooked-windows` (.zip) as artifacts.
+Open the run under the repository's **Actions** tab and grab them from the Artifacts section.
+
+Local export: `godot --headless --export-release "Linux" export/linux/Overbooked.x86_64`
+(needs the 4.7.2 export templates).
+
 ## Run
 
 Requires **Godot 4.7** (Forward+ renderer recommended).
