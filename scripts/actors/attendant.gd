@@ -33,7 +33,8 @@ var bar: Billboard
 var _turb_cd := 0.0
 var dust: CPUParticles3D
 var follower: Node = null       # passenger being escorted (doctor)
-var strapped := false           # sitting in a jump seat for takeoff/landing
+var strapped := false
+var prompt_lines: Array = []           # sitting in a jump seat for takeoff/landing
 var _last_good := Vector3.ZERO
 var _probe: PhysicsShapeQueryParameters3D
 
@@ -119,6 +120,18 @@ func _marker_tex() -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
+## Context hint lines ("[KEY] action") drawn by the HUD above this attendant.
+func _update_prompt() -> void:
+	var lines: Array = []
+	for pr in Prompts.for_target(self, target):
+		match pr[0]:
+			"grab": lines.append([InputHub.hint(device, "grab"), pr[1]])
+			"use": lines.append([InputHub.hint(device, "use"), pr[1]])
+			"hold": lines.append(["Hold " + InputHub.hint(device, "use"), pr[1]])
+			_: lines.append(["", pr[1]])
+	prompt_lines = lines
+
+
 func strap(seat_pos: Vector3) -> void:
 	strapped = true
 	if pushing:
@@ -187,6 +200,7 @@ func _physics_process(dt: float) -> void:
 	_unstick()
 	_select_target()
 	_handle_actions(dt)
+	_update_prompt()
 	rig.pushing = pushing != null
 	rig.rotation.y = lerp_angle(rig.rotation.y, atan2(-facing.x, -facing.z), minf(1.0, dt * 16.0))
 
@@ -362,7 +376,7 @@ func _handle_actions(dt: float) -> void:
 			InputHub.rumble(device, 0.2, 0.0, 0.08)
 	# tap USE while carrying something (and nothing to use it on) to throw it
 	if InputHub.pressed(device, "use") and held and not held.kind in ["kid", "dog", "chicken", "extinguisher"]:
-		var usable: bool = target != null and target.use(self, 0.0) >= 0.0
+		var usable: bool = Prompts.has_use(self, target)
 		if not usable:
 			var it := release_item()
 			Thrown.launch(flight, it, global_position + Vector3.UP * 1.0 + facing * 0.3, facing, self)

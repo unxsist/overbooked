@@ -71,6 +71,11 @@ var _tip_t := 0.0
 var _tip_i := 0
 var _tip_scale := 1.0
 var _shown_tips := 0.0
+var objective_panel: PanelContainer
+var objective_label: Label
+var vignette: TextureRect
+var mood_label: Label
+var _mood_warned := false
 
 
 static func font(size: int, outline := 8) -> LabelSettings:
@@ -197,6 +202,9 @@ func _ready() -> void:
 	mood_face.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	mood_face.custom_minimum_size = Vector2(44, 44)
 	mood_face.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	mood_label = _label(th, "MOOD", 20, 5)
+	mood_label.label_settings.font_color = Color("cfd8ff")
+	mood_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	th.add_child(mood_face)
 	mood_bar = ColorRect.new()
 	mood_bar.color = Color("232842")
@@ -211,6 +219,38 @@ func _ready() -> void:
 	sv.add_child(stars_bar)
 
 	# ---- banner
+	# objective pill (bottom centre) + critical-mood vignette
+	objective_panel = PanelContainer.new()
+	objective_panel.add_theme_stylebox_override("panel", panel_style(Color(0.06, 0.08, 0.15, 0.88), Color("ffd76a"), 22))
+	objective_panel.anchor_left = 0.5
+	objective_panel.anchor_right = 0.5
+	objective_panel.anchor_top = 1.0
+	objective_panel.anchor_bottom = 1.0
+	objective_panel.offset_top = -200
+	objective_panel.offset_bottom = -146
+	objective_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	root.add_child(objective_panel)
+	objective_label = _label(objective_panel, "", 30, 6)
+	objective_label.label_settings.font_color = Color("fff3c4")
+	objective_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vignette = TextureRect.new()
+	var gt := GradientTexture2D.new()
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.05, 1.05)
+	var gg := Gradient.new()
+	gg.set_color(0, Color(1, 0, 0, 0))
+	gg.set_color(1, Color(0.9, 0.05, 0.05, 0.55))
+	gg.add_point(0.6, Color(1, 0, 0, 0))
+	gt.gradient = gg
+	vignette.texture = gt
+	vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	vignette.stretch_mode = TextureRect.STRETCH_SCALE
+	vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vignette.modulate.a = 0.0
+	root.add_child(vignette)
+	root.move_child(vignette, 0)
+
 	banner_box = VBoxContainer.new()
 	banner_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	banner_box.offset_top = 190
@@ -289,13 +329,23 @@ func _make_ticket() -> Dictionary:
 	icon.custom_minimum_size = Vector2(52, 52)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon_card.add_child(icon)
+	var bh := HBoxContainer.new()
+	bh.add_theme_constant_override("separation", 6)
+	v.add_child(bh)
+	var row_l := Label.new()
+	row_l.label_settings = font(18, 4)
+	row_l.label_settings.font_color = Color("cfd8ff")
+	row_l.custom_minimum_size = Vector2(34, 0)
+	bh.add_child(row_l)
 	var bar_bg := ColorRect.new()
 	bar_bg.color = Color("232842")
 	bar_bg.custom_minimum_size = Vector2(0, 10)
-	v.add_child(bar_bg)
+	bar_bg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar_bg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bh.add_child(bar_bg)
 	var bar := ColorRect.new()
 	bar_bg.add_child(bar)
-	return {"panel": pc, "face": face, "icon": icon, "bar_bg": bar_bg, "bar": bar}
+	return {"panel": pc, "face": face, "icon": icon, "bar_bg": bar_bg, "bar": bar, "row": row_l}
 
 
 func _label(parent: Node, text: String, size: int, outline := 8) -> Label:
@@ -394,6 +444,8 @@ func _process(dt: float) -> void:
 		toggle_pause()
 	_update_tip(dt)
 	_update_tickets()
+	_update_objective()
+	_update_prompts()
 	_shown_tips = move_toward(_shown_tips, flight.tips, maxf(1.0, absf(flight.tips - _shown_tips) * dt * 8.0))
 	tips_label.text = "$%d" % int(_shown_tips)
 	_tip_scale = move_toward(_tip_scale, 1.0, dt * 3.0)
@@ -451,6 +503,8 @@ func _process(dt: float) -> void:
 	if a > 0.75:
 		mood_fill.color = mood_fill.color.lerp(Color.WHITE, (sin(Time.get_ticks_msec() * 0.02) + 1.0) * 0.2)
 	mood_face.texture = Icons.tex("heart" if a < 0.3 else ("question" if a < 0.6 else "angry"), 3)
+	mood_label.text = "HAPPY" if a < 0.3 else ("GRUMPY" if a < 0.7 else "FURIOUS!")
+	mood_label.label_settings.font_color = Color("7fe08a") if a < 0.3 else (Color("f7c843") if a < 0.7 else Color("ff6a5a"))
 
 
 func _update_tickets() -> void:
@@ -468,7 +522,8 @@ func _update_tickets() -> void:
 		var p: Passenger = reqs[i]
 		pc.visible = true
 		tk.face.texture = Icons.portrait(p.look)
-		tk.icon.texture = Icons.tex(p.request.type, 4)
+		tk.icon.texture = Icons.tex(Passenger.ICON.get(p.request.type, p.request.type), 4)
+		tk.row.text = "R%d" % (p.seat.row + 1)
 		var f: float = clampf(p.request.time / p.request.total, 0.0, 1.0)
 		var bar: ColorRect = tk.bar
 		bar.size = Vector2(tk.bar_bg.size.x * f, tk.bar_bg.size.y)
@@ -645,3 +700,90 @@ class StarBar:
 			var x: float = w * th[i] / maxv
 			var got: bool = flight.tips >= th[i]
 			draw_texture(Icons.tex("star", 3), Vector2(x - 18, y - 11), Color.WHITE if got else Color(0.3, 0.32, 0.4))
+
+
+
+func _update_objective() -> void:
+	var o: String = flight.objective()
+	if o != objective_label.text:
+		objective_label.text = o
+		objective_panel.pivot_offset = objective_panel.size * 0.5
+		objective_panel.scale = Vector2(1.12, 1.12)
+		create_tween().tween_property(objective_panel, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	objective_panel.visible = o != ""
+	tip_label.visible = o == "" or flight.phase == "cruise"
+	# critical cabin mood: pulsing red edges + one-time warning
+	var a: float = flight.anger / 100.0
+	var crit := a > 0.7 and flight.ticking()
+	var target_a := 0.0
+	if crit:
+		target_a = 0.5 + 0.5 * absf(sin(Time.get_ticks_msec() * 0.005)) * (a - 0.5) * 2.0
+	vignette.modulate.a = lerpf(vignette.modulate.a, target_a, 0.15)
+	if crit and not _mood_warned:
+		_mood_warned = true
+		banner("PASSENGERS ARE FURIOUS!", "Serve fast or the flight gets diverted!")
+		Audio.play("grumble", 0.0, 0.0)
+	elif a < 0.5:
+		_mood_warned = false
+
+
+
+var _prompt_boxes := {}   # attendant -> PanelContainer
+
+
+func _update_prompts() -> void:
+	for a in flight.attendants:
+		var box: PanelContainer = _prompt_boxes.get(a)
+		if box == null:
+			box = PanelContainer.new()
+			box.add_theme_stylebox_override("panel", panel_style(Color(0.05, 0.06, 0.12, 0.82), a.color, 12))
+			box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var v := VBoxContainer.new()
+			v.add_theme_constant_override("separation", 2)
+			box.add_child(v)
+			root.add_child(box)
+			_prompt_boxes[a] = box
+		var v: VBoxContainer = box.get_child(0)
+		var lines: Array = a.prompt_lines
+		var show: bool = not lines.is_empty() and flight.controls_enabled() and not pause_panel.visible
+		box.visible = show
+		if not show:
+			continue
+		var key := str(lines)
+		if box.get_meta("key", "") != key:
+			box.set_meta("key", key)
+			for c in v.get_children():
+				c.queue_free()
+			for ln in lines:
+				var h := HBoxContainer.new()
+				h.add_theme_constant_override("separation", 8)
+				v.add_child(h)
+				if ln[0] != "":
+					var kc := PanelContainer.new()
+					var sb := StyleBoxFlat.new()
+					sb.bg_color = Color("f4f1e8")
+					sb.set_corner_radius_all(6)
+					sb.content_margin_left = 7
+					sb.content_margin_right = 7
+					sb.content_margin_bottom = 1
+					sb.border_width_bottom = 3
+					sb.border_color = Color("9aa3ae")
+					kc.add_theme_stylebox_override("panel", sb)
+					h.add_child(kc)
+					var kl := Label.new()
+					kl.text = ln[0]
+					kl.label_settings = font(20, 0)
+					kl.label_settings.font_color = Color("1c1c24")
+					kc.add_child(kl)
+				var tl := Label.new()
+				tl.text = ln[1]
+				tl.label_settings = font(22, 5)
+				tl.label_settings.font_color = Color.WHITE if ln[0] != "" else Color("ffd76a")
+				h.add_child(tl)
+			box.reset_size()
+			box.scale = Vector2(0.85, 0.85)
+			create_tween().tween_property(box, "scale", Vector2.ONE, 0.12)
+		var sp: Vector2 = flight.world_to_hud(a.global_position + Vector3.UP * 1.75)
+		var sz := box.get_combined_minimum_size()
+		box.pivot_offset = Vector2(sz.x * 0.5, sz.y)
+		box.position = sp - Vector2(sz.x * 0.5, sz.y + 6)

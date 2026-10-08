@@ -50,6 +50,7 @@ var stations: Array = []
 var door: BoardingDoor
 var cockpit: CockpitDoor
 var jump_seats: Array = []   # world positions
+var jump_markers: Array = []
 var demo_spots: Array = []
 var _fabric := Color.WHITE
 var dock_pos := Vector3.ZERO
@@ -522,6 +523,11 @@ func _build_crew_spots() -> void:
 		var js := _mi(Models.jump_seat(), p, PI * 0.5)
 		js.scale = Vector3.ONE * 0.9
 		jump_seats.append(p)
+		var mk := Billboard.make(Icons.bubble("sit", Color("fff1b0")), 0.034)
+		mk.position = p + Vector3(0, 1.5, 0)
+		mk.visible = false
+		add_child(mk)
+		jump_markers.append(mk)
 	# safety demo spots in the aisle (front section and the exit row)
 	var g := exit_gap_range()
 	for p in [Vector3(row_x(1), 0, 0), Vector3((g.x + g.y) * 0.5, 0, 0)]:

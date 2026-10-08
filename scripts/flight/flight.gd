@@ -555,6 +555,13 @@ func _flung(what: String) -> void:
 
 
 func _update_straps() -> void:
+	var t := Time.get_ticks_msec() * 0.008
+	for i in cabin.jump_markers.size():
+		var js: Vector3 = cabin.jump_seats[i]
+		var taken := attendants.any(func(o): return o.strapped and o.global_position.distance_to(js) < 0.1)
+		var mk: Billboard = cabin.jump_markers[i]
+		mk.visible = seat_phase() and not taken
+		mk.position.y = 1.5 + absf(sin(t + i)) * 0.25
 	if not seat_phase():
 		return
 	for a in attendants:
@@ -1141,3 +1148,46 @@ func popup(text: String, pos: Vector3, col := Color.WHITE) -> void:
 	tw.tween_property(l, "position:y", pos.y + 0.7, 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.4).set_delay(0.6)
 	tw.tween_callback(l.queue_free)
+
+
+## One-line "what should we be doing right now" for the HUD.
+func objective() -> String:
+	if tutorial and tutorial.step < tutorial.steps.size():
+		return ""
+	match phase:
+		"intro": return "Get ready, passengers are coming!"
+		"boarding":
+			if passengers.any(func(p): return p.state == "need_bag"):
+				return "A bag doesn't fit! Take it to a bin with space"
+			return "Passengers are boarding: help them stow bags"
+		"prep": return "Close the door & all bins, park the trolley on its dock"
+		"taxi": return "Do the safety demo + fix seatbelts, trays & phones"
+		"crew_seats", "landing_seats":
+			var free := attendants.filter(func(a): return not a.strapped).size()
+			return "Everyone to a yellow JUMP SEAT!" if free > 0 else "All crew seated. Hold on!"
+		"takeoff": return "Takeoff! Stay seated"
+		"cruise":
+			if events.event_label != "":
+				match events.event_label:
+					"Medical emergency!": return "Find the doctor (green cross), escort them, bring water"
+					"Dog on the loose!": return "Catch the dog and bring it back to its owner"
+					"Chicken on the loose!": return "Catch the chicken (dash!) and return it"
+					"Entertainment outage!": return "Hold USE on the cockpit door to reboot the screens"
+					"Northern lights!": return "Sit the standing passengers back down"
+				return events.event_label
+			if cabin.cockpit.wants_coffee:
+				return "The captain wants coffee! Bring it to the cockpit door"
+			for o in cabin.stations:
+				if o is Oven and o.on_fire:
+					return "FIRE in the galley! Grab the extinguisher"
+			if turbulence_on:
+				return "Turbulence! Careful with drinks"
+			return "%s: serve the requests" % events.act_name if events.act_name != "" else "Serve the requests"
+		"descent": return "Collect trash, dock the trolley, everyone seated"
+		"landing": return "Landing! Stay seated"
+		"taxi_in": return "Sit down passengers who stand up too early"
+		"deplane":
+			if not cabin.door.is_open:
+				return "Hold USE on the door to open it"
+			return "Return lost items & wave goodbye at the door"
+	return ""

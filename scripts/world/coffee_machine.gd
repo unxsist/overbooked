@@ -5,6 +5,7 @@ extends Station
 const BREW_TIME := 2.2
 var brewing := -1.0
 var light: OmniLight3D
+var ready_icon: Billboard
 
 
 func _ready() -> void:
@@ -22,6 +23,10 @@ func _ready() -> void:
 	light.light_energy = 0.0
 	light.position = Vector3(0, 1.3, -0.3)
 	add_child(light)
+	ready_icon = Billboard.make(Icons.bubble("coffee", Color("c8ffd0")), 0.03)
+	ready_icon.position = Vector3(0, 2.05, 0)
+	ready_icon.visible = false
+	add_child(ready_icon)
 
 
 func grab(att) -> bool:
@@ -40,6 +45,9 @@ func grab(att) -> bool:
 
 
 func _process(dt: float) -> void:
+	ready_icon.visible = slot_item != null
+	if ready_icon.visible:
+		ready_icon.position.y = 2.05 + absf(sin(Time.get_ticks_msec() * 0.006)) * 0.12
 	if brewing >= 0.0:
 		brewing += dt
 		show_progress(brewing / BREW_TIME, Color("a0663a"))

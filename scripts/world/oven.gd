@@ -12,6 +12,7 @@ var flames: CPUParticles3D
 var smoke: CPUParticles3D
 var fire_icon: Billboard
 var extinguish := 0.0
+var ready_icon: Billboard
 
 
 func _ready() -> void:
@@ -43,6 +44,10 @@ func _ready() -> void:
 	fire_icon.position = Vector3(0, 2.1, 0)
 	fire_icon.visible = false
 	add_child(fire_icon)
+	ready_icon = Billboard.make(Icons.bubble("meal", Color("c8ffd0")), 0.03)
+	ready_icon.position = Vector3(0, 2.05, 0)
+	ready_icon.visible = false
+	add_child(ready_icon)
 
 
 func _particles(c0: Color, c1: Color, size: float, vel: float, amount: int) -> CPUParticles3D:
@@ -121,6 +126,9 @@ func set_fire(on: bool) -> void:
 
 
 func _process(dt: float) -> void:
+	ready_icon.visible = slot_item != null and slot_item.state == "hot" and not on_fire
+	if ready_icon.visible:
+		ready_icon.position.y = 2.05 + absf(sin(Time.get_ticks_msec() * 0.006)) * 0.12
 	if slot_item == null:
 		return
 	if on_fire:
