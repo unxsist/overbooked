@@ -24,6 +24,10 @@ jobs:
             output: export/windows/Overbooked.exe
             template: windows_release_x86_64.exe
             artifact: Overbooked-windows
+          - preset: macOS
+            output: export/macos/Overbooked.zip
+            template: macos.zip
+            artifact: Overbooked-macos
 
     steps:
       - uses: actions/checkout@v4
@@ -73,7 +77,12 @@ jobs:
         run: |
           dir="$(dirname '${{ matrix.output }}')"
           cp README.md "$dir/"
-          if [ "${{ matrix.preset }}" = "Linux" ]; then
+          if [ "${{ matrix.preset }}" = "macOS" ]; then
+            # Godot already zips the .app bundle; add the README next to it
+            cp "${{ matrix.output }}" "${{ matrix.artifact }}.zip"
+            (cd "$dir" && zip -q "$GITHUB_WORKSPACE/${{ matrix.artifact }}.zip" README.md)
+            echo "PKG=${{ matrix.artifact }}.zip" >> "$GITHUB_ENV"
+          elif [ "${{ matrix.preset }}" = "Linux" ]; then
             # tar keeps the executable bit
             tar -czf "${{ matrix.artifact }}.tar.gz" -C "$dir" .
             echo "PKG=${{ matrix.artifact }}.tar.gz" >> "$GITHUB_ENV"
