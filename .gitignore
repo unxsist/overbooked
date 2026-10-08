@@ -1,0 +1,7 @@
+.env
+.godot/
+*.import.tmp
+export/
+video_tmp/
+docs/video/
+*.avi

@@ -1,0 +1,132 @@
+extends Node
+## Sound effects, voice announcements, music and ambience.
+## Missing files are silently ignored so the game runs without assets.
+
+const SFX_DIR := "res://assets/audio/sfx/"
+const VOICE_DIR := "res://assets/audio/voice/"
+const MUSIC_DIR := "res://assets/audio/music/"
+const POOL := 24
+
+var _cache := {}
+var _pool: Array[AudioStreamPlayer] = []
+var _music: AudioStreamPlayer
+var _music_name := ""
+var _ambience: AudioStreamPlayer
+var _voice: AudioStreamPlayer
+var _loops := {}  # key -> AudioStreamPlayer
+var _cooldown := {}
+
+var sfx_volume := 1.0
+var music_volume := 0.6
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	for i in POOL:
+		var p := AudioStreamPlayer.new()
+		add_child(p)
+		_pool.append(p)
+	_music = AudioStreamPlayer.new()
+	add_child(_music)
+	_ambience = AudioStreamPlayer.new()
+	add_child(_ambience)
+	_voice = AudioStreamPlayer.new()
+	add_child(_voice)
+
+
+func _load(path: String, loop := false) -> AudioStream:
+	var key := path + ("#loop" if loop else "")
+	if _cache.has(key):
+		return _cache[key]
+	var stream: AudioStream = null
+	if ResourceLoader.exists(path):
+		stream = load(path)
+		if loop and stream is AudioStreamMP3:
+			stream = stream.duplicate()
+	elif FileAccess.file_exists(path):
+		var s := AudioStreamMP3.new()
+		s.data = FileAccess.get_file_as_bytes(path)
+		stream = s
+	if stream is AudioStreamMP3:
+		stream.loop = loop
+	_cache[key] = stream
+	return stream
+
+
+func play(name: String, volume_db := 0.0, pitch_jitter := 0.08, min_gap := 0.04) -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - _cooldown.get(name, -10.0) < min_gap:
+		return
+	_cooldown[name] = now
+	var s := _load(SFX_DIR + name + ".mp3")
+	if s == null:
+		return
+	for p in _pool:
+		if not p.playing:
+			p.stream = s
+			p.volume_db = volume_db + linear_to_db(sfx_volume)
+			p.pitch_scale = 1.0 + randf_range(-pitch_jitter, pitch_jitter)
+			p.play()
+			return
+
+
+func voice(name: String) -> void:
+	var s := _load(VOICE_DIR + name + ".mp3")
+	if s == null:
+		return
+	_voice.stream = s
+	_voice.volume_db = linear_to_db(sfx_volume) + 2.0
+	_voice.play()
+
+
+func music(name: String, fade := 1.0) -> void:
+	if name == _music_name:
+		return
+	_music_name = name
+	var s := _load(MUSIC_DIR + name + ".mp3", true) if name != "" else null
+	var tw := create_tween()
+	if _music.playing:
+		tw.tween_property(_music, "volume_db", -40.0, fade * 0.5)
+	tw.tween_callback(func():
+		_music.stop()
+		if s:
+			_music.stream = s
+			_music.volume_db = -40.0
+			_music.play())
+	tw.tween_property(_music, "volume_db", linear_to_db(music_volume) - 6.0, fade * 0.5)
+
+
+func ambience(on: bool) -> void:
+	if on:
+		if _ambience.playing:
+			return
+		var s := _load(SFX_DIR + "ambience_loop.mp3", true)
+		if s:
+			_ambience.stream = s
+			_ambience.volume_db = -14.0
+			_ambience.play()
+	else:
+		_ambience.stop()
+
+
+## Start/stop a named looping sfx (e.g. trolley wheels).
+func loop(key: String, name: String, on: bool, volume_db := -6.0) -> void:
+	var p: AudioStreamPlayer = _loops.get(key)
+	if on:
+		if p == null:
+			p = AudioStreamPlayer.new()
+			add_child(p)
+			_loops[key] = p
+		if not p.playing:
+			var s := _load(SFX_DIR + name + ".mp3", true)
+			if s:
+				p.stream = s
+				p.volume_db = volume_db
+				p.play()
+	elif p and p.playing:
+		p.stop()
+
+
+func stop_loops() -> void:
+	for k in _loops:
+		_loops[k].stop()

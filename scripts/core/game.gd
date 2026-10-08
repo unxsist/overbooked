@@ -1,0 +1,245 @@
+extends Node
+## Global game state: joined players, campaign data, settings and save progress.
+
+const SAVE_PATH := "user://overbooked_save.json"
+
+const PLAYER_COLORS := [
+	Color("e8433f"), Color("3f8fe8"), Color("f2c230"), Color("4fc56a"),
+]
+const PLAYER_NAMES := ["Red", "Blue", "Gold", "Green"]
+
+## Aircraft types. seat_w: seat width in metres. biz_rows: first N rows are wide
+## 2-per-side business seats (only for 3-per-side cabins).
+const PLANES := {
+	"regional": {
+		"name": "Puddle Jumper E-175", "seats_side": 2, "rows": 6, "exit_row": 3, "toilets": 1,
+		"seat_w": 0.6, "livery": Color("2f7fd8"), "accent": Color("f2c230"),
+	},
+	"a320": {
+		"name": "Overbooked A320neo", "seats_side": 3, "rows": 8, "exit_row": 4, "toilets": 2,
+		"seat_w": 0.6, "livery": Color("e8433f"), "accent": Color("f2c230"),
+	},
+	"a320biz": {
+		"name": "Overbooked A320 Club", "seats_side": 3, "rows": 8, "exit_row": 4, "toilets": 2,
+		"seat_w": 0.6, "biz_rows": 2, "livery": Color("1f2a4d"), "accent": Color("d8b24a"),
+	},
+	"a321": {
+		"name": "Sunwing A321 Party Bus", "seats_side": 3, "rows": 10, "exit_row": 5, "toilets": 2,
+		"seat_w": 0.6, "livery": Color("13a6a0"), "accent": Color("ff7ab0"),
+	},
+	"bizjet": {
+		"name": "Gulfstream G-Whiz", "seats_side": 1, "rows": 5, "exit_row": 3, "toilets": 1,
+		"seat_w": 1.0, "livery": Color("1c1c22"), "accent": Color("d8b24a"),
+	},
+	"prop": {
+		"name": "Coconut Air ATR-72", "seats_side": 2, "rows": 5, "exit_row": 3, "toilets": 1,
+		"seat_w": 0.6, "livery": Color("f2a230"), "accent": Color("2fb3a8"),
+	},
+}
+
+## Airports shown on the route map: code -> [city, longitude, latitude]
+const AIRPORTS := {
+	"AMS": ["Amsterdam", 4.76, 52.31], "LHR": ["London", -0.45, 51.47],
+	"BCN": ["Barcelona", 2.08, 41.30], "NCE": ["Nice", 7.21, 43.66],
+	"JFK": ["New York", -73.78, 40.64], "MIA": ["Miami", -80.29, 25.79],
+	"SXM": ["St. Maarten", -63.11, 18.04], "LAS": ["Las Vegas", -115.15, 36.08],
+	"OSL": ["Oslo", 11.10, 60.19], "TOS": ["Tromsø", 18.92, 69.68],
+	"NRT": ["Tokyo", 140.39, 35.77],
+}
+
+## Campaign flights.
+## time: day | sunset | night ; theme (airport look): city | tropical | winter
+## weather: clear | rain | snow | storm ; mods: special rules for the flight
+## big: [[cruise fraction, event]] ; small: wildcard event pool
+const LEVELS := [
+	{
+		"id": "ams_lhr", "title": "The Puddle Jump", "from": "AMS", "to": "LHR",
+		"plane": "regional", "time": "day", "theme": "city", "weather": "clear",
+		"load": 0.8, "boarding_interval": 2.0, "bag_chance": 0.6,
+		"cruise_time": 80.0, "meals": false, "turbulence": [],
+		"babies": 0, "request_interval": [4.5, 7.5], "toilet_interval": [12.0, 18.0],
+		"stars": [140, 240, 340], "big": [], "small": ["coffee"],
+		"tutorial": true, "music": "flight", "mods": [],
+		"blurb": "Your first day on the job. A quick hop over the North Sea. The captain will talk you through it.",
+	},
+	{
+		"id": "ams_bcn", "title": "Sunny Side Up", "from": "AMS", "to": "BCN",
+		"plane": "a320", "time": "day", "theme": "city", "weather": "clear",
+		"load": 0.75, "boarding_interval": 1.5, "bag_chance": 0.8,
+		"cruise_time": 110.0, "meals": true, "turbulence": [70.0],
+		"babies": 1, "request_interval": [3.2, 5.6], "toilet_interval": [8.0, 13.0],
+		"stars": [300, 500, 700], "big": [[0.55, "doctor"]], "small": ["coffee", "kid", "snore", "recline", "bins"],
+		"music": "flight", "mods": [],
+		"blurb": "Holiday crowd, hot burgers, a baby, and a bumpy patch over the Pyrenees.",
+	},
+	{
+		"id": "lhr_nce", "title": "Riviera Club", "from": "LHR", "to": "NCE",
+		"plane": "a320biz", "time": "sunset", "theme": "city", "weather": "clear",
+		"load": 0.8, "boarding_interval": 1.5, "bag_chance": 0.75,
+		"cruise_time": 115.0, "meals": true, "turbulence": [],
+		"babies": 0, "request_interval": [3.0, 5.2], "toilet_interval": [8.0, 13.0],
+		"stars": [340, 560, 780], "big": [[0.5, "wifi"]], "small": ["coffee", "proposal", "wine", "recline", "snore"],
+		"music": "flight_riviera", "mods": ["vip"],
+		"blurb": "Club class to the Côte d'Azur at golden hour. VIPs tip big but wait for nobody. Someone's proposing.",
+	},
+	{
+		"id": "bcn_jfk", "title": "The Red-Eye", "from": "BCN", "to": "JFK",
+		"plane": "a320", "time": "night", "theme": "city", "weather": "storm",
+		"load": 0.85, "boarding_interval": 1.3, "bag_chance": 0.85,
+		"cruise_time": 140.0, "meals": true, "turbulence": [50.0, 112.0],
+		"babies": 2, "request_interval": [2.8, 4.8], "toilet_interval": [6.5, 10.0],
+		"stars": [400, 650, 900], "big": [[0.32, "wifi"], [0.66, "pet"]],
+		"small": ["coffee", "kid", "snore", "recline", "wine", "bins"],
+		"music": "flight_night", "mods": [],
+		"blurb": "Night flight across a stormy Atlantic. Lights low, tempers high, lightning outside.",
+	},
+	{
+		"id": "jfk_mia", "title": "Spring Break", "from": "JFK", "to": "MIA",
+		"plane": "a321", "time": "day", "theme": "tropical", "weather": "clear",
+		"load": 0.8, "boarding_interval": 1.1, "bag_chance": 0.85,
+		"cruise_time": 120.0, "meals": true, "turbulence": [80.0],
+		"babies": 1, "request_interval": [3.1, 5.0], "toilet_interval": [7.0, 11.0],
+		"stars": [460, 740, 1020], "big": [[0.5, "pet"]],
+		"small": ["kid", "wine", "wine", "bins", "proposal", "snore", "coffee"],
+		"music": "flight_party", "mods": ["party"],
+		"blurb": "A plane full of college kids, two wine guys, beach balls and a LOT of luggage.",
+	},
+	{
+		"id": "mia_sxm", "title": "Island Hopper", "from": "MIA", "to": "SXM",
+		"plane": "prop", "time": "day", "theme": "tropical", "weather": "rain",
+		"load": 0.9, "boarding_interval": 1.8, "bag_chance": 0.6,
+		"cruise_time": 95.0, "meals": false, "turbulence": [35.0, 70.0],
+		"babies": 1, "request_interval": [3.4, 5.6], "toilet_interval": [9.0, 14.0],
+		"stars": [260, 440, 620], "big": [[0.45, "chicken"]],
+		"small": ["coffee", "kid", "snore", "bins"],
+		"music": "flight_tropical", "mods": ["tilt"],
+		"blurb": "A rattly propeller plane through tropical squalls. The floor tilts. A chicken got on somehow.",
+	},
+	{
+		"id": "mia_las", "title": "High Roller", "from": "MIA", "to": "LAS",
+		"plane": "bizjet", "time": "night", "theme": "city", "weather": "clear",
+		"load": 1.0, "boarding_interval": 2.4, "bag_chance": 0.5,
+		"cruise_time": 100.0, "meals": true, "turbulence": [],
+		"babies": 0, "request_interval": [2.4, 4.0], "toilet_interval": [12.0, 18.0],
+		"stars": [380, 620, 860], "big": [[0.5, "pet"]],
+		"small": ["wine", "wine", "proposal", "coffee", "recline"],
+		"music": "flight_lounge", "mods": ["vip_all"],
+		"blurb": "A private jet full of millionaires and one very small dog. Everyone is a VIP. Nobody is patient.",
+	},
+	{
+		"id": "osl_tos", "title": "Northern Lights", "from": "OSL", "to": "TOS",
+		"plane": "regional", "time": "night", "theme": "winter", "weather": "snow",
+		"load": 0.95, "boarding_interval": 1.7, "bag_chance": 0.85,
+		"cruise_time": 100.0, "meals": false, "turbulence": [60.0],
+		"babies": 1, "request_interval": [3.0, 5.0], "toilet_interval": [9.0, 14.0],
+		"stars": [300, 500, 700], "big": [[0.45, "aurora"]],
+		"small": ["coffee", "kid", "snore", "bins"],
+		"music": "flight_arctic", "mods": ["ski_bags"],
+		"blurb": "Ski season above the Arctic Circle. Huge ski bags, cocoa-loving passengers, and an aurora worth standing up for.",
+	},
+	{
+		"id": "ams_nrt", "title": "The Long Haul", "from": "AMS", "to": "NRT",
+		"plane": "a321", "time": "sunset", "theme": "city", "weather": "clear",
+		"load": 0.9, "boarding_interval": 1.2, "bag_chance": 0.85,
+		"cruise_time": 170.0, "meals": true, "turbulence": [45.0, 130.0],
+		"babies": 2, "request_interval": [2.6, 4.4], "toilet_interval": [6.0, 9.5],
+		"stars": [560, 900, 1240], "big": [[0.25, "doctor"], [0.55, "wifi"], [0.8, "pet"]],
+		"small": ["coffee", "kid", "snore", "recline", "wine", "proposal", "bins"],
+		"music": "flight_epic", "mods": ["vip"],
+		"blurb": "Eleven hours to Tokyo, squeezed into one shift. Everything that can happen, will.",
+	},
+]
+
+## Joined players: [{device, color}]
+var players: Array = []
+var progress := {}  # level id -> best stars
+var best_tips := {}
+var current_level := 0
+## Last flight result: {failed, tips, stars, thresholds, served, missed, anger,
+##   breakdown: [[label, amount], ...], level_id}
+var last_result := {}
+var settings := {"music": 0.7, "sfx": 1.0, "shake": 1.0, "fullscreen": false, "relaxed": false}
+
+
+func _ready() -> void:
+	load_progress()
+	apply_settings()
+
+
+func level() -> Dictionary:
+	return LEVELS[current_level]
+
+
+func plane(lvl := {}) -> Dictionary:
+	if lvl.is_empty():
+		lvl = level()
+	return PLANES[lvl.plane]
+
+
+func airport_pos(code: String) -> Vector2:
+	var a: Array = AIRPORTS[code]
+	return Vector2(a[1], a[2])
+
+
+func is_unlocked(i: int) -> bool:
+	if i == 0:
+		return true
+	return progress.get(LEVELS[i - 1].id, 0) >= 1
+
+
+func total_stars() -> int:
+	var t := 0
+	for k in progress:
+		t += int(progress[k])
+	return t
+
+
+func record_result(stars: int, tips: int) -> void:
+	var id: String = level().id
+	progress[id] = maxi(int(progress.get(id, 0)), stars)
+	best_tips[id] = maxi(int(best_tips.get(id, 0)), tips)
+	save_progress()
+
+
+func apply_settings() -> void:
+	Audio.music_volume = settings.music
+	Audio.sfx_volume = settings.sfx
+	if settings.fullscreen:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+
+
+func save_progress() -> void:
+	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify({"progress": progress, "best_tips": best_tips, "settings": settings}))
+
+
+func load_progress() -> void:
+	if not FileAccess.file_exists(SAVE_PATH):
+		return
+	var data = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
+	if data is Dictionary:
+		progress = data.get("progress", {})
+		best_tips = data.get("best_tips", {})
+		var s = data.get("settings", {})
+		if s is Dictionary:
+			for k in s:
+				settings[k] = s[k]
+
+
+func add_player(device: String) -> int:
+	for p in players:
+		if p.device == device:
+			return -1
+	if players.size() >= 4:
+		return -1
+	var used := players.map(func(p): return p.color)
+	var c := 0
+	while used.has(c):
+		c += 1
+	players.append({"device": device, "color": c})
+	return players.size() - 1
+
+
+func remove_player(device: String) -> void:
+	players = players.filter(func(p): return p.device != device)
