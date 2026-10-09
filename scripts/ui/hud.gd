@@ -300,9 +300,17 @@ func _ready() -> void:
 		var pc := PanelContainer.new()
 		pc.add_theme_stylebox_override("panel", panel_style(Color(0.06, 0.08, 0.15, 0.78), a.color, 14))
 		players_box.add_child(pc)
-		var t := _label(pc, "%s   [%s] grab  [%s] use  [%s] dash" % [
-			Game.PLAYER_NAMES[a.index], InputHub.hint(a.device, "grab"), InputHub.hint(a.device, "use"), InputHub.hint(a.device, "dash")], 22, 6)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		pc.add_child(row)
+		var t := _label(row, Game.PLAYER_NAMES[a.index] + "  ", 22, 6)
 		t.label_settings.font_color = a.color.lightened(0.4)
+		for act in [["grab", "grab"], ["use", "use"], ["dash", "dash"]]:
+			var kc := UiKit.keycap(InputHub.hint(a.device, act[0]), 20)
+			kc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			row.add_child(kc)
+			var al := _label(row, act[1] + "  ", 20, 5)
+			al.label_settings.font_color = Color(1, 1, 1, 0.85)
 
 	_build_pause()
 
@@ -483,6 +491,10 @@ func _process(dt: float) -> void:
 			warn = true
 		"taxi", "taxi_in", "takeoff", "landing":
 			t_left = flight.airport.time_left()
+			if flight._holding:
+				phase_label.text = "HOLDING - finish the checks!"
+				t_left = 0.0
+				warn = true
 		"deplane":
 			t_left = 90.0 - flight.phase_time
 	timer_label.text = _fmt(absf(t_left))
@@ -687,7 +699,7 @@ class StarBar:
 		queue_redraw()
 
 	func _draw() -> void:
-		var th: Array = flight.lvl.stars.map(func(v): return v * (1.0 + 0.15 * (Game.players.size() - 1)))
+		var th: Array = Game.star_thresholds(flight.lvl, Game.players.size())
 		var maxv: float = th[2] * 1.1
 		var w := size.x - 20
 		var y := 16.0
@@ -739,6 +751,7 @@ var _prompt_boxes := {}   # attendant -> PanelContainer
 
 
 func _update_prompts() -> void:
+	var placed: Array = []
 	for a in flight.attendants:
 		var box: PanelContainer = _prompt_boxes.get(a)
 		if box == null:
@@ -752,7 +765,10 @@ func _update_prompts() -> void:
 			_prompt_boxes[a] = box
 		var v: VBoxContainer = box.get_child(0)
 		var lines: Array = a.prompt_lines
-		var show: bool = not lines.is_empty() and flight.controls_enabled() and not pause_panel.visible
+		# status-only lines ("Brewing...") are dropped; when the action is already shown
+		# inside a request card, the pill above the attendant hides
+		lines = lines.filter(func(ln): return ln[0] != "" or not cards.focused(a))
+		var show: bool = not lines.is_empty() and flight.controls_enabled() and not pause_panel.visible and not cards.claims(a)
 		box.visible = show
 		if not show:
 			continue
@@ -779,18 +795,29 @@ func _update_prompts() -> void:
 					h.add_child(kc)
 					var kl := Label.new()
 					kl.text = ln[0]
-					kl.label_settings = font(20, 0)
+					kl.label_settings = font(17, 0)
 					kl.label_settings.font_color = Color("1c1c24")
 					kc.add_child(kl)
 				var tl := Label.new()
 				tl.text = ln[1]
-				tl.label_settings = font(22, 5)
+				tl.label_settings = font(19, 5)
 				tl.label_settings.font_color = Color.WHITE if ln[0] != "" else Color("ffd76a")
 				h.add_child(tl)
 			box.reset_size()
 			box.scale = Vector2(0.85, 0.85)
 			create_tween().tween_property(box, "scale", Vector2.ONE, 0.12)
-		var sp: Vector2 = flight.world_to_hud(a.global_position + Vector3.UP * 1.75)
+		var sp: Vector2 = flight.world_to_hud(a.global_position + Vector3.UP * 1.7)
 		var sz := box.get_combined_minimum_size()
 		box.pivot_offset = Vector2(sz.x * 0.5, sz.y)
-		box.position = sp - Vector2(sz.x * 0.5, sz.y + 6)
+		# crew standing together: stack their hints instead of overlapping them
+		var r := Rect2(sp - Vector2(sz.x * 0.5, sz.y + 6), sz)
+		for _i in 3:
+			var hit := false
+			for q in placed:
+				if r.grow(2).intersects(q):
+					r.position.y = q.position.y - sz.y - 4
+					hit = true
+			if not hit:
+				break
+		placed.append(r)
+		box.position = r.position

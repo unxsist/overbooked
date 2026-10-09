@@ -26,6 +26,12 @@ func _ready() -> void:
 	if args.has("--night-probe"):
 		add_child(load("res://tests/night_probe.gd").new())
 		return
+	if args.has("--ai-flight"):
+		add_child(load("res://tests/ai_flight.gd").new())
+		return
+	if args.has("--scene-shot"):
+		add_child(load("res://tests/scene_shot.gd").new())
+		return
 	if args.has("--showcase"):
 		add_child(load("res://tests/showcase.gd").new())
 		return

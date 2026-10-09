@@ -30,11 +30,12 @@ func _ready() -> void:
 	collision_mask = 1 | 2 | 4 | 8
 	_shape = CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(0.44, 0.9, 0.82)
+	box.size = Vector3(0.56, 0.9, 0.82)  # wide enough that nobody slips past it in the aisle
 	_shape.shape = box
 	_shape.position.y = 0.45
 	add_child(_shape)
 	visual = MeshInstance3D.new()
+	visual.scale = Vector3(1.25, 1.0, 1.0)
 	add_child(visual)
 	stock_label = Label3D.new()
 	stock_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -65,7 +66,7 @@ func _refresh() -> void:
 	var r := int(round(4.0 * total / float(maxt)))
 	if r != _last_ratio:
 		_last_ratio = r
-		visual.mesh = Models.trolley(livery, r / 4.0)
+		visual.mesh = CabinModels.trolley(livery, _accent(), r / 4.0)
 	var txt := "C%d W%d" % [stock.coffee, stock.water]
 	if meals_enabled:
 		txt += " M%d" % stock.meal
@@ -74,6 +75,13 @@ func _refresh() -> void:
 	stock_label.text = "EMPTY - restock at dock" if total == 0 else ""
 	stock_label.modulate = Color("ffe9a8") if total > 0 else Color("ff8a7a")
 	stock_label.visible = not docked
+
+
+func _accent() -> Color:
+	if flight and "plane" in flight:
+		var p: Dictionary = flight.plane
+		return p.get("accent", Color("f2c230"))
+	return Color("f2c230")
 
 
 func can_serve(type: String) -> bool:

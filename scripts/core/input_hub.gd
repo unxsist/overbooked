@@ -6,21 +6,25 @@ extends Node
 const ACTIONS := ["grab", "use", "dash", "pause", "back"]
 const DEADZONE := 0.28
 
+## Keyboard layouts use physical key positions and avoid keys missing on laptop / Mac
+## keyboards (no right Ctrl, no numpad needed). Two players can share one keyboard:
+## kb0 = left hand on WASD, kb1 = right hand on the arrows (or IJKL) + left hand on , . /
 const KB_LAYOUTS := {
 	"kb0": {
 		"up": [[KEY_W, 0]], "down": [[KEY_S, 0]], "left": [[KEY_A, 0]], "right": [[KEY_D, 0]],
 		"grab": [[KEY_SPACE, 0]],
 		"use": [[KEY_E, 0], [KEY_F, 0]],
-		"dash": [[KEY_SHIFT, KEY_LOCATION_LEFT]],
+		"dash": [[KEY_SHIFT, KEY_LOCATION_LEFT], [KEY_C, 0]],
 		"pause": [[KEY_ESCAPE, 0]],
 		"back": [[KEY_ESCAPE, 0], [KEY_Q, 0]],
 	},
 	"kb1": {
-		"up": [[KEY_UP, 0]], "down": [[KEY_DOWN, 0]], "left": [[KEY_LEFT, 0]], "right": [[KEY_RIGHT, 0]],
-		"grab": [[KEY_ENTER, 0], [KEY_KP_ENTER, 0], [KEY_KP_0, 0]],
-		"use": [[KEY_SHIFT, KEY_LOCATION_RIGHT], [KEY_KP_1, 0], [KEY_PERIOD, 0]],
-		"dash": [[KEY_CTRL, KEY_LOCATION_RIGHT], [KEY_KP_2, 0], [KEY_SLASH, 0]],
-		"pause": [[KEY_BACKSPACE, 0]],
+		"up": [[KEY_UP, 0], [KEY_I, 0]], "down": [[KEY_DOWN, 0], [KEY_K, 0]],
+		"left": [[KEY_LEFT, 0], [KEY_J, 0]], "right": [[KEY_RIGHT, 0], [KEY_L, 0]],
+		"grab": [[KEY_PERIOD, 0], [KEY_ENTER, 0], [KEY_KP_ENTER, 0], [KEY_KP_0, 0]],
+		"use": [[KEY_SLASH, 0], [KEY_SHIFT, KEY_LOCATION_RIGHT], [KEY_KP_1, 0]],
+		"dash": [[KEY_COMMA, 0], [KEY_CTRL, KEY_LOCATION_RIGHT], [KEY_KP_2, 0]],
+		"pause": [[KEY_BACKSPACE, 0], [KEY_P, 0]],
 		"back": [[KEY_BACKSPACE, 0]],
 	},
 }
@@ -55,8 +59,11 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and not event.echo:
 		var code: int = event.physical_keycode if event.physical_keycode != 0 else event.keycode
-		_keys["%d:%d" % [code, event.location]] = event.pressed
-		_keys["%d:0" % code] = event.pressed or _any_location_pressed(code, event.location)
+		var loc: int = event.location
+		if loc == KEY_LOCATION_UNSPECIFIED and code in [KEY_SHIFT, KEY_CTRL, KEY_ALT, KEY_META]:
+			loc = KEY_LOCATION_LEFT  # platforms that don't report a side: assume the common left key
+		_keys["%d:%d" % [code, loc]] = event.pressed
+		_keys["%d:0" % code] = event.pressed or _any_location_pressed(code, loc)
 
 
 func _any_location_pressed(code: int, except_loc: int) -> bool:
@@ -202,7 +209,7 @@ func rumble(device: String, weak: float, strong: float, dur: float) -> void:
 func device_label(device: String) -> String:
 	match device:
 		"kb0": return "Keyboard (WASD)"
-		"kb1": return "Keyboard (Arrows)"
+		"kb1": return "Keyboard (Arrows / IJKL)"
 	if device.begins_with("bot"):
 		return "Gamepad %d" % (int(device.substr(3)) + 1)
 	if device.begins_with("pad"):
@@ -214,7 +221,7 @@ func device_label(device: String) -> String:
 
 func hint(device: String, action: String) -> String:
 	if device == "kb0":
-		return {"grab": "SPACE", "use": "E", "dash": "L-SHIFT", "pause": "ESC", "back": "ESC"}.get(action, "?")
+		return {"grab": "SPACE", "use": "E", "dash": "SHIFT", "pause": "ESC", "back": "ESC"}.get(action, "?")
 	if device == "kb1":
-		return {"grab": "ENTER", "use": "R-SHIFT", "dash": "R-CTRL", "pause": "BKSP", "back": "BKSP"}.get(action, "?")
+		return {"grab": ".", "use": "/", "dash": ",", "pause": "P", "back": "BKSP"}.get(action, "?")
 	return {"grab": "A", "use": "X", "dash": "B", "pause": "START", "back": "B"}.get(action, "?")

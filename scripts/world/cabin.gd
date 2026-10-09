@@ -3,7 +3,7 @@ extends Node3D
 ## Builds the cutaway airplane cabin: shell, seats, galley, lavatories,
 ## lighting rig and exterior scenery. Aisle runs along +X; front is at x=0.
 
-const AISLE_HALF := 0.42
+const AISLE_HALF := 0.6
 const SEAT_W := 0.6
 const PITCH := 1.0
 ## Interior palettes per aircraft.
@@ -41,6 +41,7 @@ var biz_rows := 0
 var style: Dictionary = {}
 var style_name := "standard"
 var plane_id := "a320"
+var tod := "day"           # time of day: day, sunset, night
 
 var seat_rows: Array = []      # SeatRow
 var seats: Array = []          # dicts: {row, side, idx, pos, passenger, row_node}
@@ -82,6 +83,10 @@ func build(p: Dictionary, is_night: bool) -> void:
 			plane_id = k
 	style_name = PLANE_STYLE.get(plane_id, "standard")
 	style = STYLES[style_name]
+	tod = "night" if night else "day"
+	if flight and "lvl" in flight:
+		var lv: Dictionary = flight.lvl
+		tod = lv.get("time", tod)
 	hw = AISLE_HALF + n * seat_w + 0.1
 	galley = 3.6 if n <= 2 else 4.0
 	rear0 = row_x(rows - 1) + 0.6
@@ -98,6 +103,54 @@ func build(p: Dictionary, is_night: bool) -> void:
 	_build_colliders()
 	_build_lights()
 	_build_exterior()
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--plane-view="):
+			_dev_view = int(a.get_slice("=", 1))
+			process_priority = 1000
+			set_process(true)
+
+
+## Dev tooling: --plane-view=N overrides the camera with an overview of the aircraft
+## (0 front-left high, 1 rear-right high, 2 low side, 3 galley close-up, 4 lav close-up).
+var _dev_view := -1
+
+
+func _process(_dt: float) -> void:
+	if _dev_view < 0:
+		set_process(false)
+		return
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var c := center()
+	var eye: Vector3
+	var at := c
+	match _dev_view:
+		0: eye = c + Vector3(-14, 11, 16)
+		1: eye = c + Vector3(16, 9, -14)
+		2: eye = c + Vector3(-2, -1.5, 22)
+		3:
+			at = Vector3(1.6, 0.6, 0)
+			eye = at + Vector3(2.5, 4.5, 5.5)
+		4:
+			at = Vector3(xb - 1.0, 0.6, 0)
+			eye = at + Vector3(-3.0, 4.5, 5.0)
+		5: eye = c + Vector3(0, 30, 0.1)
+		6:
+			at = Vector3(row_x(2), 1.0, -hw)
+			eye = at + Vector3(0.5, 2.6, 4.2)
+		7:
+			at = Vector3(galley * 0.5, 0.9, 0.0)
+			eye = at + Vector3(4.5, 3.4, 2.6)
+		8:
+			at = Vector3(row_x(1), 0.6, 0.3)
+			eye = at + Vector3(3.4, 4.0, 3.8)
+		9:
+			at = Vector3(xb - 0.8, 0.9, 0.0)
+			eye = at + Vector3(-5.0, 4.0, 3.0)
+		_: eye = c + Vector3(-14, 11, 16)
+	cam.far = 400.0
+	cam.look_at_from_position(eye, at, Vector3.UP)
 
 
 func row_x(i: int) -> float:
@@ -117,7 +170,7 @@ func exit_gap_range() -> Vector2:
 
 
 func in_aisle_zone(p: Vector3) -> bool:
-	if absf(p.z) > 0.6:
+	if absf(p.z) > AISLE_HALF + 0.15:
 		return false
 	if p.x < row_x(0) - 0.55 or p.x > row_x(rows - 1) + 0.55:
 		return false
@@ -149,7 +202,7 @@ func hull_radius() -> float:
 
 
 func _build_floor() -> void:
-	var key := "floor_%s_%s" % [plane_id, night]
+	var key := "floor2_%s_%s" % [plane_id, night]
 	var mesh := Vox.cached(key, func():
 		var v := Vox.new()
 		var x0 := _vx(-0.25)
@@ -161,7 +214,6 @@ func _build_floor() -> void:
 		var runner: Color = style.runner.darkened(dk)
 		var runner_edge: Color = style.edge.darkened(dk)
 		var tile: Color = style.tile
-		var tile2: Color = style.tile.darkened(0.08)
 		var biz_end := _vx(row_x(biz_rows - 1) + 0.55) if biz_rows > 0 else -9999
 		var wood := style_name == "luxury"
 		var g := _vx(galley)
@@ -171,20 +223,40 @@ func _build_floor() -> void:
 			for z in range(-zr, zr):
 				var c: Color
 				if x < g or x >= rr:
-					c = tile if (x + z) % 2 == 0 else tile2
+					# galley / rear: anti-slip tiles with grout lines
+					var tx := posmod(x, 4)
+					var tz := posmod(z, 4)
+					c = tile if ((x >> 2) + (z >> 2)) % 2 == 0 else tile.darkened(0.06)
+					if tx == 0 or tz == 0:
+						c = tile.darkened(0.14)
+					elif (tx + tz) % 3 == 0:
+						c = c.lightened(0.04)
 				elif z == ah or z == -ah - 1:
-					c = runner_edge if x % 3 != 0 else runner
-				elif absi(z) < ah or z == -ah:
-					c = runner if (x % 6 != 0) else runner.darkened(0.12)
+					c = runner_edge if posmod(x, 3) != 0 else runner_edge.darkened(0.25)
+				elif z == ah - 1 or z == -ah:
+					c = runner.darkened(0.18)
+				elif absi(z) < ah:
+					# runner with a small repeating diamond motif
+					var mx := posmod(x, 6)
+					var mz := absi(z if z >= 0 else z + 1)
+					c = runner
+					if (mx == 3 and mz == 0) or (absi(mx - 3) == 1 and mz == 1):
+						c = runner.lightened(0.14)
 				elif wood:
-					# warm wooden planks
 					c = carpet if ((z / 2) % 2 == 0) != ((x / 7) % 2 == 0) else carpet2
-					if x % 7 == 0:
+					if posmod(x, 7) == 0:
 						c = c.darkened(0.15)
-				elif x < biz_end:
-					c = Color("4a2a3a") if ((x / 2 + z / 2) % 3 != 0) else Color("55303f")
 				else:
-					c = carpet if ((x / 2 + z / 2) % 3 != 0) else carpet2
+					var base: Color = Color("4a2a3a") if x < biz_end else carpet
+					var alt: Color = Color("55303f") if x < biz_end else carpet2
+					# subtle diamond lattice
+					var px := posmod(x, 4)
+					var pz := posmod(z, 4)
+					c = base
+					if (px == 0 and pz == 0) or (px == 2 and pz == 2):
+						c = alt
+					elif (px + pz) % 4 == 1:
+						c = base.lightened(0.03)
 				v.put(x, -1, z, c)
 		# blue guide chevrons in the galley pointing down the aisle
 		for k in 2:
@@ -195,83 +267,214 @@ func _build_floor() -> void:
 	_mi(mesh)
 
 
-## Rounded fuselage shell (cut away above the window line), nose with cockpit, tail.
+## Elliptic cross-section of the fuselage at x: [half width, half height, centre y,
+## near cut, far cut]. The tail keeps a straight top line while the belly sweeps up.
+func _hull_profile(wx: float) -> PackedFloat32Array:
+	var R := hull_radius()
+	if wx < 0.0:
+		var t := -wx / NOSE_LEN
+		var s := sqrt(maxf(0.0, 1.0 - t * t * 0.92))
+		return PackedFloat32Array([R * s, R * s, 0.45 - t * 0.3, lerpf(0.375, 0.95, clampf(t * 3.0, 0.0, 1.0)), 1.6 - t * 0.35])
+	if wx > xb:
+		var t2 := clampf((wx - xb) / TAIL_LEN, 0.0, 1.0)
+		var top := 0.45 + R - R * 0.42 * pow(t2, 2.2)
+		var bottom := 0.45 - R + R * 1.3 * pow(t2, 1.25)
+		var rz := R * (1.0 - 0.74 * pow(t2, 1.35))
+		return PackedFloat32Array([rz, (top - bottom) * 0.5, (top + bottom) * 0.5, 99.0, 99.0])
+	return PackedFloat32Array([R, R, 0.45, 0.375, FAR_CUT])
+
+
+## True when (dz, dy) lies inside the ellipse (rz, ry) shrunk by m.
+static func _in_ell(dz: float, dy: float, rz: float, ry: float, m: float) -> bool:
+	var a := rz - m
+	var b := ry - m
+	if a <= 0.0 or b <= 0.0:
+		return false
+	return (dz * dz) / (a * a) + (dy * dy) / (b * b) <= 1.0
+
+
+const FAR_CUT := 2.2
+
+
+## Rounded glossy fuselage. The cabin is cut away like a dollhouse (low on the
+## camera side, high on the far side, with a livery trim along the cut); the
+## cockpit is open, the tail cone is closed with a bulkhead cap.
 func _build_hull() -> void:
-	var key := "hull_%s_%s" % [plane_id, night]
+	var key := "hull2_%s_%s" % [plane_id, night]
 	var mesh := Vox.cached(key, func():
 		var v := Vox.new()
-		var white := Color("f1f3f6")
-		var belly := Color("c9ced6")
 		var R := hull_radius()
-		var yc := 0.45
-		var near_cut := 0.375
-		var far_cut := 1.5
+		var th := 2.2 * SH
 		var xn := _vx(-NOSE_LEN)
 		var xt := _vx(xb + TAIL_LEN)
+		var xbv := _vx(xb)
+		var wall: Color = style.get("wall", Color("ecebe6"))
+		var lit := Color("ffd890") if night else Color("2c4466")
+		var lit_e := 1.3 if night else 0.0
+		var dg := Vector2(door_x - 0.45, door_x + 0.45)
+		var eg := exit_gap_range()
+		var exd := Vector2((eg.x + eg.y) * 0.5 - 0.4, (eg.x + eg.y) * 0.5 + 0.4)
+		var win_x: Array = []
+		var wxp := dg.y + 0.45
+		while wxp < xb + 1.8:
+			if absf(wxp - (exd.x + exd.y) * 0.5) > 0.6 and absf(wxp - xb) > 0.3:
+				win_x.append(wxp)
+			wxp += 0.5
+		var cargo := Vector2(xb - 3.4, xb - 2.2)
 		for x in range(xn, xt):
 			var wx := (x + 0.5) * SH
-			var s := 1.0
-			var cy := yc
-			var fc := far_cut
-			if wx < 0.0:
-				var t := -wx / NOSE_LEN
-				s = sqrt(maxf(0.0, 1.0 - t * t * 0.92))
-				cy = yc - t * 0.25
-				fc = far_cut - t * 0.3
-			elif wx > xb:
-				var t2 := (wx - xb) / TAIL_LEN
-				s = 1.0 - 0.78 * t2
-				cy = yc + t2 * 1.0
-				fc = cy + R * s
-			var r := R * s
+			var pf := _hull_profile(wx)
+			var r := pf[0]
+			var ry := pf[1]
+			var cy := pf[2]
+			var ri := r - th
+			var nose := wx < 0.0
+			var tail := wx > xb
+			var t2 := clampf((wx - xb) / TAIL_LEN, 0.0, 1.0)
 			var cells := int(r / SH) + 2
+			var cap := tail and wx - SH <= xb  # first tail slice: solid bulkhead
 			for zi in range(-cells, cells):
-				for yi in range(_vx(cy - r) - 1, _vx(cy + r) + 2):
-					var wz := (zi + 0.5) * SH
+				var wz := (zi + 0.5) * SH
+				if absf(wz) > r:
+					continue
+				var ho := ry * sqrt(maxf(0.0, 1.0 - (wz * wz) / (r * r)))
+				var hi := (ry - th) * sqrt(maxf(0.0, 1.0 - (wz * wz) / (ri * ri))) if absf(wz) < ri and ry > th else 0.0
+				var cut := pf[3] if wz >= 0.0 else pf[4]
+				for yi in range(_vx(cy - ho), _vx(cy + ho) + 1):
 					var wy := (yi + 0.5) * SH
-					var d := Vector2(wz, wy - cy).length()
-					if d > r or d < r - 2.2 * SH:
+					var dy := wy - cy
+					if absf(dy) > ho:
+						continue
+					var inner := absf(dy) < hi
+					if inner and not (cap and wy > 1.5):
 						# fill the floor gap between cabin floor and shell
-						if yi == -1 and d < r and absf(wz) > hw + 0.2:
+						if yi == -1 and absf(wz) > hw + 0.2 and not tail:
 							v.put(x, yi, zi, Color("8a8f98"))
 						continue
-					var cut := near_cut if wz >= 0.0 else fc
-					if wx > xb:
-						cut = 99.0 if wz < 0.0 else maxf(near_cut, cy)
 					if wy > cut:
 						continue
-					var c := white
-					if wy < cy - r * 0.55:
-						c = belly
-					elif wz > 0.0 and wy > -0.42 and wy < -0.1:
-						c = livery
-					elif wz > 0.0 and wy > -0.6 and wy < -0.48:
-						c = livery.lightened(0.3)
-					if wx < 0.0 and wz < 0.0 and wy > 0.75 and wy < 1.2 and wx > -NOSE_LEN * 0.8 and wx < -NOSE_LEN * 0.35:
-						c = Color("4a7fb8")
-					v.put(x, yi, zi, c, 1.1 if c == Color("4a7fb8") else 0.0)
+					# boarding door opening through the far side
+					if not nose and not tail and wz < 0.0 and wx > dg.x and wx < dg.y and wy > 0.0 and wy < 1.25:
+						continue
+					var outer := not _in_ell(wz, dy, r, ry, 1.1 * SH)
+					var deep := _in_ell(wz, dy, r, ry, 0.45)
+					var c: Color
+					var e := 0.0
+					if inner:
+						# tail bulkhead cap: panelled like the cabin walls, grey core near the skin
+						c = wall.darkened(0.04) if deep else Color("cdd2d9")
+						if posmod(zi, 6) == 0 and deep:
+							c = wall.darkened(0.12)
+					elif wy + SH > cut:
+						# the cut face: livery trim on the skin, grey core with frames
+						c = livery if outer else (Color("b3b9c2") if posmod(x, 4) == 0 else Color("cdd2d9"))
+					elif not outer:
+						c = wall if (wy > 0.0 and not nose) else Color("5a606b")
+					else:
+						c = _hull_paint(wx, wy, wz, cy, ry, t2, tail)
+						# passenger windows: far side along the cabin, both sides on the tail
+						if wy > 0.62 and wy < 0.98 and (wz < 0.0 or tail) and not nose:
+							for wxx in win_x:
+								if absf(wx - wxx) < 0.13:
+									c = lit if posmod(yi, 3) != 1 or absf(wx - wxx) > 0.07 else lit.lightened(0.3)
+									e = lit_e
+						# door outlines (boarding door and the opposite service door)
+						if not nose and not tail and wy > -0.05 and wy < 1.45:
+							for dd in [dg, exd]:
+								var on_edge := (absf(wx - dd.x) < 0.07 or absf(wx - dd.y) < 0.07) and wy < 1.4
+								if wz < 0.0 and (on_edge or (wx > dd.x and wx < dd.y and absf(wy - 1.38) < 0.07)):
+									c = Color("aab1bb")
+						# cargo door (camera side, under the floor)
+						if wz > 0.0 and not nose and not tail and wy < -0.55 and wy > -1.3:
+							var edge := absf(wx - cargo.x) < 0.07 or absf(wx - cargo.y) < 0.07
+							if (edge and wy < -0.6) or (wx > cargo.x and wx < cargo.y and (absf(wy + 0.6) < 0.07 or absf(wy + 1.24) < 0.07)):
+								c = Color("b4bbc5")
+						# cockpit windows
+						if nose:
+							var t := -wx / NOSE_LEN
+							if t > 0.42 and t < 0.82 and wy > 0.72 and wy < 1.28 and wz < 0.0:
+								c = Color("1e3550") if posmod(x, 4) != 0 else Color("e6eaef")
+								if absf(wy - 1.15) < 0.07 and posmod(x, 4) == 2:
+									c = Color("7fb0d8")
+							elif t > 0.2 and t < 0.55 and wy > 0.5 and wy < 0.88 and wz > 0.0:
+								c = Color("1e3550") if posmod(x, 3) != 0 else Color("e6eaef")
+					v.put(x, yi, zi, c, e)
 		# cockpit floor
 		for x in range(xn + 4, 0):
 			var t3 := -((x + 0.5) * SH) / NOSE_LEN
 			var half := int((R * sqrt(maxf(0.0, 1.0 - t3 * t3 * 0.92)) - 0.3) / SH)
 			for z in range(-half, half):
 				v.put(x, -1, z, Color("3a3f4a") if (x + z) % 2 == 0 else Color("343944"))
-		# tail fin + horizontal stabilizers
-		var xf := _vx(xb + TAIL_LEN * 0.35)
-		for y in 34:
-			var off := int(y * 0.75)
-			v.box(xf + off, 8 + y, -1, xf + 26 + int(y * 0.2), 9 + y, 1, livery if y > 2 else white)
-		v.box(xf + 18, 26, -1, xf + 30, 36, 1, Color("f7c843"))
-		for z in range(0, 22):
-			var sw := int(z * 0.6)
-			v.box(xf + 8 + sw, 9, z, xf + 22 + int(z * 0.2), 10, z + 1, white)
-			v.box(xf + 8 + sw, 9, -z - 1, xf + 22 + int(z * 0.2), 10, -z, white)
-		return v.build(SH, Vector3.ZERO, 0.03))
+		_build_fin(v)
+		return CabinModels.glossify(v.build(SH, Vector3.ZERO, 0.025, 0.4)))
 	_mi(mesh)
 
 
+## Exterior paint: white top, livery cheatline with accent pinstripe that sweeps
+## up the tail, grey belly. Shaded with the ideal cylinder normal so the voxel
+## steps read as a smooth rounded fuselage.
+func _hull_paint(wx: float, wy: float, wz: float, cy: float, r: float, t2: float, tail: bool) -> Color:
+	var ny := (wy - cy) / r
+	var band := -0.3 + (t2 * t2 * 2.2 if tail else 0.0)
+	var bw := 0.17 + (t2 * 0.25 if tail else 0.0)
+	var c := Color("f3f5f8")
+	if ny < -0.62:
+		c = Color("c8cdd5")
+	elif ny < -0.56:
+		c = Color("aeb5bf")
+	if absf(wy - band) < bw:
+		c = livery
+	elif absf(wy - (band + bw + 0.09)) < 0.0625:
+		c = accent
+	if wx < -NOSE_LEN * 0.86:
+		c = Color("d9dde3")  # radome
+	var shade := 0.84 + 0.16 * clampf(ny * 0.6 + 0.6, 0.0, 1.0)
+	# soft specular band along the upper flank
+	if ny > 0.2 and ny < 0.5:
+		shade += 0.04
+	return Color(c.r * shade, c.g * shade, c.b * shade)
+
+
+## Swept tail fin with the airline logo, rudder line and stabilizers.
+func _build_fin(v: Vox) -> void:
+	var xf := _vx(xb + TAIL_LEN * 0.35)
+	var top := 34
+	for y in top:
+		var lead := xf + int(y * 0.78)
+		var trail := xf + 26 + int(y * 0.22)
+		var c: Color = livery if y > 2 else Color("f3f5f8")
+		v.box(lead, 8 + y, -1, trail, 9 + y, 1, c)
+		v.box(lead, 8 + y, -1, lead + 1, 9 + y, 1, c.lightened(0.18))  # leading edge
+		if y > 3:
+			v.box(trail - 6, 8 + y, -1, trail - 5, 9 + y, 1, c.darkened(0.18))  # rudder hinge
+		if y >= top - 3:
+			v.box(lead, 8 + y, -1, trail, 9 + y, 1, accent)
+	# logo: accent disc with a white swoosh
+	var lcx := xf + 21
+	var lcy := 8 + 20
+	for dx in range(-6, 7):
+		for dy in range(-6, 7):
+			var dd := Vector2(dx, dy).length()
+			if dd <= 5.6:
+				var col := accent if dd > 4.4 or dd < 3.2 else livery
+				if absi(dy - int(dx * 0.5)) <= 0 and dd < 4.6:
+					col = Color("f3f5f8")
+				v.box(lcx + dx, lcy + dy, -1, lcx + dx + 1, lcy + dy + 1, 1, col)
+	# horizontal stabilizers with livery tips
+	for z in range(0, 22):
+		var sw := int(z * 0.62)
+		var c2 := Color("eef1f5") if z < 19 else livery
+		v.box(xf + 6 + sw, 9, z, xf + 20 + int(z * 0.25), 10, z + 1, c2)
+		v.box(xf + 6 + sw, 9, -z - 1, xf + 20 + int(z * 0.25), 10, -z, c2)
+		v.box(xf + 16 + int(z * 0.25), 9, z, xf + 20 + int(z * 0.25), 10, z + 1, c2.darkened(0.1))
+		v.box(xf + 16 + int(z * 0.25), 9, -z - 1, xf + 20 + int(z * 0.25), 10, -z, c2.darkened(0.1))
+	# APU exhaust at the tail tip
+	var xe := _vx(xb + TAIL_LEN) - 1
+	v.box(xe, _vx(1.4), -1, xe + 2, _vx(1.4) + 2, 1, Color("4a4f58"))
+
+
 func _build_cockpit() -> void:
-	var panel := _mi(Models.instrument_panel(), Vector3(-1.95, 0.0, 0.0))
+	var panel := _mi(CabinModels.instrument_panel(), Vector3(-1.95, 0.0, 0.0))
 	panel.rotation.y = 0.0
 	var glow := OmniLight3D.new()
 	glow.light_color = Color("5cd6ff")
@@ -311,53 +514,108 @@ func _build_walls() -> void:
 	var zn := _vx(hw)
 	var wall: Color = style.get("wall", Color("ecebe6"))
 	var trim := Color("c9c7c0")
+	var dado: Color = wall.darkened(0.16)
+	var kick: Color = wall.darkened(0.3)
 	var h := 12
 	var dg := Vector2i(_vx(door_x - 0.45), _vx(door_x + 0.45))
-	# far wall with windows
+	var g := exit_gap_range()
+	var ex := Vector2i(_vx(g.x + 0.12), _vx(g.y - 0.12))
+	var seams := {}
+	for i in rows:
+		seams[_vx(row_x(i) + 0.1)] = true
+	# far wall: kick panel, dado rail, window band, upper panel, top trim
 	for x in range(x0, x1):
 		var in_door := x >= dg.x and x < dg.y
 		for y in range(0, h):
 			if in_door and y < 10:
 				continue
-			v.put(x, y, zf - 1, trim if y == 0 or y == h - 1 else wall)
+			var c := wall
+			if y == 0:
+				c = kick
+			elif y == 2:
+				c = dado
+			elif y == h - 1:
+				c = trim
+			elif y >= 8:
+				c = wall.lightened(0.03)
+			if seams.has(x) and y > 0 and y < h - 1 and y != 2:
+				c = c.darkened(0.07)
+			v.put(x, y, zf - 1, c)
 			v.put(x, y, zf - 2, wall.darkened(0.08))
-	# windows (one per row)
-	var wcol := Color("bfe6ff") if not night else Color("1c2a52")
-	var wen := 1.8 if not night else 0.6
+	# door frame around the boarding door
+	for y in range(0, 11):
+		v.put(dg.x - 1, y, zf, trim).put(dg.y, y, zf, trim)
+	v.box(dg.x - 1, 10, zf, dg.y + 1, 11, zf + 1, trim)
+	# emergency exit door in the exit-row gap: outline, handle, placard
+	if ex.y - ex.x >= 4:
+		for y in range(1, 11):
+			v.put(ex.x, y, zf - 1, dado).put(ex.y, y, zf - 1, dado)
+		v.box(ex.x, 11, zf - 1, ex.y + 1, 12, zf, dado)
+		v.box(ex.x + 1, 8, zf, ex.x + 3, 9, zf + 1, Color("e8433f"))
+		v.box(ex.y - 2, 9, zf, ex.y, 10, zf + 1, Color("f2c230"))
+	# windows: one per row, just ahead of each seat back so they peek past heads
+	var wins: Array = []
 	for i in rows:
-		var cx := _vx(row_x(i))
-		for y in range(5, 9):
-			for dx in range(-1, 2):
-				if (y == 5 or y == 8) and dx != 0:
-					continue
-				v.put(cx + dx, y, zf - 1, wcol, wen)
-				v.put(cx + dx, y, zf - 2, wcol, wen)
-		v.box(cx - 2, 4, zf, cx + 3, 5, zf + 1, trim)  # sill
-	# galley porthole windows
-	for gx in [0.9, 2.0]:
-		var cx2 := _vx(gx)
-		v.box(cx2, 6, zf - 2, cx2 + 2, 8, zf, wcol, wen)
+		wins.append(row_x(i) - 0.45)
+	if ex.y - ex.x >= 4:
+		wins.append((g.x + g.y) * 0.5)
+	var wcol := _window_color()
+	var wen := 1.7 if not night else 0.7
+	var shade := Color("ece6d8")
+	var bezel := wall.lightened(0.05)
+	for k in wins.size():
+		var cx := _vx(wins[k])
+		# bezel ring standing proud of the wall (low on the wall so it peeks under the bins)
+		v.box(cx - 2, 2, zf, cx + 2, 8, zf + 1, bezel)
+		v.clear_box(cx - 1, 3, zf, cx + 1, 7, zf + 1)
+		var hsh := (k * 7 + rows * 3) % 5
+		for y in range(3, 7):
+			for dx in [-1, 0]:
+				var pane := wcol
+				var en := wen
+				# window shades: some half down, one fully down
+				if (hsh == 0 and y >= 5) or (hsh == 2 and y >= 4) or (hsh == 4 and night):
+					pane = shade
+					en = 0.0
+				if en > 0.0 and y == 6 and dx == -1:
+					pane = pane.lightened(0.25)
+				v.put(cx + dx, y, zf - 1, pane, en)
+				v.put(cx + dx, y, zf - 2, pane, en)
+		v.box(cx - 2, 2, zf + 1, cx + 2, 3, zf + 2, trim)  # sill ledge
 	# near wall: low sill so the camera sees in
 	for x in range(x0, x1):
 		for y in range(0, 3):
-			v.put(x, y, zn, trim if y == 2 else wall)
-	# front and back walls
+			v.put(x, y, zn, trim if y == 2 else (kick if y == 0 else wall))
+	# front and back walls (panelled)
 	for z in range(zf - 2, zn + 1):
 		for y in range(0, h):
-			v.put(x0, y, z, wall.darkened(0.05))
+			var pc := wall.darkened(0.05)
+			if posmod(z, 6) == 0 or y == 3:
+				pc = wall.darkened(0.12)
+			v.put(x0, y, z, pc)
 			v.put(x0 - 1, y, z, wall.darkened(0.12))
-			if y < h:
-				v.put(x1 - 1, y, z, wall.darkened(0.05))
+			v.put(x1 - 1, y, z, pc)
 	# open cockpit doorway in the front wall
 	v.clear_box(x0 - 1, 0, -3, x0 + 1, 10, 3)
 	v.box(x0 - 1, 10, -3, x0 + 1, 11, 3, Color("9aa3ae"))
+	v.box(x0, 0, -4, x0 + 1, 11, -3, Color("9aa3ae")).box(x0, 0, 3, x0 + 1, 11, 4, Color("9aa3ae"))
 	_mi(v.build(SH, Vector3.ZERO, 0.03))
-	# LED mood strip on top of the far wall
+	# light strips: cove light along the far lining, LED cap on the near sill
 	var strip := Vox.new()
-	var sc := Color("ffe6c4") if not night else Color("8a5cff")
-	strip.box(x0, h, zf - 1, x1, h + 1, zf, sc, 2.5 if night else 1.2)
-	strip.box(x0, 3, zn, x1, 4, zn + 1, sc if night else trim, 2.0 if night else 0.0)
+	var sc := Color("ffe2b8") if not night else Color("ffc98a")
+	var ywall := _vx(FAR_CUT) - 1
+	var zl := -int(sqrt(maxf(0.0, pow(hull_radius() - 0.3, 2.0) - pow(FAR_CUT - 0.5, 2.0))) / SH) - 1
+	strip.box(x0, ywall, zl, x1, ywall + 1, zl + 1, sc, 0.9 if not night else 0.75)
+	strip.box(x0, 3, zn, x1, 4, zn + 1, Color("dcdad4") if not night else Color("c98a50"), 0.0 if not night else 0.55)
 	_mi(strip.build(SH, Vector3.ZERO, 0.0))
+
+
+func _window_color() -> Color:
+	if night:
+		return Color("26386a")
+	if tod == "sunset":
+		return Color("ffc89a")
+	return Color("c4e8ff")
 
 
 func _build_seats() -> void:
@@ -407,6 +665,7 @@ func _build_seats() -> void:
 		var cx := (row_x(i) + row_x(last)) * 0.5
 		var b := OverheadBin.new()
 		b.flight = flight
+		b.accent = accent
 		b.side = -1
 		b.capacity = 4 if n <= 2 else 6
 		b.mount_height = 1.55
@@ -419,16 +678,36 @@ func _build_seats() -> void:
 		for sr in seat_rows:
 			if sr.row == i or sr.row == last:
 				sr.bin = b
-	# seatbelt signs above the aisle near the front of each section
-	for i in [0, exit_row]:
-		var sgn := _mi(Models.sign_light(Color("f7c843"), 4, 2), Vector3(row_x(i) - 0.5, 1.6, -hw + 0.05))
-		seatbelt_signs.append(sgn)
-		var ex := _mi(Models.sign_light(Color("3fe86a"), 4, 2), Vector3(row_x(exit_row) - 0.95, 1.4, -hw + 0.05))
-		ex.visible = i == exit_row
+	# static bin segments close the gaps so the bin row reads as one continuous unit
+	var zb: float = -(hw - 0.32)
+	var spans: Array = []
+	for b in bins:
+		spans.append(Vector2(b.position.x - 0.9375, b.position.x + 0.9375))
+	spans.sort_custom(func(a: Vector2, c: Vector2): return a.x < c.x)
+	var fills: Array = [Vector2(spans[0].x - 0.4, spans[0].x)]
+	for k in range(1, spans.size()):
+		if spans[k].x - spans[k - 1].y > 0.15:
+			fills.append(Vector2(spans[k - 1].y, spans[k].x))
+	for f in fills:
+		var flen := int(round((f.y - f.x) / Models.S))
+		if flen >= 3:
+			_mi(CabinModels.bin_filler(flen), Vector3((f.x + f.y) * 0.5, 1.55, zb), PI)
+	# seatbelt + exit signs on the bin fronts at the start of each section
+	var g := exit_gap_range()
+	var gx := (g.x + g.y) * 0.5
+	var sx: Array = [(fills[0].x + fills[0].y) * 0.5, gx - 0.2]
+	for f in fills:
+		if gx > f.x and gx < f.y and f.y - f.x > 0.6:
+			sx[1] = gx - 0.17
+	for x in sx:
+		seatbelt_signs.append(_mi(Models.sign_light(Color("f7c843"), 4, 2), Vector3(x, 1.77, zb + 0.4)))
+	_mi(Models.sign_light(Color("3fe86a"), 4, 2), Vector3(gx + 0.17, 1.77, zb + 0.4))
 
 
 func _add_station(st: Station, pos: Vector3, rot_y: float) -> Station:
 	st.flight = flight
+	st.livery = livery
+	st.accent = accent
 	st.position = pos
 	st.rotation.y = rot_y
 	add_child(st)
@@ -482,6 +761,10 @@ func _build_galley() -> void:
 	door.interact_offset = Vector3(0, 0, 0.62)
 	add_child(door)
 	dock_pos = Vector3(galley * 0.5 - 0.1, 0, 0.0)
+	# upper galley cabinetry on the far wall, level with the bins (lit shelves, lockers)
+	var ux1 := door_x - 0.6
+	var ulen := int((ux1 - 0.05) / Models.S)
+	_mi(CabinModels.galley_upper(ulen, livery, 0), Vector3(ux1, 1.56, -hw + 0.375), PI)
 	# dock floor marking
 	var mark := Vox.new()
 	var y := Color("f7c843")
@@ -499,6 +782,8 @@ func _build_rear() -> void:
 	for z in tz:
 		var t := Toilet.new()
 		t.flight = flight
+		t.livery = livery
+		t.accent = accent
 		t.position = Vector3(xb - 0.5, 0, z)
 		t.rotation.y = PI * 0.5
 		add_child(t)
@@ -510,6 +795,11 @@ func _build_rear() -> void:
 		slots = [[-0.5, "trash"], [0.5, "snacks"]]
 	for s in slots:
 		_add_station(_make(s[1]), Vector3(xb - 0.375, 0, s[0]), PI * 0.5)
+	# rear galley cabinets on the bulkhead above the rear stations
+	var z0: float = hw - 1.05 if plane.toilets > 1 else hw - 0.05
+	var z1: float = -(hw - 1.05)
+	var rlen := int((z0 - z1) / Models.S)
+	_mi(CabinModels.galley_upper(rlen, livery, 1), Vector3(_vx(xb) * SH - 0.375, 1.9, z0), PI * 0.5)
 
 
 func _build_crew_spots() -> void:
@@ -554,7 +844,8 @@ func set_recline(seat: Dictionary, on: bool) -> void:
 
 
 func queue_pos(i: int) -> Vector3:
-	return Vector3(rear0 + 0.3 - i * 0.55, 0, 0)
+	# the loo queue hugs one side of the aisle so crew can still squeeze past
+	return Vector3(rear0 + 0.3 - i * 0.55, 0, -(AISLE_HALF - 0.28))
 
 
 func _static_box(center: Vector3, size: Vector3) -> void:
@@ -596,13 +887,18 @@ func _build_colliders() -> void:
 		_static_box(Vector3(t.position.x + 0.05, H * 0.5, t.position.z), Vector3(0.95, H, 1.0))
 
 
+const WARM_LIGHT := {"day": Color("ffe2bc"), "sunset": Color("ffc995"), "night": Color("ffb574")}
+var _ceil_energy := 1.0
+
+
 func _build_lights() -> void:
-	var cool := Color("ffdcae") if not night else Color("6b5cff")
+	var warm: Color = WARM_LIGHT.get(tod, WARM_LIGHT.day)
+	_ceil_energy = {"day": 1.0, "sunset": 1.05, "night": 0.85}.get(tod, 1.0)
 	var x := 1.0
 	while x < xb:
 		var l := OmniLight3D.new()
-		l.light_color = cool
-		l.light_energy = 1.0 if not night else 0.95
+		l.light_color = warm
+		l.light_energy = _ceil_energy
 		l.omni_range = 3.6
 		l.omni_attenuation = 1.2
 		l.position = Vector3(x, 2.3, 0)
@@ -610,16 +906,15 @@ func _build_lights() -> void:
 		ceiling_lights.append(l)
 		x += 2.2
 	if night:
-		# purple/blue mood washes along the walls + a few reading lights
-		for i in range(0, rows, 2):
-			for side in [-1, 1]:
-				var m := OmniLight3D.new()
-				m.light_color = Color("9a5cff") if side < 0 else Color("3f7bff")
-				m.light_energy = 0.8
-				m.omni_range = 2.4
-				m.position = Vector3(row_x(i), 1.5, side * (hw - 0.2))
-				add_child(m)
-				mood_lights.append(m)
+		# cool blue wash on the window wall only; the cabin itself stays warm
+		for i in range(0, rows, 3):
+			var m := OmniLight3D.new()
+			m.light_color = Color("7a7cff")
+			m.light_energy = 0.55
+			m.omni_range = 2.4
+			m.position = Vector3(row_x(i), 1.4, -(hw - 0.2))
+			add_child(m)
+			mood_lights.append(m)
 		# warm reading lights over some seats
 		for i in rows:
 			if i % 2 == 1:
@@ -637,22 +932,23 @@ func _build_lights() -> void:
 		# sun shafts through the windows
 		for i in range(0, rows, 2):
 			var sp := SpotLight3D.new()
-			sp.light_color = Color("ffe2b0")
+			sp.light_color = Color("ffe2b0") if tod != "sunset" else Color("ffb27a")
 			sp.light_energy = 3.0
 			sp.spot_range = 5.0
 			sp.spot_angle = 22.0
 			sp.light_volumetric_fog_energy = 3.0
-			sp.position = Vector3(row_x(i) - 0.6, 2.4, -hw - 0.9)
+			sp.position = Vector3(row_x(i) - 0.6, 3.0, -hw + 0.1)
 			sp.look_at_from_position(sp.position, Vector3(row_x(i) + 0.4, 0.0, 0.2))
 			add_child(sp)
 			window_lights.append(sp)
-	# galley under-cabinet warmth
-	var gl := OmniLight3D.new()
-	gl.light_color = Color("ffc98a")
-	gl.light_energy = 1.0 if not night else 0.8
-	gl.omni_range = 3.0
-	gl.position = Vector3(1.4, 1.6, 0)
-	add_child(gl)
+	# galley under-cabinet warmth, front and rear
+	for gp in [Vector3(1.4, 1.6, 0), Vector3(xb - 0.9, 1.7, 0)]:
+		var gl := OmniLight3D.new()
+		gl.light_color = Color("ffc98a")
+		gl.light_energy = 0.9 if not night else 0.8
+		gl.omni_range = 3.0
+		gl.position = gp
+		add_child(gl)
 
 
 func set_seatbelt(on: bool) -> void:
@@ -662,14 +958,15 @@ func set_seatbelt(on: bool) -> void:
 
 func set_cabin_dim(f: float) -> void:
 	for l in ceiling_lights:
-		l.light_energy = (1.0 if not night else 0.95) * f
+		l.light_energy = _ceil_energy * f
 
 
 func _build_exterior() -> void:
 	# wings (both sides) at mid cabin, below floor level
 	var wx := row_x(exit_row) - 1.2
-	_mi(Models.wing(livery, 1), Vector3(wx, -0.62, hull_radius() - 0.35))
-	_mi(Models.wing(livery, -1), Vector3(wx, -0.62, -hull_radius() + 0.35))
+	var prop := plane_id == "prop"
+	_mi(CabinModels.wing(livery, accent, 1, prop), Vector3(wx, -0.62, hull_radius() - 0.35))
+	_mi(CabinModels.wing(livery, accent, -1, prop), Vector3(wx, -0.62, -hull_radius() + 0.35))
 	_build_exterior_details(wx)
 	# ground during boarding
 	exterior_ground = Node3D.new()

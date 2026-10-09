@@ -16,15 +16,15 @@ const PLANES := {
 		"seat_w": 0.6, "livery": Color("2f7fd8"), "accent": Color("f2c230"),
 	},
 	"a320": {
-		"name": "Overbooked A320neo", "seats_side": 3, "rows": 8, "exit_row": 4, "toilets": 2,
+		"name": "Overbooked A320neo", "seats_side": 3, "rows": 7, "exit_row": 4, "toilets": 2,
 		"seat_w": 0.6, "livery": Color("e8433f"), "accent": Color("f2c230"),
 	},
 	"a320biz": {
-		"name": "Overbooked A320 Club", "seats_side": 3, "rows": 8, "exit_row": 4, "toilets": 2,
+		"name": "Overbooked A320 Club", "seats_side": 3, "rows": 7, "exit_row": 4, "toilets": 2,
 		"seat_w": 0.6, "biz_rows": 2, "livery": Color("1f2a4d"), "accent": Color("d8b24a"),
 	},
 	"a321": {
-		"name": "Sunwing A321 Party Bus", "seats_side": 3, "rows": 10, "exit_row": 5, "toilets": 2,
+		"name": "Sunwing A321 Party Bus", "seats_side": 3, "rows": 8, "exit_row": 4, "toilets": 2,
 		"seat_w": 0.6, "livery": Color("13a6a0"), "accent": Color("ff7ab0"),
 	},
 	"bizjet": {
@@ -55,9 +55,9 @@ const LEVELS := [
 	{
 		"id": "ams_lhr", "title": "The Puddle Jump", "from": "AMS", "to": "LHR",
 		"plane": "regional", "time": "day", "theme": "city", "weather": "clear",
-		"load": 0.8, "boarding_interval": 2.0, "bag_chance": 0.6,
+		"load": 0.75, "boarding_interval": 2.0, "bag_chance": 0.6,
 		"cruise_time": 80.0, "meals": false, "turbulence": [],
-		"babies": 0, "request_interval": [4.5, 7.5], "toilet_interval": [12.0, 18.0],
+		"babies": 0, "max_requests": 3, "request_interval": [4.5, 7.5], "toilet_interval": [12.0, 18.0],
 		"stars": [140, 240, 340], "big": [], "small": ["coffee"],
 		"tutorial": true, "music": "flight", "mods": [],
 		"blurb": "Your first day on the job. A quick hop over the North Sea. The captain will talk you through it.",
@@ -65,9 +65,9 @@ const LEVELS := [
 	{
 		"id": "ams_bcn", "title": "Sunny Side Up", "from": "AMS", "to": "BCN",
 		"plane": "a320", "time": "day", "theme": "city", "weather": "clear",
-		"load": 0.75, "boarding_interval": 1.5, "bag_chance": 0.8,
+		"load": 0.6, "boarding_interval": 1.5, "bag_chance": 0.8,
 		"cruise_time": 110.0, "meals": true, "turbulence": [70.0],
-		"babies": 1, "request_interval": [3.2, 5.6], "toilet_interval": [8.0, 13.0],
+		"babies": 1, "max_requests": 4, "request_interval": [3.2, 5.6], "toilet_interval": [8.0, 13.0],
 		"stars": [300, 500, 700], "big": [[0.55, "doctor"]], "small": ["coffee", "kid", "snore", "recline", "bins"],
 		"music": "flight", "mods": [],
 		"blurb": "Holiday crowd, hot burgers, a baby, and a bumpy patch over the Pyrenees.",
@@ -75,9 +75,9 @@ const LEVELS := [
 	{
 		"id": "lhr_nce", "title": "Riviera Club", "from": "LHR", "to": "NCE",
 		"plane": "a320biz", "time": "sunset", "theme": "city", "weather": "clear",
-		"load": 0.8, "boarding_interval": 1.5, "bag_chance": 0.75,
+		"load": 0.65, "boarding_interval": 1.5, "bag_chance": 0.75,
 		"cruise_time": 115.0, "meals": true, "turbulence": [],
-		"babies": 0, "request_interval": [3.0, 5.2], "toilet_interval": [8.0, 13.0],
+		"babies": 0, "max_requests": 4, "request_interval": [3.0, 5.2], "toilet_interval": [8.0, 13.0],
 		"stars": [340, 560, 780], "big": [[0.5, "wifi"]], "small": ["coffee", "proposal", "wine", "recline", "snore"],
 		"music": "flight_riviera", "mods": ["vip"],
 		"blurb": "Club class to the Côte d'Azur at golden hour. VIPs tip big but wait for nobody. Someone's proposing.",
@@ -85,9 +85,9 @@ const LEVELS := [
 	{
 		"id": "bcn_jfk", "title": "The Red-Eye", "from": "BCN", "to": "JFK",
 		"plane": "a320", "time": "night", "theme": "city", "weather": "storm",
-		"load": 0.85, "boarding_interval": 1.3, "bag_chance": 0.85,
+		"load": 0.62, "boarding_interval": 1.3, "bag_chance": 0.85,
 		"cruise_time": 140.0, "meals": true, "turbulence": [50.0, 112.0],
-		"babies": 2, "request_interval": [2.8, 4.8], "toilet_interval": [6.5, 10.0],
+		"babies": 2, "max_requests": 5, "request_interval": [2.8, 4.8], "toilet_interval": [6.5, 10.0],
 		"stars": [400, 650, 900], "big": [[0.32, "wifi"], [0.66, "pet"]],
 		"small": ["coffee", "kid", "snore", "recline", "wine", "bins"],
 		"music": "flight_night", "mods": [],
@@ -96,9 +96,9 @@ const LEVELS := [
 	{
 		"id": "jfk_mia", "title": "Spring Break", "from": "JFK", "to": "MIA",
 		"plane": "a321", "time": "day", "theme": "tropical", "weather": "clear",
-		"load": 0.8, "boarding_interval": 1.1, "bag_chance": 0.85,
+		"load": 0.62, "boarding_interval": 1.1, "bag_chance": 0.85,
 		"cruise_time": 120.0, "meals": true, "turbulence": [80.0],
-		"babies": 1, "request_interval": [3.1, 5.0], "toilet_interval": [7.0, 11.0],
+		"babies": 1, "max_requests": 5, "request_interval": [3.1, 5.0], "toilet_interval": [7.0, 11.0],
 		"stars": [460, 740, 1020], "big": [[0.5, "pet"]],
 		"small": ["kid", "wine", "wine", "bins", "proposal", "snore", "coffee"],
 		"music": "flight_party", "mods": ["party"],
@@ -107,9 +107,9 @@ const LEVELS := [
 	{
 		"id": "mia_sxm", "title": "Island Hopper", "from": "MIA", "to": "SXM",
 		"plane": "prop", "time": "day", "theme": "tropical", "weather": "rain",
-		"load": 0.9, "boarding_interval": 1.8, "bag_chance": 0.6,
+		"load": 0.8, "boarding_interval": 1.8, "bag_chance": 0.6,
 		"cruise_time": 95.0, "meals": false, "turbulence": [35.0, 70.0],
-		"babies": 1, "request_interval": [3.4, 5.6], "toilet_interval": [9.0, 14.0],
+		"babies": 1, "max_requests": 4, "request_interval": [3.4, 5.6], "toilet_interval": [9.0, 14.0],
 		"stars": [260, 440, 620], "big": [[0.45, "chicken"]],
 		"small": ["coffee", "kid", "snore", "bins"],
 		"music": "flight_tropical", "mods": ["tilt"],
@@ -120,7 +120,7 @@ const LEVELS := [
 		"plane": "bizjet", "time": "night", "theme": "city", "weather": "clear",
 		"load": 1.0, "boarding_interval": 2.4, "bag_chance": 0.5,
 		"cruise_time": 100.0, "meals": true, "turbulence": [],
-		"babies": 0, "request_interval": [2.4, 4.0], "toilet_interval": [12.0, 18.0],
+		"babies": 0, "max_requests": 4, "request_interval": [2.4, 4.0], "toilet_interval": [12.0, 18.0],
 		"stars": [380, 620, 860], "big": [[0.5, "pet"]],
 		"small": ["wine", "wine", "proposal", "coffee", "recline"],
 		"music": "flight_lounge", "mods": ["vip_all"],
@@ -129,9 +129,9 @@ const LEVELS := [
 	{
 		"id": "osl_tos", "title": "Northern Lights", "from": "OSL", "to": "TOS",
 		"plane": "regional", "time": "night", "theme": "winter", "weather": "snow",
-		"load": 0.95, "boarding_interval": 1.7, "bag_chance": 0.85,
+		"load": 0.8, "boarding_interval": 1.7, "bag_chance": 0.85,
 		"cruise_time": 100.0, "meals": false, "turbulence": [60.0],
-		"babies": 1, "request_interval": [3.0, 5.0], "toilet_interval": [9.0, 14.0],
+		"babies": 1, "max_requests": 4, "request_interval": [3.0, 5.0], "toilet_interval": [9.0, 14.0],
 		"stars": [300, 500, 700], "big": [[0.45, "aurora"]],
 		"small": ["coffee", "kid", "snore", "bins"],
 		"music": "flight_arctic", "mods": ["ski_bags"],
@@ -140,15 +140,24 @@ const LEVELS := [
 	{
 		"id": "ams_nrt", "title": "The Long Haul", "from": "AMS", "to": "NRT",
 		"plane": "a321", "time": "sunset", "theme": "city", "weather": "clear",
-		"load": 0.9, "boarding_interval": 1.2, "bag_chance": 0.85,
+		"load": 0.66, "boarding_interval": 1.2, "bag_chance": 0.85,
 		"cruise_time": 170.0, "meals": true, "turbulence": [45.0, 130.0],
-		"babies": 2, "request_interval": [2.6, 4.4], "toilet_interval": [6.0, 9.5],
+		"babies": 2, "max_requests": 5, "request_interval": [2.6, 4.4], "toilet_interval": [6.0, 9.5],
 		"stars": [560, 900, 1240], "big": [[0.25, "doctor"], [0.55, "wifi"], [0.8, "pet"]],
 		"small": ["coffee", "kid", "snore", "recline", "wine", "proposal", "bins"],
 		"music": "flight_epic", "mods": ["vip"],
 		"blurb": "Eleven hours to Tokyo, squeezed into one shift. Everything that can happen, will.",
 	},
 ]
+
+## Star thresholds scale with crew size: more crew means more (and faster) requests.
+const STAR_CREW_MULT := [1.0, 1.35, 1.65, 1.9]
+
+
+static func star_thresholds(lvl: Dictionary, crew: int) -> Array:
+	var m: float = STAR_CREW_MULT[clampi(crew, 1, 4) - 1]
+	return lvl.stars.map(func(v): return int(v * m))
+
 
 ## Joined players: [{device, color}]
 var players: Array = []

@@ -2,7 +2,7 @@ extends Node
 ## Stages key moments of real gameplay and saves full-resolution screenshots.
 ## Run: godot --fullscreen -- --showcase
 
-const OUT := "/tmp/ob/show"
+const OUT := "res://video_tmp/show"
 var main: Node
 var n := 0
 

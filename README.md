@@ -49,11 +49,14 @@ godot -e --path .         # open in the editor
 
 | Action | Keyboard A | Keyboard B | Gamepad |
 |---|---|---|---|
-| Move | WASD | Arrow keys | Left stick / D-pad |
-| Grab / drop / serve | Space | Enter / Numpad 0 | A |
-| Use (hold) / throw (tap while carrying) | E / F | Right Shift / . | X |
-| Dash / shove trolley | Left Shift | Right Ctrl / / | B / RB |
-| Pause | Esc | Backspace | Start |
+| Move | WASD | Arrow keys or IJKL | Left stick / D-pad |
+| Grab / drop / serve | Space | `.` (or Enter) | A |
+| Use (hold) / throw (tap while carrying) | E (or F) | `/` (or Right Shift) | X |
+| Dash / shove trolley | Shift (or C) | `,` | B / RB |
+| Pause | Esc | P (or Backspace) | Start |
+
+Both keyboard layouts work on laptop and Mac keyboards (no right Ctrl or numpad needed), so two
+people can share one keyboard: one on WASD, the other on the arrows with `, . /` next to them.
 
 On the Crew Check-in screen, press **Grab** on each keyboard half or gamepad to join.
 
@@ -64,7 +67,9 @@ On the Crew Check-in screen, press **Grab** on each keyboard half or gamepad to 
 2. **Pushback prep**: hold **Use** on the door, **Grab** open bins to close them, and dock the trolley.
 3. **Pushback & taxi**: a tug pushes the plane back, then you taxi to the runway past taxiway signs
    and lights. Meanwhile, do the **safety demo** (hold **Use** on the blue spots in the aisle) and fix
-   unbuckled seatbelts, tray tables and phones (hold **Use** on those rows).
+   a few unbuckled seatbelts, tray tables and phones (hold **Use** on those rows). These checks
+   don't time out, but the captain **holds short of the runway** until they're done, and every
+   few seconds of waiting makes the cabin grumpier.
 4. **Crew, seats!**: stand on a yellow **jump seat** before the takeoff roll. Anyone left standing
    is flung down the aisle, spilling whatever they're holding, and so is an unparked trolley.
 5. **Service**, in acts announced by the captain: drinks & snacks, then the meal service, then free
@@ -95,6 +100,15 @@ On the Crew Check-in screen, press **Grab** on each keyboard half or gamepad to 
 Tap **Use** while carrying something to **throw** it: teammates catch it, and so do passengers
 who want it ("Nice throw!"). Drinks splash if they hit the floor. **VIPs** (gold star) tip 2.2×
 but have little patience.
+
+Requests arrive at an Overcooked-style pace: there's a cap on how many can be open at once
+(more crew, more requests), so the cabin stays busy without drowning you. Each request shows as
+a small bubble with a patience bar over the passenger; walk up to it and it expands to say what
+they want and which key does what.
+
+Passengers fiddling with bags step to one side of the aisle so the crew can slip past (other
+passengers still queue behind them), and the loo queue hugs one side of the aisle too. The trolley
+fills the aisle completely: nobody gets past it.
 
 Fast service earns tips and combos, and tips earn stars. The end-of-flight breakdown adds a
 happy-cabin bonus, a flawless-service bonus and a crew-seated-for-landing bonus. If the **Cabin Mood** meter fills up,

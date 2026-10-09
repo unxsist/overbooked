@@ -73,6 +73,8 @@ var _ouch := {}
 var _seat_window := 0.0
 var _zoom := 0.0
 var tilt := 0.0
+var _holding := false
+var _hold_t := 0.0
 var _gust := 0.0
 var _gust_t := 6.0
 
@@ -194,12 +196,13 @@ func _fit_camera() -> void:
 	var aspect := vs.x / maxf(1.0, vs.y)
 	var elev := deg_to_rad(50.0)
 	var half_v := deg_to_rad(camera.fov * 0.5)
-	var x0 := -Cabin.NOSE_LEN + 0.4
-	var x1 := cabin.length() + 0.4
-	var want_w := x1 - x0 + 1.6
-	var want_h := (cabin.hw * 2.0 + 2.6) * sin(elev) + 1.6 * cos(elev)
+	# frame the cabin tightly: the cockpit is only half in shot so the cabin fills the screen
+	var x0 := -1.7
+	var x1 := cabin.length() + 0.15
+	var want_w := x1 - x0 + 0.5
+	var want_h := (cabin.hw * 2.0 + 2.2) * sin(elev) + 1.6 * cos(elev)
 	var dist := maxf(want_w / (2.0 * tan(half_v) * aspect), want_h / (2.0 * tan(half_v)))
-	var c := Vector3((x0 + x1) * 0.5, 0.3, 0.35)
+	var c := Vector3((x0 + x1) * 0.5, 0.3, -0.15)
 	camera.position = c + Vector3(0, sin(elev) * dist, cos(elev) * dist)
 	camera.look_at(c, Vector3.UP)
 	_cam_base = camera.transform
@@ -420,7 +423,7 @@ func _set_phase(p: String) -> void:
 			for p3 in passengers:
 				if p3.state in ["to_toilet", "queue"]:
 					p3.cancel_toilet()
-				if p3.state == "seated" and p3.request.is_empty() and randf() < 0.25:
+				if p3.state == "seated" and p3.request.is_empty() and randf() < 0.18:
 					p3.set_request("trash")
 		"landing_seats":
 			# everyone settles for landing: open requests are dropped (the descent
@@ -495,7 +498,12 @@ func _on_segment_done(name: String) -> void:
 			Audio.loop("taxi", "taxi_loop", true, -12.0)
 		"lineup":
 			if phase == "taxi":
-				_set_phase("crew_seats")
+				if events.taxi_checklist().all(func(c): return c[1]):
+					_set_phase("crew_seats")
+				else:
+					_holding = true
+					_hold_t = 0.0
+					hud.banner("HOLDING SHORT", "The captain won't go until the cabin is ready!")
 		"roll":
 			Audio.play("gear", -4.0)
 		"climb":
@@ -532,9 +540,12 @@ func _update_tilt(dt: float) -> void:
 
 
 ## Physical push on loose crew/items from the plane accelerating or turning.
+## Taxiing is gentle: only the takeoff roll and the landing rollout shove unseated crew.
 func inertia_push() -> Vector3:
-	var tilt_push := Vector3(0, 0, tilt * 9.0)
+	var tilt_push := Vector3(0, 0, tilt * 4.0)
 	if not airport or not airport.visible or not airport.playing:
+		return tilt_push
+	if not phase in ["crew_seats", "takeoff", "landing"]:
 		return tilt_push
 	var long := airport.accel
 	var lat := airport.speed * airport.yaw_rate()
@@ -608,6 +619,16 @@ func _process(dt: float) -> void:
 			checklist = events.taxi_checklist()
 			if airport.current() == "pushback":
 				trauma = maxf(trauma, 0.05)
+			if _holding:
+				_hold_t += dt
+				if checklist.all(func(c): return c[1]):
+					_holding = false
+					_set_phase("crew_seats")
+				elif _hold_t > 6.0:
+					# every few seconds of waiting at the runway costs a little goodwill
+					_hold_t = 0.0
+					add_anger(2.5)
+					popup("Captain: cabin crew, are we ready?!", cabin.center() + Vector3(0, 2.4, -1.0), Color("ffd76a"))
 		"crew_seats":
 			if phase_time > 5.0:
 				_set_phase("takeoff")
@@ -706,6 +727,8 @@ func _spawn_passenger(info: Dictionary) -> void:
 		p.patience_mult = 1.5
 	if Game.settings.get("relaxed", false):
 		p.patience_mult *= 1.45
+	if attendants.size() <= 1:
+		p.patience_mult *= 1.2  # a solo crew has to cover the whole cabin
 	p.speed = randf_range(1.5, 1.95)
 	p.position = _door_spawn()
 	info.seat.passenger = p
@@ -737,8 +760,13 @@ func _update_cruise(dt: float) -> void:
 	var seated := passengers.filter(func(p): return p.state == "seated" and p.request.is_empty())
 	if tutorial and tutorial.holding_requests:
 		return
+	# Overcooked-style order pacing: new requests keep coming, but never more than the
+	# crew can juggle at once. A freed slot refills after a short breather.
 	_req_t -= dt * player_mult * events.request_rate()
-	if _req_t <= 0.0 and not seated.is_empty():
+	var active := passengers.filter(func(q): return not q.request.is_empty()).size()
+	if active >= request_cap():
+		_req_t = maxf(_req_t, 0.9)
+	elif _req_t <= 0.0 and not seated.is_empty():
 		_req_t = randf_range(lvl.request_interval[0], lvl.request_interval[1])
 		var p: Passenger = seated.pick_random()
 		p.set_request(_pick_request())
@@ -757,6 +785,14 @@ func _update_cruise(dt: float) -> void:
 			_baby_t[p2] = randf_range(28.0, 45.0)
 			if p2.state == "seated" and p2.request.is_empty():
 				p2.set_request("baby")
+
+
+## Most open requests the regular spawner allows (events can still add a few on top).
+func request_cap() -> int:
+	var cap: int = lvl.get("max_requests", 4) + 2 * (maxi(1, attendants.size()) - 1)
+	if Game.settings.get("relaxed", false):
+		cap -= 1
+	return maxi(2, cap)
 
 
 func _pick_request() -> String:
@@ -813,7 +849,7 @@ func _update_camera(dt: float) -> void:
 	camera.translate(Vector3(sin(t * 37.0) * s * 0.35, cos(t * 43.0) * s * 0.3, 0))
 	camera.rotate_object_local(Vector3.FORWARD, sin(t * 29.0) * s * 0.02 + tilt * 0.45)
 	# pull the camera back a little while on the ground so the airport reads
-	var want_zoom := 3.5 if phase in ["taxi", "crew_seats", "takeoff", "landing", "taxi_in"] else 0.0
+	var want_zoom := 1.5 if phase in ["taxi", "crew_seats", "takeoff", "landing", "taxi_in"] else 0.0
 	if phase == "takeoff" and airport.current() == "climb":
 		want_zoom = 0.0
 	_zoom = lerpf(_zoom, want_zoom, minf(1.0, dt * 0.8))
@@ -860,7 +896,7 @@ func _breakdown_list() -> Array:
 
 
 func _check_star_reached() -> void:
-	var th: Array = lvl.stars.map(func(v): return int(v * (1.0 + 0.15 * (Game.players.size() - 1))))
+	var th: Array = Game.star_thresholds(lvl, Game.players.size())
 	while _stars_reached < 3 and tips >= th[_stars_reached]:
 		_stars_reached += 1
 		hud.star_reached(_stars_reached)
@@ -950,7 +986,7 @@ func _finish(failed: bool) -> void:
 		if _landing_clean:
 			tips += 25
 			breakdown["Crew seated for landing"] = 25
-	var thresholds: Array = lvl.stars.map(func(v): return int(v * (1.0 + 0.15 * (Game.players.size() - 1))))
+	var thresholds: Array = Game.star_thresholds(lvl, Game.players.size())
 	var stars := 0
 	if not failed:
 		for th in thresholds:

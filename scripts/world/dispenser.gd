@@ -15,10 +15,11 @@ func _init(k := "water") -> void:
 
 func _ready() -> void:
 	super()
-	mesh_node(Models.counter())
+	var variant := {"meals": "cart", "blankets": "doors", "closet": "doors", "extinguisher": "doors"}
+	mesh_node(CabinModels.counter(variant.get(kind, "drawers"), livery))
 	var vis := {"water": "water", "meals": "meals", "blankets": "blankets", "extinguisher": "extinguisher", "closet": "bags", "snacks": "snacks"}
 	if vis.has(kind):
-		mesh_node(Models.dispenser(vis[kind]), Vector3(0, 15 * Models.S, 0.05))
+		mesh_node(CabinModels.dispenser(vis[kind]), Vector3(0, 15 * Models.S, 0.05))
 	interact_offset = Vector3(0, 0, -0.55)
 	label = kind.capitalize()
 	var icons := {"water": "water", "meals": "meal", "blankets": "blanket", "extinguisher": "fire", "closet": "bag", "snacks": "snack"}

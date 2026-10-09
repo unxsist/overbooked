@@ -683,7 +683,7 @@ func _build_hints() -> void:
 
 func _thresholds(lvl: Dictionary) -> Array:
 	var n := maxi(1, Game.players.size())
-	return lvl.stars.map(func(v): return int(v * (1.0 + 0.15 * (n - 1))))
+	return Game.star_thresholds(lvl, n)
 
 
 func _build_card() -> void:

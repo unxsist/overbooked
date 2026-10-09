@@ -83,7 +83,7 @@ func walkable(p: Vector3) -> bool:
 	var g := cabin.exit_gap_range()
 	if p.x > g.x and p.x < g.y:
 		return absf(p.z) < cabin.hw - 0.3
-	return p.x >= 0.9 and p.x <= cabin.xb - 1.05 and absf(p.z) < 0.28
+	return p.x >= 0.9 and p.x <= cabin.xb - 1.05 and absf(p.z) < Cabin.AISLE_HALF - 0.15
 
 
 func door_inside() -> Vector3:
@@ -404,17 +404,24 @@ func end_outage() -> void:
 func start_taxi() -> void:
 	for d in cabin.demo_spots:
 		d.activate(true)
+	# a handful of cabin checks, revealed one by one so they don't all pop at once;
+	# they don't time out: the plane simply holds at the runway until the cabin is secure
 	var seated := _seated()
 	seated.shuffle()
-	var n := int(seated.size() * 0.22)
-	for p in seated.slice(0, n):
-		p.set_request(["belt", "tray", "phone"].pick_random())
+	var n := mini(seated.size(), clampi(2 + flight.attendants.size(), 3, 6))
+	var kinds := ["belt", "tray", "phone"]
+	kinds.shuffle()
+	for i in n:
+		var p: Passenger = seated[i]
+		get_tree().create_timer(1.0 + i * 1.6).timeout.connect(func():
+			if is_instance_valid(p) and flight.phase == "taxi" and p.state == "seated" and p.request.is_empty():
+				p.set_request(kinds[i % kinds.size()], true))
 
 
 func taxi_checklist() -> Array:
 	var demo := cabin.demo_spots.all(func(d): return d.done)
-	var safe := flight.passengers.all(func(p): return p.request.is_empty() or not p.request.type in ["belt", "tray", "phone"])
-	return [["Safety demo", demo], ["Seatbelts, trays, phones", safe]]
+	var left := flight.passengers.filter(func(p): return not p.request.is_empty() and p.request.type in ["belt", "tray", "phone"]).size()
+	return [["Safety demo", demo], ["Seatbelts, trays, phones" + (": %d left" % left if left > 0 else ""), left == 0 and flight.phase_time > 9.0]]
 
 
 func end_taxi() -> void:

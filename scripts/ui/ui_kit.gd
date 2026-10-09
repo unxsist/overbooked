@@ -504,6 +504,8 @@ static func keycap(text: String, size := 26) -> PanelContainer:
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	if round:
 		l.custom_minimum_size = Vector2(size * 0.75, 0)
+	elif text.length() == 1:
+		l.custom_minimum_size = Vector2(size * 0.85, 0)  # keep "." "/" "," keys a readable size
 	pc.add_child(l)
 	return pc
 

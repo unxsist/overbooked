@@ -12,6 +12,9 @@ var interact_offset := Vector3.ZERO
 var accepts_items := true
 var bar: Billboard
 var label := ""
+## Airline colours (set by the cabin before the station enters the tree).
+var livery := Color("e8433f")
+var accent := Color("f2c230")
 
 
 func _ready() -> void:

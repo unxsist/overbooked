@@ -85,7 +85,8 @@ func bounds() -> AABB:
 
 
 ## pivot: "bottom" (center x/z, min y), "center", or explicit Vector3 in voxel units.
-func build(scale := 0.1, pivot: Variant = "bottom", jitter := 0.06) -> ArrayMesh:
+## ao: strength of the baked ambient occlusion (1 = full, 0 = none).
+func build(scale := 0.1, pivot: Variant = "bottom", jitter := 0.06, ao := 1.0) -> ArrayMesh:
 	var b := bounds()
 	var off := Vector3.ZERO
 	if pivot is Vector3:
@@ -109,7 +110,7 @@ func build(scale := 0.1, pivot: Variant = "bottom", jitter := 0.06) -> ArrayMesh
 		for d in dirs:
 			if cells.has(p + d):
 				continue
-			_add_face(g, p, d, col, off, scale, en > 0.0)
+			_add_face(g, p, d, col, off, scale, en > 0.0, ao)
 
 	var mesh := ArrayMesh.new()
 	for en in groups:
@@ -127,7 +128,7 @@ func build(scale := 0.1, pivot: Variant = "bottom", jitter := 0.06) -> ArrayMesh
 	return mesh
 
 
-func _add_face(g: _Surf, p: Vector3i, d: Vector3i, col: Color, off: Vector3, scale: float, no_ao: bool) -> void:
+func _add_face(g: _Surf, p: Vector3i, d: Vector3i, col: Color, off: Vector3, scale: float, no_ao: bool, ao := 1.0) -> void:
 	# axis k is the normal axis; i, j are the face plane axes
 	var k := 0 if d.x != 0 else (1 if d.y != 0 else 2)
 	var i := (k + 1) % 3
@@ -162,7 +163,7 @@ func _add_face(g: _Surf, p: Vector3i, d: Vector3i, col: Color, off: Vector3, sca
 	for q in 4:
 		g.v.append(verts[q])
 		g.n.append(n)
-		var f: float = AO_CURVE[aos[q]]
+		var f: float = lerpf(1.0, AO_CURVE[aos[q]], ao)
 		g.c.append(Color(col.r * f, col.g * f, col.b * f))
 	# Choose the diagonal that avoids AO anisotropy artifacts.
 	var tris: Array

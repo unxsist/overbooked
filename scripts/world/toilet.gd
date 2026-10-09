@@ -16,7 +16,7 @@ var stink: CPUParticles3D
 
 func _ready() -> void:
 	super()
-	visual = mesh_node(Models.toilet_room(true))
+	visual = mesh_node(CabinModels.toilet_room(true, accent))
 	interact_offset = Vector3(0, 0, -0.75)
 	label = "Lavatory"
 	sign_mesh = mesh_node(Models.sign_light(Color("4fe86a"), 4, 2), Vector3(0.3, 1.35, -0.55))
@@ -61,13 +61,13 @@ func is_free() -> bool:
 
 func enter(p: Node) -> void:
 	occupant = p
-	visual.mesh = Models.toilet_room(false)
+	visual.mesh = CabinModels.toilet_room(false, accent)
 	_set_sign(true)
 
 
 func leave() -> void:
 	occupant = null
-	visual.mesh = Models.toilet_room(true)
+	visual.mesh = CabinModels.toilet_room(true, accent)
 	_set_sign(false)
 	Audio.play("toilet_flush", -4.0)
 	uses += 1

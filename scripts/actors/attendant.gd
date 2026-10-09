@@ -51,7 +51,7 @@ func _ready() -> void:
 	add_child(cs)
 	rig = Rig.new()
 	add_child(rig)
-	rig.scale = Vector3.ONE * 1.15
+	rig.scale = Vector3.ONE * 1.1
 	rig.setup({
 		"skin": [Models.SKIN[0], Models.SKIN[2], Models.SKIN[3], Models.SKIN[1]][index % 4],
 		"hair": [Color("2b1d14"), Color("e8c66a"), Color("1a1a1a"), Color("a33a2a")][index % 4],
@@ -63,6 +63,7 @@ func _ready() -> void:
 		"body_extra": color,
 		"accessory": "crew_hat",
 		"acc_color": color,
+		"cuff": color,
 	})
 	marker = Billboard.make(_marker_tex(), 0.03)
 	marker.visible = false
@@ -237,7 +238,7 @@ func _walk_physics(input: Vector3, dt: float) -> void:
 	if held and held.kind == "bag":
 		want *= 0.62 if held.state == "ski" else 0.85
 	if squeeze_t > 0.0:
-		want *= 0.45
+		want *= 0.75 if not squeeze_with is Trolley else 0.5
 	var accel := ICE_ACCEL if slipping else ACCEL
 	if dash_t > 0.0:
 		dash_t -= dt
@@ -260,8 +261,9 @@ func _walk_physics(input: Vector3, dt: float) -> void:
 	velocity.y = 0.0
 	if input.length() > 0.1:
 		facing = Util.turn_toward(facing, input.normalized(), dt * 20.0)
-	# the plane accelerating / braking / turning shoves unseated crew around
-	var push: Vector3 = flight.inertia_push()
+	# the plane accelerating / braking / tilting shoves unseated crew around
+	# (but not while they're busy doing something on the spot, like the safety demo)
+	var push: Vector3 = Vector3.ZERO if rig.working else flight.inertia_push()
 	velocity += push
 	move_and_slide()
 	velocity -= push
@@ -299,10 +301,10 @@ func _check_squeeze(input: Vector3, dt: float) -> void:
 		push_block = 0.0
 		return
 	push_block += dt
-	if push_block > (0.45 if hit is Trolley else 0.3):
+	if push_block > (0.45 if hit is Trolley else 0.12):
 		push_block = 0.0
 		squeeze_with = hit
-		squeeze_t = 0.75 if not hit is Trolley else 1.0
+		squeeze_t = 0.6 if not hit is Trolley else 1.0
 		add_collision_exception_with(hit)
 		Audio.play("squeeze", -6.0, 0.2, 0.3)
 		rig.poke(0.7)

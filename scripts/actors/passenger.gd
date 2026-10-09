@@ -109,14 +109,8 @@ func _ready() -> void:
 	rig = Rig.new()
 	add_child(rig)
 	look = _random_look()
-	if is_kid:
-		look.shirt = [Color("f28cb1"), Color("7ec850"), Color("f2b63d"), Color("4fa3e0")].pick_random()
-		look.body_kind = "stripe"
-		look.body_extra = Color("f4f4f0")
-		look.accessory = ""
-		look.hair_style = [0, 1, 2, 4].pick_random()
 	rig.setup(look)
-	rig.scale = Vector3.ONE * (SCALE * 0.68 if is_kid else SCALE)
+	rig.scale = Vector3.ONE * (SCALE * 0.68 if is_kid else SCALE) * float(look.get("size", 1.0))
 	bubble = Billboard.make(Icons.bubble("question"))
 	bubble.position = Vector3(0, 1.48, 0)
 	bubble.visible = false
@@ -147,8 +141,8 @@ func _ready() -> void:
 	add_to_group("interactable")
 	if is_vip:
 		patience_mult *= 0.72
-		vip_badge = Billboard.make(Icons.tex("star"), 0.02)
-		vip_badge.position = Vector3(0, 1.08, 0)
+		vip_badge = Billboard.make(Icons.tex("star"), 0.016)
+		vip_badge.position = Vector3(0.26, 1.12, 0)  # beside the head, not over the face
 		vip_badge.modulate = Color(1.4, 1.2, 0.5)
 		add_child(vip_badge)
 		var sp := CPUParticles3D.new()
@@ -180,45 +174,150 @@ func _ready() -> void:
 
 
 func _random_look() -> Dictionary:
+	var lvl: Dictionary = Game.level()
+	var theme := str(lvl.get("theme", "city"))
+	var snowy: bool = lvl.get("mods", []).has("ski_bags")
 	var r := randf()
 	var look := {
 		"skin": Models.SKIN.pick_random(),
 		"hair": Models.HAIR.pick_random(),
-		"hair_style": randi() % 6,
+		"hair_style": [0, 0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 10, 11, 12].pick_random(),
 		"shirt": Models.SHIRTS.pick_random(),
 		"pants": Models.PANTS.pick_random(),
 		"shoe": [Color("2a2a2a"), Color("f0f0f0"), Color("7a4a2a"), Color("c74b4b")].pick_random(),
+		"build": ["", "", "", "slim", "wide", "wide"].pick_random(),
+		"size": randf_range(0.95, 1.06),
 	}
-	if is_vip:
-		look.body_kind = "suit"
-		look.shirt = [Color("1c1c22"), Color("f4f0e6"), Color("6a1f2a")].pick_random()
-		look.pants = Color("1c1c22")
-		look.body_extra = Color("d8b24a")
-		look.accessory = "sunglasses" if randf() < 0.6 else "glasses"
+	if is_kid:
+		look.shirt = [Color("f28cb1"), Color("7ec850"), Color("f2b63d"), Color("4fa3e0"), Color("e85d5d"), Color("3fc1b0")].pick_random()
+		look.body_kind = ["stripe", "stripe", "overalls", "tee", "dress"].pick_random()
+		look.body_extra = [Color("f4f4f0"), Color("4a6fb8"), Color("f2e05a")].pick_random()
+		if look.body_kind == "overalls":
+			look.body_extra = [Color("4a6fb8"), Color("c74b4b"), Color("6aa84f")].pick_random()
+			look.pants = look.body_extra
+		look.hair_style = [0, 1, 2, 4, 6, 7, 7, 12].pick_random()
+		look.build = ""
+		look.size = 1.0
+		var kh := randf()
+		if kh < 0.2:
+			look.hat = "cap"
+			look.hat_color = Models.SHIRTS.pick_random()
+		elif kh < 0.35 or (snowy and kh < 0.7):
+			look.hat = "beanie"
+			look.hat_color = Models.SHIRTS.pick_random()
+		elif kh < 0.5:
+			look.hat = "hibiscus" if theme == "tropical" else "bow"
+			look.hat_color = [Color("ff5f8f"), Color("e8433f"), Color("f2c230")].pick_random()
 		return look
-	if r < 0.16:
+	if is_vip:
+		look.body_extra = Color("d8b24a")
+		look.shoe = [Color("15151a"), Color("6b3a22")].pick_random()
+		look.accessory = ["gold_shades", "gold_shades", "sunglasses", "glasses"].pick_random()
+		look.build = ["", "", "wide"].pick_random()
+		if randf() < 0.35:
+			# diva: evening dress, gold jewellery, big hat
+			look.body_kind = "dress"
+			look.shirt = [Color("1c1c22"), Color("6a1f2a"), Color("d8b24a"), Color("f4f0e6")].pick_random()
+			look.pants = Color("1c1c22")
+			look.hair_style = [1, 2, 10, 12].pick_random()
+			look.facial = "earrings"
+			if randf() < 0.45:
+				look.hat = "sun_hat"
+				look.hat_color = [Color("1c1c22"), Color("f4f0e6"), Color("e8cf8a")].pick_random()
+		else:
+			look.body_kind = "suit"
+			look.shirt = [Color("1c1c22"), Color("f4f0e6"), Color("6a1f2a"), Color("2b3a6a")].pick_random()
+			look.pants = Color("1c1c22") if look.shirt != Color("f4f0e6") else Color("f4f0e6")
+			look.hair_style = [0, 3, 4, 10, 11, 12].pick_random()
+			if randf() < 0.35:
+				look.hat = "fedora"
+				look.hat_color = [Color("1c1c22"), Color("f4f0e6"), Color("6a1f2a")].pick_random()
+			if randf() < 0.25:
+				look.facial = "moustache"
+		return look
+	if r < 0.1:
+		# elderly: grey hair, specs, cardigan, a little stoop
+		look.hair = Models.ELDER_HAIR.pick_random()
+		look.hair_style = [0, 2, 3, 3, 9, 12].pick_random()
+		look.accessory = "glasses"
+		look.body_kind = "cardigan"
+		look.shirt = [Color("8a6a9a"), Color("6b8a6a"), Color("c08a5a"), Color("7a8aa8"), Color("b85a5a")].pick_random()
+		look.body_extra = Color("f0e8d8")
+		look.pants = [Color("6b5a44"), Color("4a4a50"), Color("2f3b59")].pick_random()
+		look.stoop = 0.12
+		look.size = randf_range(0.92, 0.98)
+		look.build = ["", "slim", "wide"].pick_random()
+		if look.hair_style in [0, 3] and randf() < 0.4:
+			look.facial = "moustache"
+		if theme == "tropical" and randf() < 0.3:
+			look.hat = "sun_hat"
+			look.hat_color = Color("e8cf8a")
+		return look
+	if r < 0.22:
 		look.body_kind = "suit"
-		look.shirt = [Color("3a3f4f"), Color("2b2b33"), Color("4a3a2f")].pick_random()
+		look.shirt = [Color("3a3f4f"), Color("2b2b33"), Color("4a3a2f"), Color("5a6478")].pick_random()
 		look.pants = look.shirt
-		look.body_extra = [Color("c74b4b"), Color("3f6fb8"), Color("f2c230")].pick_random()
-		look.accessory = "glasses" if randf() < 0.5 else ""
-		look.hair_style = [0, 3].pick_random()
-	elif r < 0.28:
+		look.body_extra = [Color("c74b4b"), Color("3f6fb8"), Color("f2c230"), Color("7ec850")].pick_random()
+		look.accessory = "glasses" if randf() < 0.4 else ""
+		look.hair_style = [0, 3, 10, 11, 12].pick_random()
+	elif r < (0.42 if theme == "tropical" else 0.3):
 		look.body_kind = "hawaii"
-		look.shirt = [Color("3fc1b0"), Color("e85d5d"), Color("f28cb1")].pick_random()
-		look.accessory = "sunglasses"
-	elif r < 0.4:
-		look.body_kind = "hoodie"
-		look.accessory = "headphones"
+		look.shirt = [Color("3fc1b0"), Color("e85d5d"), Color("f28cb1"), Color("4fa3e0"), Color("f2b63d")].pick_random()
+		look.accessory = "sunglasses" if randf() < 0.6 else ""
 	elif r < 0.5:
+		look.body_kind = ["hoodie", "jacket", "jacket"].pick_random()
+		look.body_extra = [Color("f0f0f0"), Color("f2e05a"), Color("e85d5d"), Color("1c1c22")].pick_random()
+		if look.body_kind == "jacket":
+			look.shirt = [Color("2b2b33"), Color("4a6b8a"), Color("7a2f3a"), Color("6b5a44"), Color("3a5a3a")].pick_random()
+			look.pants = [Color("2f3b59"), Color("3d3d3d")].pick_random()
+		if randf() < 0.45:
+			look.accessory = "headphones"
+			look.acc_color = Models.SHIRTS.pick_random()
+		if randf() < 0.07:
+			# punk
+			look.hair_style = 8
+			look.hair = [Color("ff4f9a"), Color("4fd16a"), Color("4fb3ff")].pick_random()
+			look.shirt = Color("1c1c22")
+	elif r < 0.6:
+		look.body_kind = "dress"
+		look.body_extra = [Color("f4f4f0"), Color("f2e05a"), Color("1c1c22")].pick_random()
+		look.hair_style = [1, 2, 6, 10, 12, 9].pick_random()
+		if randf() < 0.3:
+			look.facial = "earrings"
+	elif r < (0.75 if snowy else 0.67):
+		look.body_kind = "scarf"
+		look.body_extra = [Color("e8433f"), Color("f2c230"), Color("3fc1b0"), Color("b26fd6")].pick_random()
+		look.shirt = [Color("555b6e"), Color("2f3b59"), Color("6b5a44"), Color("f0f0f0")].pick_random()
+	elif r < 0.75:
+		look.body_kind = "backpack"
+		look.body_extra = [Color("e07b39"), Color("4fa3e0"), Color("7ec850"), Color("e85d5d")].pick_random()
+	elif r < 0.86:
+		look.body_kind = "tee"
+		look.body_extra = Models.SHIRTS.pick_random()
+	elif r < 0.92:
 		look.body_kind = "stripe"
 		look.body_extra = Color("f0f0f0")
-		look.accessory = "cap"
-		look.acc_color = Models.SHIRTS.pick_random()
-	elif r < 0.6:
-		look.accessory = "beard"
-	elif r < 0.7:
+		look.hat = "cap"
+		look.hat_color = Models.SHIRTS.pick_random()
+	if not look.has("facial") and look.get("body_kind", "") != "dress":
+		var fr := randf()
+		if fr < 0.12:
+			look.facial = "beard"
+		elif fr < 0.22:
+			look.facial = "moustache"
+	if not look.has("accessory") and randf() < 0.14:
 		look.accessory = "glasses"
+	if not look.has("hat"):
+		var hr := randf()
+		if snowy and hr < 0.45:
+			look.hat = "beanie"
+			look.hat_color = Models.SHIRTS.pick_random()
+		elif theme == "tropical" and hr < 0.24:
+			look.hat = ["sun_hat", "hibiscus", "hibiscus", "flower_crown", "cowboy"].pick_random()
+			look.hat_color = [Color("e8cf8a"), Color("f4f0e6"), Color("c08a5a")].pick_random()
+		elif hr < 0.12:
+			look.hat = ["beanie", "cowboy", "cap", "bow"].pick_random()
+			look.hat_color = Models.SHIRTS.pick_random() if look.hat != "cowboy" else Color("8a5a34")
 	return look
 
 
@@ -316,9 +415,10 @@ func accepts(t: String) -> bool:
 
 # ------------------------------------------------------------------ requests
 
-func set_request(type: String) -> void:
+## calm: the request never runs out (pre-takeoff cabin checks); it just has to get done.
+func set_request(type: String, calm := false) -> void:
 	var total: float = PATIENCE.get(type, 30.0) * patience_mult
-	request = {"type": type, "time": total, "total": total}
+	request = {"type": type, "time": total, "total": total, "calm": calm}
 	var tint: Color = Color("fff1b0") if is_vip else TINT.get(type, Color.WHITE)
 	bubble.texture = Icons.bubble(ICON.get(type, type), tint)
 	bubble.visible = true
@@ -478,6 +578,7 @@ func _emote(icon: String, dur: float) -> void:
 		return
 	bubble.texture = Icons.bubble(icon, Color("ffe4ec") if icon == "heart" else (Color("ffd7d2") if icon == "angry" else Color.WHITE))
 	bubble.visible = true
+	bubble.scale = Vector3.ONE * 0.65  # emotes are flavour: smaller than request chips
 	emote_time = dur
 
 
@@ -526,7 +627,7 @@ func _on_blocked(blocker: Node, dt: float) -> void:
 				Audio.play("grumble", -8.0, 0.2)
 		return
 	if blocker is Attendant:
-		if blocked_time > 0.8:
+		if blocked_time > 0.45:
 			_squeeze(blocker)
 		return
 	if blocker is FloorSpot:
@@ -564,6 +665,13 @@ func aisle_point() -> Vector3:
 	return Vector3(seat.pos.x, 0, 0)
 
 
+## Fussing with bags or loitering: step toward your own row so the crew can slip past
+## on the other half of the aisle (other passengers still queue behind you).
+func _step_aside(dt: float) -> void:
+	var want := signf(seat.pos.z) * (Cabin.AISLE_HALF - 0.26)
+	global_position.z = move_toward(global_position.z, want, dt * 1.6)
+
+
 func _start_sit() -> void:
 	state = "sitting"
 	timer = 0.0
@@ -591,7 +699,51 @@ func cancel_toilet() -> void:
 		path = [aisle_point()]
 
 
+## Face follows mood (request + patience, emotes, dozing, turbulence). Cheap: the Rig
+## only swaps cached face meshes when the expression actually changes.
+func _update_expression() -> void:
+	var e := "neutral"
+	var id := get_instance_id()
+	if patient_stage > 0:
+		e = "sick"
+	elif not request.is_empty():
+		var t: String = request.type
+		var f: float = request.time / maxf(0.01, request.total)
+		match t:
+			"doctor": e = "sick"
+			"snore", "wake": e = "sleep"
+			"fight": e = "angry"
+			"music", "chatter": e = "happy"
+			"ring": e = "love"
+			_:
+				if f < 0.35:
+					e = "angry"
+				elif f < 0.6 or (f < 0.85 and t in ["baby", "toilet", "dog", "chicken", "lost"]):
+					e = "worried"
+	elif emote_time > 0.0 and bubble.visible:
+		var tex: Texture2D = bubble.texture
+		if tex == Icons.bubble("heart", Color("ffe4ec")):
+			e = "love" if id % 3 == 0 else "happy"
+		elif tex == Icons.bubble("angry", Color("ffd7d2")):
+			e = "angry"
+		elif _dozing:
+			e = "sleep"
+	elif _dozing:
+		e = "sleep"
+	elif state == "running" or tipsy > 0:
+		e = "happy"
+	if e == "neutral":
+		if blocked_time > 1.0:
+			e = "angry"
+		elif flight.turbulence_on and id % 2 == 0:
+			e = "shock"
+		elif (Time.get_ticks_msec() / 1000 + id) % 17 == 0:
+			e = "happy"
+	rig.set_expression(e)
+
+
 func _physics_process(dt: float) -> void:
+	_update_expression()
 	if squeeze_time > 0.0:
 		squeeze_time -= dt
 		if squeeze_time <= 0.0:
@@ -599,7 +751,8 @@ func _physics_process(dt: float) -> void:
 				remove_collision_exception_with(squeeze_ignore)
 			squeeze_ignore = null
 	if not request.is_empty() and flight.ticking() and not flight.seat_phase():
-		request.time -= dt
+		if not request.get("calm", false):
+			request.time -= dt
 		var f: float = request.time / request.total
 		var c := Color("5ccb6b") if f > 0.5 else (Color("f7c843") if f > 0.25 else Color("e8433f"))
 		pbar.texture = Icons.bar(f, c)
@@ -652,6 +805,7 @@ func _physics_process(dt: float) -> void:
 			timer -= dt
 			rig.working = true
 			face(Vector3(0, 0, -1), dt)
+			_step_aside(dt)
 			if bag_mesh:
 				bag_mesh.position.y = lerpf(0.25, 1.1, clampf(1.0 - timer / 1.5, 0.0, 1.0))
 			if timer <= 0.0:
@@ -671,6 +825,7 @@ func _physics_process(dt: float) -> void:
 		"need_bag":
 			rig.speed = 0.0
 			face(Vector3(-1, 0, 0), dt)
+			_step_aside(dt)
 		"sitting":
 			timer += dt / 0.45
 			global_position = lerp_from.lerp(lerp_to, clampf(timer, 0.0, 1.0))
@@ -745,7 +900,9 @@ func _physics_process(dt: float) -> void:
 				collider.disabled = false
 				global_position = toilet.door_pos()
 				state = "return"
-				path = [Vector3(flight.rear_x(), 0, 0), aisle_point()]
+				# walk back up the free side of the aisle, past the loo queue
+				var lane := Cabin.AISLE_HALF - 0.28
+				path = [Vector3(flight.rear_x(), 0, lane), Vector3(seat.pos.x, 0, lane), aisle_point()]
 				if flight.queue_has_people():
 					path.push_front(Vector3(toilet.door_pos().x, 0, toilet.door_pos().z * 0.5))
 		"return":
@@ -801,6 +958,7 @@ func _physics_process(dt: float) -> void:
 		"early_stand":
 			rig.speed = 0.0
 			face(Vector3(-1, 0, 0), dt)
+			_step_aside(dt)
 		"deplane_wait":
 			rig.position.y = 7 * Models.S - 4 * Models.S * rig.scale.y
 		"deplane_up":
@@ -822,6 +980,7 @@ func _physics_process(dt: float) -> void:
 		"deplane_bag":
 			timer -= dt
 			rig.working = true
+			_step_aside(dt)
 			face(Vector3(0, 0, -1), dt)
 			if timer <= 0.0:
 				rig.working = false

@@ -5,8 +5,8 @@ extends Station
 
 func _ready() -> void:
 	super()
-	mesh_node(Models.counter())
-	mesh_node(Models.dispenser("trash"), Vector3(0, 15 * Models.S, 0.05))
+	mesh_node(CabinModels.counter("trash", livery))
+	mesh_node(CabinModels.dispenser("trash"), Vector3(0, 15 * Models.S, 0.05))
 	interact_offset = Vector3(0, 0, -0.55)
 	label = "Trash"
 	add_icon("trash")

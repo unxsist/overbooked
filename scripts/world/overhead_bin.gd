@@ -14,7 +14,7 @@ var side := -1
 
 func _ready() -> void:
 	super()
-	visual = mesh_node(Models.overhead_bin(false), Vector3(0, mount_height, 0))
+	visual = mesh_node(CabinModels.overhead_bin(false, accent), Vector3(0, mount_height, 0))
 	label = "Bin"
 	full_icon = Billboard.make(Icons.tex("bag"), 0.025)
 	full_icon.modulate = Color(1, 1, 1, 0.0)
@@ -64,7 +64,7 @@ func set_open(o: bool) -> void:
 	if is_open == o:
 		return
 	is_open = o
-	visual.mesh = Models.overhead_bin(o)
+	visual.mesh = CabinModels.overhead_bin(o, accent)
 	for b in bag_meshes:
 		b.visible = o
 	if not o:

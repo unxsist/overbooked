@@ -17,8 +17,8 @@ var ready_icon: Billboard
 
 func _ready() -> void:
 	super()
-	mesh_node(Models.counter())
-	mesh_node(Models.oven(), Vector3(0, 15 * Models.S, 0.05))
+	mesh_node(CabinModels.counter("oven", livery))
+	mesh_node(CabinModels.oven(), Vector3(0, 15 * Models.S, 0.05))
 	interact_offset = Vector3(0, 0, -0.55)
 	slot_pos = Vector3(0, 15 * Models.S + 0.12, -0.05)
 	label = "Oven"

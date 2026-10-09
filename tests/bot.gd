@@ -81,11 +81,11 @@ func _think() -> void:
 		var owner: Node = a.held.owner_passenger
 		if k == "bag":
 			for b in flight.cabin.bins:
-				if b.has_space():
+				if b.has_space(a.held.state):
 					_go(b)
-					b.grab(a)
-					_note("bag_stowed")
-					return
+					if b.grab(a):
+						_note("bag_stowed")
+						return
 			var closet := _dispenser("closet")
 			_go(closet)
 			if not closet.grab(a):
