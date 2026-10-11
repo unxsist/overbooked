@@ -12,9 +12,11 @@ and night-flight mood lighting.
 
 Every push runs the **Build game** GitHub Action (`.github/workflows/build.yml`). It exports Linux,
 Windows and macOS (universal: Intel + Apple Silicon) builds with Godot 4.7.2, smoke-tests the Linux
-build by letting the AI crew fly a short flight, and uploads `Overbooked-linux` (.tar.gz),
-`Overbooked-windows` (.zip) and `Overbooked-macos` (.zip) as artifacts.
-Open the run under the repository's **Actions** tab and grab them from the Artifacts section.
+build by letting the AI crew fly a short flight, and packages `Overbooked-linux` (.tar.gz),
+`Overbooked-windows` (.zip) and `Overbooked-macos` (.zip).
+Builds of `master` are published to the rolling **[latest release](../../releases/tag/latest)**
+(Releases page → "Latest build"); builds of other branches and pull requests are attached to their
+Actions run as short-lived artifacts.
 
 The macOS app is ad-hoc signed, not notarized, so Gatekeeper will block the first launch. After
 unzipping, either right-click `Overbooked.app` > Open, or run `xattr -cr Overbooked.app` once.
