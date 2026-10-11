@@ -67,6 +67,7 @@ var _wanted_frame := -1
 var airport: Airport
 var atmo: Atmosphere
 var tutorial: Tutorial
+var coach: Coach
 var events: FlightEvents
 var floor_bags: Array = []
 var _ouch := {}
@@ -77,6 +78,8 @@ var _holding := false
 var _hold_t := 0.0
 var _gust := 0.0
 var _gust_t := 6.0
+var juice: Juice
+var cam_kick := Vector3.ZERO    # camera punch (touchdown, jolts), decays quickly
 
 
 func _ready() -> void:
@@ -103,6 +106,9 @@ func _ready() -> void:
 		tutorial = Tutorial.new()
 		add_child(tutorial)
 		tutorial.setup(self)
+	coach = Coach.new()
+	add_child(coach)
+	coach.setup(self)
 	Audio.music("tutorial" if lvl.get("tutorial", false) else lvl.get("music", "flight"))
 	if plane == Game.PLANES.prop:
 		Audio.loop("prop", "prop_loop", true, -18.0)
@@ -159,6 +165,9 @@ func _build_world() -> void:
 	events = FlightEvents.new()
 	add_child(events)
 	events.setup(self)
+	juice = Juice.new()
+	add_child(juice)
+	juice.setup(self)
 
 	var t := Trolley.new()
 	t.flight = self
@@ -423,7 +432,7 @@ func _set_phase(p: String) -> void:
 			for p3 in passengers:
 				if p3.state in ["to_toilet", "queue"]:
 					p3.cancel_toilet()
-				if p3.state == "seated" and p3.request.is_empty() and randf() < 0.18:
+				if p3.state == "seated" and p3.request.is_empty() and on_menu("trash") and randf() < 0.18:
 					p3.set_request("trash")
 		"landing_seats":
 			# everyone settles for landing: open requests are dropped (the descent
@@ -531,6 +540,7 @@ func _update_tilt(dt: float) -> void:
 		_gust = (1.0 if randf() < 0.5 else -1.0) * randf_range(0.14, 0.2)
 		Audio.play("tilt_creak", -2.0, 0.15)
 		popup("Gust!", cabin.center() + Vector3(0, 2.6, 0), Color("ffd76a"))
+		juice.on_gust(signf(_gust))
 		for p in passengers:
 			if p.state == "seated" and randf() < 0.3:
 				p.rig.wobble = 1.0
@@ -787,6 +797,11 @@ func _update_cruise(dt: float) -> void:
 				p2.set_request("baby")
 
 
+## Can passengers on this flight ask for this? (early flights have a short menu)
+func on_menu(type: String) -> bool:
+	return not lvl.has("menu") or lvl.menu.has(type)
+
+
 ## Most open requests the regular spawner allows (events can still add a few on top).
 func request_cap() -> int:
 	var cap: int = lvl.get("max_requests", 4) + 2 * (maxi(1, attendants.size()) - 1)
@@ -799,6 +814,13 @@ func _pick_request() -> String:
 	var w: Dictionary = events.weights().duplicate()
 	if not meals_available():
 		w.erase("meal")
+	# early flights only ask for what's been taught so far
+	if lvl.has("menu"):
+		for k in w.keys():
+			if not lvl.menu.has(k):
+				w.erase(k)
+		if w.is_empty():
+			w = {"water": 1.0}
 	if night and w.has("blanket"):
 		w.blanket *= 1.5
 	var total := 0.0
@@ -829,10 +851,10 @@ func _update_turbulence(dt: float) -> void:
 	if not turbulence_on:
 		return
 	_turb_left -= dt
-	trauma = maxf(trauma, 0.22 + 0.12 * sin(phase_time * 3.0))
+	# a steady low rumble; the Juice director adds the rhythmic jolts, bounces and flickers
+	trauma = maxf(trauma, 0.12 + 0.05 * sin(phase_time * 3.0))
 	if randf() < dt * 1.5:
 		Audio.play("turbulence", -6.0, 0.1, 2.0)
-	cabin.set_cabin_dim(0.7 + randf() * 0.3)
 	if _turb_left <= 0.0:
 		turbulence_on = false
 		cabin.set_cabin_dim(events.dim())
@@ -843,10 +865,13 @@ func _update_turbulence(dt: float) -> void:
 
 func _update_camera(dt: float) -> void:
 	trauma = maxf(0.0, trauma - dt * 0.8)
-	var s := trauma * trauma
+	# every shake source (incl. direct trauma writes) is scaled by the screen-shake setting
+	var amt: float = Game.settings.get("shake", 1.0)
+	var s := trauma * trauma * amt
 	var t := Time.get_ticks_msec() / 1000.0
 	camera.transform = _cam_base
-	camera.translate(Vector3(sin(t * 37.0) * s * 0.35, cos(t * 43.0) * s * 0.3, 0))
+	camera.translate(Vector3(sin(t * 37.0) * s * 0.35, cos(t * 43.0) * s * 0.3, 0) + cam_kick * amt)
+	cam_kick = cam_kick.lerp(Vector3.ZERO, minf(1.0, dt * 10.0))
 	camera.rotate_object_local(Vector3.FORWARD, sin(t * 29.0) * s * 0.02 + tilt * 0.45)
 	# pull the camera back a little while on the ground so the airport reads
 	var want_zoom := 1.5 if phase in ["taxi", "crew_seats", "takeoff", "landing", "taxi_in"] else 0.0
@@ -861,7 +886,12 @@ func _update_camera(dt: float) -> void:
 
 
 func shake(amount: float) -> void:
-	trauma = minf(1.0, trauma + amount * Game.settings.get("shake", 1.0))
+	trauma = minf(1.0, trauma + amount)
+
+
+## Short directional camera punch (camera-local metres), e.g. a touchdown thump.
+func kick(v: Vector3) -> void:
+	cam_kick += v
 
 
 # ------------------------------------------------------------------ scoring
@@ -956,6 +986,7 @@ func served(p: Node, type: String, frac: float) -> void:
 	_check_star_reached()
 	FX.burst(world, p.global_position + Vector3.UP * 1.3, "hearts", 6 if frac < 0.5 else 10)
 	Audio.play("serve", -4.0, 0.0)
+	juice.on_served(p, frac, vip_mult > 1.0)
 	if combo >= 2:
 		hud.combo(combo)
 		Audio.play("combo", -6.0 + combo * 0.5, 0.0)
@@ -972,6 +1003,7 @@ func request_failed(p: Node, type: String) -> void:
 	hud.flash(Color(1, 0.1, 0.1, 0.18))
 	Audio.play("fail", -6.0, 0.0)
 	shake(0.12)
+	juice.on_failed(p)
 
 
 func _finish(failed: bool) -> void:

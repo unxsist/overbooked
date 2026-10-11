@@ -3,6 +3,11 @@ extends Node3D
 ## Time of day + weather for a flight: environment, sun, sky palette, cloud tint,
 ## rain/snow outside the cut-away fuselage, and storm lightning.
 
+## A lightning strike lights up the sky (strength ~0.5 far, 1.0 close).
+signal lightning(pos: Vector3, strength: float)
+## ...and its thunder arrives a moment later (sooner and louder when close).
+signal thunder(pos: Vector3, strength: float)
+
 const PALETTES := {
 	"day": {
 		"sky_top": Color("4c9be8"), "sky_horizon": Color("a9d6ff"), "ground_bottom": Color("6fb2ec"),
@@ -31,8 +36,15 @@ var env: Environment
 var sun: DirectionalLight3D
 var flash_light: OmniLight3D
 var precip: Array = []          # CPUParticles3D outside the fuselage
+var streaks: Array = []         # rain/snow rushing past the fuselage at altitude
 var _lightning_t := 6.0
 var _flash := 0.0
+var _flash_age := 9.0
+var _flash_str := 0.0
+var rough := false              # turbulence: livelier storm (set by the flight's Juice)
+var bolt_light: DirectionalLight3D  # lightning wash over the whole cabin (no per-mesh light limits)
+var _bolt: MeshInstance3D           # visible jagged bolt in the sky
+var _bolt_mat: StandardMaterial3D
 var _hw := 2.0
 var _len := 15.0
 var outside := true             # weather only while on the ground / low
@@ -64,10 +76,30 @@ func setup(t: String, w: String, cabin: Cabin) -> void:
 	flash_light.light_energy = 0.0
 	flash_light.position = Vector3(_len * 0.5, 14, -6)
 	add_child(flash_light)
+	if weather == "storm":
+		bolt_light = DirectionalLight3D.new()
+		bolt_light.light_color = Color("aac0ff")
+		bolt_light.light_energy = 0.0
+		bolt_light.shadow_enabled = false
+		bolt_light.rotation_degrees = Vector3(-62, 20, 0)
+		bolt_light.visible = false
+		add_child(bolt_light)
+		_bolt = MeshInstance3D.new()
+		_bolt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_bolt_mat = StandardMaterial3D.new()
+		_bolt_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_bolt_mat.albedo_color = Color(2.4, 2.6, 3.2)
+		_bolt_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_bolt_mat.disable_fog = true
+		_bolt_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_bolt.visible = false
+		add_child(_bolt)
 	if weather in ["rain", "storm"]:
 		_make_precip(false)
 	elif weather == "snow":
 		_make_precip(true)
+	if weather != "clear":
+		_make_streaks(weather == "snow")
 
 
 func _make_env() -> Environment:
@@ -158,9 +190,48 @@ func _make_precip(snow: bool) -> void:
 	Audio.loop("weather", "rain_loop" if not snow else "wind_loop", true, -16.0)
 
 
+## At cruise the weather streaks past the plane horizontally (the nose points to -x):
+## a band beyond the far wall and one below the near side, never over the cabin.
+func _make_streaks(snow: bool) -> void:
+	var boxes := [
+		[Vector3(_len * 0.5, -2.5, -_hw - 6.0), Vector3(_len * 0.5 + 12, 3.5, 4.5)],
+		[Vector3(_len * 0.5, -5.0, _hw + 4.0), Vector3(_len * 0.5 + 12, 2.0, 2.5)],
+	]
+	for b in boxes:
+		var p := CPUParticles3D.new()
+		p.amount = 90 if not snow else 70
+		p.lifetime = 0.7 if not snow else 1.4
+		p.preprocess = 1.0
+		p.emitting = false
+		p.visible = false
+		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		p.emission_box_extents = b[1]
+		p.position = b[0]
+		p.direction = Vector3(1, -0.12, 0) if not snow else Vector3(1, -0.2, 0.05)
+		p.spread = 2.0 if not snow else 10.0
+		p.gravity = Vector3.ZERO
+		p.initial_velocity_min = 26.0 if not snow else 12.0
+		p.initial_velocity_max = 34.0 if not snow else 18.0
+		p.particle_flag_align_y = true
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.03, 1.1, 0.03) if not snow else Vector3(0.06, 0.22, 0.06)
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.albedo_color = Color(0.75, 0.85, 1.0, 0.35) if not snow else Color(1, 1, 1, 0.75)
+		bm.material = m
+		p.mesh = bm
+		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(p)
+		streaks.append(p)
+
+
 ## Weather only shows near the ground (boarding/taxi/landing), and storms at altitude.
 func set_outside(on: bool) -> void:
 	outside = on
+	for p in streaks:
+		p.emitting = not on
+		p.visible = not on
 	for p in precip:
 		p.emitting = on
 		p.visible = on
@@ -197,14 +268,50 @@ func cloud_tint() -> Color:
 	return pal.cloud
 
 
+## Current lightning brightness 0..1 (double flicker, then a soft fade; never a strobe).
+func flash_level() -> float:
+	var t := _flash_age
+	var e := 0.0
+	if t < 0.06:
+		e = 1.0
+	elif t < 0.12:
+		e = 0.2
+	elif t < 0.2:
+		e = 0.75
+	else:
+		e = 0.75 * exp(-(t - 0.2) * 6.0)
+	return e * _flash_str
+
+
+func strike(close: bool) -> void:
+	_flash_age = 0.0
+	_flash_str = 1.0 if close else randf_range(0.45, 0.6)
+	_flash = 1.0
+	var pos := Vector3(randf_range(-2, _len + 2), 14, randf_range(-14, -4))
+	flash_light.position = pos
+	# place the bolt so it streaks down the strip of sky visible behind the fuselage
+	var bz := randf_range(-16.0, -12.0) if close else randf_range(-30.0, -22.0)
+	_make_bolt(Vector3(randf_range(-4.0, _len + 4.0), (8.5 - 0.766 * absf(bz)) / 0.643, bz))
+	lightning.emit(pos, _flash_str)
+	var delay := randf_range(0.15, 0.35) if close else randf_range(0.8, 1.6)
+	var s := _flash_str
+	get_tree().create_timer(delay).timeout.connect(func():
+		if not is_instance_valid(self):
+			return
+		if close and Audio.has("thunder_close"):
+			Audio.play("thunder_close", -2.0, 0.1)
+		else:
+			Audio.play("thunder", -4.0 - (1.0 - s) * 4.0, 0.15)
+		thunder.emit(pos, s))
+
+
 func _process(dt: float) -> void:
 	if weather == "storm":
 		_lightning_t -= dt
 		if _lightning_t <= 0.0:
-			_lightning_t = randf_range(5.0, 11.0)
-			_flash = 1.0
-			flash_light.position = Vector3(randf_range(-5, _len + 5), 14, randf_range(-14, -4))
-			get_tree().create_timer(randf_range(0.4, 1.2)).timeout.connect(func(): Audio.play("thunder", -4.0, 0.15))
+			# storms get livelier while the plane is being thrown around
+			_lightning_t = randf_range(3.5, 6.5) if rough else randf_range(6.0, 11.0)
+			strike(randf() < (0.5 if rough else 0.3))
 	if not _aurora.is_empty():
 		_aurora_level = move_toward(_aurora_level, _aurora_target, dt * 0.4)
 		for mi in _aurora:
@@ -213,7 +320,51 @@ func _process(dt: float) -> void:
 		if _flash <= 0.0:
 			flash_light.light_energy = _aurora_level * 0.6
 	if _flash > 0.0:
-		_flash = maxf(0.0, _flash - dt * 3.0)
-		var f := _flash * (0.6 + 0.4 * sin(_flash * 40.0))
+		_flash_age += dt
+		var f := flash_level()
+		if _flash_age > 1.2:
+			_flash = 0.0
+			f = 0.0
 		flash_light.light_energy = f * 6.0
-		env.background_energy_multiplier = 1.0 + f * 3.0
+		env.background_energy_multiplier = 1.0 + f * 2.0
+		env.ambient_light_energy = pal.ambient * (1.0 + f * 0.35)
+		if bolt_light:
+			bolt_light.visible = f > 0.01
+			bolt_light.light_energy = f * 0.6
+		if _bolt:
+			_bolt.visible = _flash_age < 0.3 and f > 0.15
+			_bolt_mat.albedo_color.a = clampf(f * 1.5, 0.0, 1.0)
+
+
+
+## A jagged pixel lightning bolt (with a side fork) from the clouds downwards.
+func _make_bolt(top: Vector3) -> void:
+	if _bolt == null:
+		return
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var p := top
+	var fork_at := randi_range(3, 7)
+	var zig := 1.0 if randf() < 0.5 else -1.0
+	for i in 16:
+		zig = -zig if randf() < 0.75 else zig
+		var q := p + Vector3(zig * randf_range(0.35, 1.0), -randf_range(0.8, 1.5), randf_range(-0.2, 0.2))
+		_segment(st, p, q, 0.2 - i * 0.008)
+		if i == fork_at:
+			var f := p
+			for j in 3:
+				var g := f + Vector3(randf_range(1.0, 2.2) * (1.0 if randf() < 0.5 else -1.0), -randf_range(1.2, 2.0), 0)
+				_segment(st, f, g, 0.1)
+				f = g
+		p = q
+	_bolt.mesh = st.commit()
+	_bolt.material_override = _bolt_mat
+
+
+func _segment(st: SurfaceTool, a: Vector3, b: Vector3, w: float) -> void:
+	# camera-facing-ish flat ribbon (the camera looks down the +z axis from above)
+	var dir := (b - a).normalized()
+	var side := dir.cross(Vector3(0, 0.6, 0.8)).normalized() * w
+	var v := [a - side, a + side, b + side, b - side]
+	for idx in [0, 1, 2, 0, 2, 3]:
+		st.add_vertex(v[idx])

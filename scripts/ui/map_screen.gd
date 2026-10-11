@@ -778,14 +778,29 @@ func _build_card() -> void:
 		info.add_child(_chip(md[0], md[1], Color("f3d9a6")))
 	if lvl.get("meals", false):
 		info.add_child(_chip("meal", "Hot meals", Color("e9e1cc")))
+	# what this flight teaches
+	var news: Array = lvl.get("new", []).filter(func(m): return Game.MECHANICS.has(m))
+	if not news.is_empty():
+		bv.add_child(UiKit.label("NEW ON THIS FLIGHT", 18, Color("c0392b"), 0, true))
+		var nf := HFlowContainer.new()
+		nf.add_theme_constant_override("h_separation", 8)
+		nf.add_theme_constant_override("v_separation", 8)
+		bv.add_child(nf)
+		for m in news:
+			var md: Array = Game.MECHANICS[m]
+			nf.add_child(_chip(md[0], md[1], Color("fff0b8"), Color("f2b230")))
+	elif sel == Game.LEVELS.size() - 1:
+		bv.add_child(UiKit.label("FINAL EXAM: EVERYTHING AT ONCE", 18, Color("c0392b"), 0, true))
 	# events
 	var evs := []
 	var big := []
+	# (things already listed under NEW aren't repeated here)
+	var taught := func(e: String) -> bool: return news.has({"coffee": "captain"}.get(e, e))
 	for b in lvl.get("big", []):
-		if not big.has(b[1]):
+		if not big.has(b[1]) and not taught.call(b[1]):
 			big.append(b[1])
 	for e in lvl.get("small", []):
-		if not evs.has(e):
+		if not evs.has(e) and not taught.call(e):
 			evs.append(e)
 	if not big.is_empty() or not evs.is_empty():
 		bv.add_child(UiKit.label("EXPECT ON BOARD", 18, Color(UiKit.NAVY, 0.55), 0, true))

@@ -465,6 +465,7 @@ func complete_work() -> void:
 		var options := ["water", "coffee", "blanket", "trash", "snack", "calm", "calm"]
 		if flight.meals_available():
 			options.append("meal")
+		options = options.filter(func(o): return o == "calm" or flight.on_menu(o))
 		var want: String = options.pick_random()
 		call_light.light_energy = 0.0
 		if want == "calm":

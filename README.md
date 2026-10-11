@@ -33,17 +33,24 @@ godot -e --path .         # open in the editor
 
 ## The campaign (9 flights, 6 aircraft)
 
-| # | Flight | Aircraft | Twist |
+Each flight introduces a few new mechanics and turns up the pressure a little: more open
+requests at once, faster requests, less patient passengers. The boarding pass on the route map
+lists what's **new on this flight**, the flight opens with a "new on this flight" card, and the
+first time each new thing actually happens a short **coach tip** slides in with your real keys
+and an arrow pointing at what to use (the passenger it's about gets their patience topped up).
+Tips show once; switch **Coach tips** off and on again in Settings to replay them.
+
+| # | Flight | Aircraft | New on this flight |
 |---|---|---|---|
-| 1 | AMS → LHR *The Puddle Jump* | E-175 regional | Guided training flight |
-| 2 | AMS → BCN *Sunny Side Up* | A320 | Burgers, a baby, a medical emergency |
-| 3 | LHR → NCE *Riviera Club* | A320 with club class | Golden-hour sunset, impatient VIPs, a proposal |
-| 4 | BCN → JFK *The Red-Eye* | A320 | Night storm with lightning, screen outage, escaped dog |
-| 5 | JFK → MIA *Spring Break* | A321 "party bus" | Beach balls, two wine guys, mountains of luggage |
-| 6 | MIA → SXM *Island Hopper* | ATR-72 propeller | The floor tilts in gusts, tropical rain, a loose chicken |
-| 7 | MIA → LAS *High Roller* | Private jet | Every passenger is a VIP, plus a tiny dog |
-| 8 | OSL → TOS *Northern Lights* | E-175 regional | Snow, giant ski bags, the aurora makes everyone stand up |
-| 9 | AMS → NRT *The Long Haul* | A321 | Everything at once |
+| 1 | AMS → LHR *The Puddle Jump* | E-175 regional | Guided training: drinks & snacks, luggage, call bells, safety demo, jump seats |
+| 2 | AMS → BCN *Sunny Side Up* | A320 | Hot burgers, the trolley, trash, dirty loos, captain's coffee, throwing |
+| 3 | LHR → NCE *Riviera Club* | A320 with club class | VIPs, blankets, wine & bubbly, seat fights, a proposal |
+| 4 | BCN → JFK *The Red-Eye* | A320 | Night storm turbulence, crying babies, snorers, screen outage |
+| 5 | JFK → MIA *Spring Break* | A321 "party bus" | Beach balls, runaway kids, bursting bins, an escaped dog |
+| 6 | MIA → SXM *Island Hopper* | ATR-72 propeller | The floor tilts in gusts, a loose chicken |
+| 7 | MIA → LAS *High Roller* | Private jet | All VIPs, a medical emergency |
+| 8 | OSL → TOS *Northern Lights* | E-175 regional | Giant ski bags, the aurora makes everyone stand up |
+| 9 | AMS → NRT *The Long Haul* | A321 | Final exam: everything at once |
 
 ## Controls (1-4 players, local co-op)
 

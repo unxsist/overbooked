@@ -727,7 +727,7 @@ func _update_objective() -> void:
 		objective_panel.pivot_offset = objective_panel.size * 0.5
 		objective_panel.scale = Vector2(1.12, 1.12)
 		create_tween().tween_property(objective_panel, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	objective_panel.visible = o != ""
+	objective_panel.visible = o != "" and not (flight.coach and flight.coach.showing())
 	tip_label.visible = o == "" and flight.flight_time < 60.0
 	var show_chips: bool = flight.flight_time < 25.0 or pause_panel.visible
 	players_box.modulate.a = lerpf(players_box.modulate.a, 1.0 if show_chips else 0.0, 0.05)

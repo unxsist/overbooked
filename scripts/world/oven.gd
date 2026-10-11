@@ -122,6 +122,9 @@ func set_fire(on: bool) -> void:
 	if on:
 		Audio.play("fire")
 		flight.shake(0.25)
+		FX.burst(flight.world, global_position + Vector3.UP * 1.4, "smoke", 14)
+		if flight.get("juice"):
+			flight.juice.on_fire(global_position)
 		flight.popup("FIRE!", global_position + Vector3.UP * 1.6, Color("ff5a1a"))
 	else:
 		fire_light.light_energy = 0.0

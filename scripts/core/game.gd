@@ -47,38 +47,79 @@ const AIRPORTS := {
 	"NRT": ["Tokyo", 140.39, 35.77],
 }
 
-## Campaign flights.
+## Everything the campaign teaches, in roughly the order it's introduced.
+## id -> [icon, title, how-to (GRAB / USE are swapped for the players' keys)]
+const MECHANICS := {
+	"serve": ["coffee", "Drinks & snacks", "Press GRAB at the galley to take water, coffee or popcorn, then press GRAB at the passenger's row to serve it."],
+	"bags": ["bag", "Luggage", "A bag that won't fit blocks the aisle. Press GRAB to take it, then GRAB a bin with space."],
+	"call": ["call", "Call bells", "Hold USE at the row to find out what they actually want."],
+	"safety": ["belt", "Safety first", "Before takeoff: hold USE on the blue spots for the safety demo, and hold USE on rows with seatbelts, trays or phones."],
+	"jumpseat": ["sit", "Crew, seats!", "For takeoff and landing, stand on a yellow jump seat or get flung down the aisle."],
+	"meal": ["meal", "Hot burgers", "Take a cold tray from the meal cart, put it in the oven (press GRAB), and take it out before it burns!"],
+	"trolley": ["trolley", "The trolley", "Press GRAB to push the trolley, hold USE at a row to serve straight from it. Careful: it blocks the whole aisle!"],
+	"trash": ["trash", "Trash", "Press GRAB at the row to collect trash, then drop it in a trash bin or into the trolley."],
+	"toilet": ["toilet", "Dirty loos", "After a few visits the loo gets dirty and the queue grows. Hold USE on it to clean."],
+	"throw": ["coffee", "Throwing", "Tap USE while carrying something to throw it to a teammate, or to a passenger who wants it!"],
+	"vip": ["crown", "VIPs", "Gold-star VIPs tip double, but have very little patience. Serve them first!"],
+	"blanket": ["blanket", "Blankets", "Blankets are on the shelf in the galley. Press GRAB to take one and bring it over."],
+	"wine": ["wine", "Wine & bubbly", "Hold USE at the water station to pour a glass. Too much wine and someone starts singing..."],
+	"recline": ["fight", "Seat fights", "Recline wars and armrest battles: hold USE at the row to make peace."],
+	"proposal": ["ring", "Proposals", "Someone's proposing! Bring them a glass of bubbly for a cabin-wide 'awww'."],
+	"captain": ["captain", "Captain's coffee", "The captain wants coffee: brew one and bring it to the cockpit door."],
+	"turbulence": ["fire", "Turbulence", "Everyone stumbles and drinks spill. Spills are slippery: hold USE on them to mop."],
+	"baby": ["baby", "Crying babies", "A crying baby upsets the whole cabin. Hold USE at their row to soothe it."],
+	"snore": ["sleep", "Snorers & chatterboxes", "They annoy everyone nearby. Hold USE at their row to nudge them."],
+	"wifi": ["screen", "Screen outage", "Every screen dies at once. Hold USE on the cockpit door to reboot the system."],
+	"party": ["beachball", "Beach balls", "Party plane! Press GRAB to catch the beach balls and bin them."],
+	"kid": ["kid", "Runaway kids", "Dash and press GRAB to catch the kid, then GRAB their row to sit them back down."],
+	"bins": ["bag", "Bursting bins", "Turbulence pops bins open and bags tumble into the aisle. Press GRAB to pick them up and stow them."],
+	"pet": ["dog", "Escaped pets", "Dash and press GRAB to catch the animal, then bring it back to its owner's row."],
+	"tilt": ["tilt", "Tilting floor", "The little prop plane leans in gusts and everyone slides. Hold your course!"],
+	"chicken": ["chicken", "A chicken?!", "Somehow there's a chicken. Dash and press GRAB to catch it, then return it to its owner."],
+	"doctor": ["doctor", "Medical emergency", "Press GRAB at the doctor's row (green cross) to escort them, then GRAB the patient's row. Then bring water."],
+	"ski": ["ski", "Ski bags", "Ski bags take two bin slots. Plan your bins!"],
+	"aurora": ["aurora", "Northern lights", "Everyone stands up to look. Hold USE on them to sit them back down."],
+}
+
+## Campaign flights: each one introduces a few mechanics ("new") and the pressure ramps up.
 ## time: day | sunset | night ; theme (airport look): city | tropical | winter
 ## weather: clear | rain | snow | storm ; mods: special rules for the flight
+## menu: request types passengers ask for ; dirty_loos: lavatories get dirty
 ## big: [[cruise fraction, event]] ; small: wildcard event pool
 const LEVELS := [
 	{
 		"id": "ams_lhr", "title": "The Puddle Jump", "from": "AMS", "to": "LHR",
 		"plane": "regional", "time": "day", "theme": "city", "weather": "clear",
-		"load": 0.75, "boarding_interval": 2.0, "bag_chance": 0.6,
-		"cruise_time": 80.0, "meals": false, "turbulence": [],
-		"babies": 0, "max_requests": 3, "request_interval": [4.5, 7.5], "toilet_interval": [12.0, 18.0],
-		"stars": [140, 240, 340], "big": [], "small": ["coffee"],
+		"load": 0.7, "boarding_interval": 2.0, "bag_chance": 0.6,
+		"cruise_time": 75.0, "meals": false, "turbulence": [],
+		"babies": 0, "max_requests": 3, "request_interval": [5.0, 8.0], "toilet_interval": [14.0, 20.0],
+		"menu": ["water", "coffee", "snack", "call"], "dirty_loos": false,
+		"stars": [130, 220, 310], "big": [], "small": [],
+		"new": ["serve", "bags", "call", "safety", "jumpseat"],
 		"tutorial": true, "music": "flight", "mods": [],
 		"blurb": "Your first day on the job. A quick hop over the North Sea. The captain will talk you through it.",
 	},
 	{
 		"id": "ams_bcn", "title": "Sunny Side Up", "from": "AMS", "to": "BCN",
 		"plane": "a320", "time": "day", "theme": "city", "weather": "clear",
-		"load": 0.6, "boarding_interval": 1.5, "bag_chance": 0.8,
-		"cruise_time": 110.0, "meals": true, "turbulence": [70.0],
-		"babies": 1, "max_requests": 4, "request_interval": [3.2, 5.6], "toilet_interval": [8.0, 13.0],
-		"stars": [300, 500, 700], "big": [[0.55, "doctor"]], "small": ["coffee", "kid", "snore", "recline", "bins"],
+		"load": 0.55, "boarding_interval": 1.6, "bag_chance": 0.75,
+		"cruise_time": 100.0, "meals": true, "turbulence": [],
+		"babies": 0, "max_requests": 3, "request_interval": [3.6, 6.0], "toilet_interval": [9.0, 14.0],
+		"menu": ["water", "coffee", "snack", "call", "meal", "trash"], "dirty_loos": true,
+		"stars": [260, 430, 600], "big": [], "small": ["coffee"],
+		"new": ["meal", "trolley", "trash", "toilet", "captain", "throw"],
 		"music": "flight", "mods": [],
-		"blurb": "Holiday crowd, hot burgers, a baby, and a bumpy patch over the Pyrenees.",
+		"blurb": "Holiday crowd heading south. Hot burgers in the oven, the trolley in the aisle, and a captain who needs his coffee.",
 	},
 	{
 		"id": "lhr_nce", "title": "Riviera Club", "from": "LHR", "to": "NCE",
 		"plane": "a320biz", "time": "sunset", "theme": "city", "weather": "clear",
-		"load": 0.65, "boarding_interval": 1.5, "bag_chance": 0.75,
-		"cruise_time": 115.0, "meals": true, "turbulence": [],
-		"babies": 0, "max_requests": 4, "request_interval": [3.0, 5.2], "toilet_interval": [8.0, 13.0],
-		"stars": [340, 560, 780], "big": [[0.5, "wifi"]], "small": ["coffee", "proposal", "wine", "recline", "snore"],
+		"load": 0.62, "boarding_interval": 1.5, "bag_chance": 0.75,
+		"cruise_time": 110.0, "meals": true, "turbulence": [],
+		"babies": 0, "max_requests": 4, "request_interval": [3.2, 5.4], "toilet_interval": [8.0, 13.0],
+		"menu": ["water", "coffee", "snack", "call", "meal", "trash", "blanket"], "dirty_loos": true,
+		"stars": [320, 530, 740], "big": [], "small": ["coffee", "proposal", "wine", "recline"],
+		"new": ["vip", "blanket", "wine", "recline", "proposal"],
 		"music": "flight_riviera", "mods": ["vip"],
 		"blurb": "Club class to the Côte d'Azur at golden hour. VIPs tip big but wait for nobody. Someone's proposing.",
 	},
@@ -86,32 +127,38 @@ const LEVELS := [
 		"id": "bcn_jfk", "title": "The Red-Eye", "from": "BCN", "to": "JFK",
 		"plane": "a320", "time": "night", "theme": "city", "weather": "storm",
 		"load": 0.62, "boarding_interval": 1.3, "bag_chance": 0.85,
-		"cruise_time": 140.0, "meals": true, "turbulence": [50.0, 112.0],
-		"babies": 2, "max_requests": 5, "request_interval": [2.8, 4.8], "toilet_interval": [6.5, 10.0],
-		"stars": [400, 650, 900], "big": [[0.32, "wifi"], [0.66, "pet"]],
-		"small": ["coffee", "kid", "snore", "recline", "wine", "bins"],
+		"cruise_time": 130.0, "meals": true, "turbulence": [45.0, 100.0],
+		"babies": 2, "max_requests": 4, "request_interval": [2.9, 4.8], "toilet_interval": [7.0, 10.5],
+		"dirty_loos": true,
+		"stars": [400, 650, 900], "big": [[0.6, "wifi"]],
+		"small": ["coffee", "snore", "recline", "wine"],
+		"new": ["turbulence", "baby", "snore", "wifi"],
 		"music": "flight_night", "mods": [],
-		"blurb": "Night flight across a stormy Atlantic. Lights low, tempers high, lightning outside.",
+		"blurb": "Night flight across a stormy Atlantic. Lights low, babies crying, lightning outside, and then the screens die.",
 	},
 	{
 		"id": "jfk_mia", "title": "Spring Break", "from": "JFK", "to": "MIA",
 		"plane": "a321", "time": "day", "theme": "tropical", "weather": "clear",
 		"load": 0.62, "boarding_interval": 1.1, "bag_chance": 0.85,
 		"cruise_time": 120.0, "meals": true, "turbulence": [80.0],
-		"babies": 1, "max_requests": 5, "request_interval": [3.1, 5.0], "toilet_interval": [7.0, 11.0],
+		"babies": 1, "max_requests": 5, "request_interval": [3.0, 4.9], "toilet_interval": [7.0, 11.0],
+		"dirty_loos": true,
 		"stars": [460, 740, 1020], "big": [[0.5, "pet"]],
 		"small": ["kid", "wine", "wine", "bins", "proposal", "snore", "coffee"],
+		"new": ["party", "kid", "bins", "pet"],
 		"music": "flight_party", "mods": ["party"],
-		"blurb": "A plane full of college kids, two wine guys, beach balls and a LOT of luggage.",
+		"blurb": "A plane full of college kids, two wine guys, beach balls, a runaway dog and a LOT of luggage.",
 	},
 	{
 		"id": "mia_sxm", "title": "Island Hopper", "from": "MIA", "to": "SXM",
 		"plane": "prop", "time": "day", "theme": "tropical", "weather": "rain",
 		"load": 0.8, "boarding_interval": 1.8, "bag_chance": 0.6,
 		"cruise_time": 95.0, "meals": false, "turbulence": [35.0, 70.0],
-		"babies": 1, "max_requests": 4, "request_interval": [3.4, 5.6], "toilet_interval": [9.0, 14.0],
+		"babies": 1, "max_requests": 4, "request_interval": [3.2, 5.4], "toilet_interval": [9.0, 14.0],
+		"dirty_loos": true,
 		"stars": [260, 440, 620], "big": [[0.45, "chicken"]],
 		"small": ["coffee", "kid", "snore", "bins"],
+		"new": ["tilt", "chicken"],
 		"music": "flight_tropical", "mods": ["tilt"],
 		"blurb": "A rattly propeller plane through tropical squalls. The floor tilts. A chicken got on somehow.",
 	},
@@ -121,10 +168,12 @@ const LEVELS := [
 		"load": 1.0, "boarding_interval": 2.4, "bag_chance": 0.5,
 		"cruise_time": 100.0, "meals": true, "turbulence": [],
 		"babies": 0, "max_requests": 4, "request_interval": [2.4, 4.0], "toilet_interval": [12.0, 18.0],
-		"stars": [380, 620, 860], "big": [[0.5, "pet"]],
+		"dirty_loos": true,
+		"stars": [380, 620, 860], "big": [[0.3, "doctor"], [0.7, "pet"]],
 		"small": ["wine", "wine", "proposal", "coffee", "recline"],
+		"new": ["doctor"],
 		"music": "flight_lounge", "mods": ["vip_all"],
-		"blurb": "A private jet full of millionaires and one very small dog. Everyone is a VIP. Nobody is patient.",
+		"blurb": "A private jet full of millionaires and one very small dog. Everyone is a VIP. Nobody is patient. Is there a doctor on board?",
 	},
 	{
 		"id": "osl_tos", "title": "Northern Lights", "from": "OSL", "to": "TOS",
@@ -132,8 +181,10 @@ const LEVELS := [
 		"load": 0.8, "boarding_interval": 1.7, "bag_chance": 0.85,
 		"cruise_time": 100.0, "meals": false, "turbulence": [60.0],
 		"babies": 1, "max_requests": 4, "request_interval": [3.0, 5.0], "toilet_interval": [9.0, 14.0],
+		"dirty_loos": true,
 		"stars": [300, 500, 700], "big": [[0.45, "aurora"]],
 		"small": ["coffee", "kid", "snore", "bins"],
+		"new": ["ski", "aurora"],
 		"music": "flight_arctic", "mods": ["ski_bags"],
 		"blurb": "Ski season above the Arctic Circle. Huge ski bags, cocoa-loving passengers, and an aurora worth standing up for.",
 	},
@@ -141,12 +192,14 @@ const LEVELS := [
 		"id": "ams_nrt", "title": "The Long Haul", "from": "AMS", "to": "NRT",
 		"plane": "a321", "time": "sunset", "theme": "city", "weather": "clear",
 		"load": 0.66, "boarding_interval": 1.2, "bag_chance": 0.85,
-		"cruise_time": 170.0, "meals": true, "turbulence": [45.0, 130.0],
+		"cruise_time": 160.0, "meals": true, "turbulence": [45.0, 120.0],
 		"babies": 2, "max_requests": 5, "request_interval": [2.6, 4.4], "toilet_interval": [6.0, 9.5],
+		"dirty_loos": true,
 		"stars": [560, 900, 1240], "big": [[0.25, "doctor"], [0.55, "wifi"], [0.8, "pet"]],
 		"small": ["coffee", "kid", "snore", "recline", "wine", "proposal", "bins"],
+		"new": [],
 		"music": "flight_epic", "mods": ["vip"],
-		"blurb": "Eleven hours to Tokyo, squeezed into one shift. Everything that can happen, will.",
+		"blurb": "Eleven hours to Tokyo, squeezed into one shift. Everything you've learned, all at once.",
 	},
 ]
 
@@ -163,11 +216,13 @@ static func star_thresholds(lvl: Dictionary, crew: int) -> Array:
 var players: Array = []
 var progress := {}  # level id -> best stars
 var best_tips := {}
+## Mechanics whose coach tip the crew has already seen (id -> true), so tips show once.
+var seen := {}
 var current_level := 0
 ## Last flight result: {failed, tips, stars, thresholds, served, missed, anger,
 ##   breakdown: [[label, amount], ...], level_id}
 var last_result := {}
-var settings := {"music": 0.7, "sfx": 1.0, "shake": 1.0, "fullscreen": false, "relaxed": false}
+var settings := {"music": 0.7, "sfx": 1.0, "shake": 1.0, "fullscreen": false, "relaxed": false, "coach": true}
 
 
 func _ready() -> void:
@@ -220,7 +275,7 @@ func apply_settings() -> void:
 func save_progress() -> void:
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({"progress": progress, "best_tips": best_tips, "settings": settings}))
+		f.store_string(JSON.stringify({"progress": progress, "best_tips": best_tips, "settings": settings, "seen": seen}))
 
 
 func load_progress() -> void:
@@ -230,6 +285,9 @@ func load_progress() -> void:
 	if data is Dictionary:
 		progress = data.get("progress", {})
 		best_tips = data.get("best_tips", {})
+		var sn = data.get("seen", {})
+		if sn is Dictionary:
+			seen = sn
 		var s = data.get("settings", {})
 		if s is Dictionary:
 			for k in s:

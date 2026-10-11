@@ -7,11 +7,12 @@ extends Control
 const ROWS := [
 	["music", "Music", "music"], ["sfx", "Sound effects", "speaker"],
 	["shake", "Screen shake", "fight"], ["fullscreen", "Fullscreen", "monitor"],
-	["relaxed", "Relaxed mode", "heart"], ["back", "Back", "bye"],
+	["relaxed", "Relaxed mode", "heart"], ["coach", "Coach tips", "question"], ["back", "Back", "bye"],
 ]
 const STEPS := 10
-const TOGGLES := ["fullscreen", "relaxed"]
-const NOTES := {"relaxed": "More patient passengers, no diversions - for cozy co-op"}
+const TOGGLES := ["fullscreen", "relaxed", "coach"]
+const NOTES := {"relaxed": "More patient passengers, no diversions - for cozy co-op",
+	"coach": "Tips for new mechanics. Switching on shows every tip again"}
 
 var backdrop: Backdrop
 var content: Control
@@ -122,7 +123,7 @@ func _draw_value(c: Control, key: String) -> void:
 		return
 	var bump: float = _bump.get(key, 0.0)
 	if TOGGLES.has(key):
-		var v: bool = Game.settings.get(key, false)
+		var v: bool = Game.settings.get(key, key == "coach")
 		var w := 150.0
 		var r := Rect2(c.size.x - w - 60, h * 0.5 - 26, w, 52)
 		var sb := StyleBoxFlat.new()
@@ -201,7 +202,9 @@ func _change(key: String, d: int) -> void:
 		return
 	_bump[key] = 1.0
 	if TOGGLES.has(key):
-		Game.settings[key] = not Game.settings.get(key, false)
+		Game.settings[key] = not Game.settings.get(key, key == "coach")
+		if key == "coach" and Game.settings[key]:
+			Game.seen = {}  # turning tips back on replays them all
 		Game.apply_settings()
 		if key == "fullscreen" and not Game.settings.fullscreen:
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)

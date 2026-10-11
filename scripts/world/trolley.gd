@@ -269,6 +269,8 @@ func _physics_process(dt: float) -> void:
 				if c is Passenger:
 					c.rig.wobble = 1.0
 				Audio.play("squeeze", -6.0, 0.3, 0.5)
+				if flight.get("juice"):
+					flight.juice.bonk(col.get_position(), c, 0.6)
 			drift = -drift * 0.5
 		drift = drift.move_toward(Vector3.ZERO, dt * 0.6)
 	global_position.y = 0.0

@@ -174,6 +174,21 @@ func _build() -> void:
 	rc.add_child(stamp)
 	stamp.modulate.a = 0.0
 	rank_box = stamp
+	# teaser: what the next flight brings
+	var nx := lvl_index + 1
+	if not failed and nx < Game.LEVELS.size() and Game.is_unlocked(nx):
+		var nl: Dictionary = Game.LEVELS[nx]
+		var tease := HBoxContainer.new()
+		tease.alignment = BoxContainer.ALIGNMENT_CENTER
+		tease.add_theme_constant_override("separation", 10)
+		tease.add_child(UiKit.label("UP NEXT: %s" % nl.title, 28, Color("ffd76a"), 6))
+		var news: Array = nl.get("new", []).filter(func(m): return Game.MECHANICS.has(m))
+		if not news.is_empty():
+			tease.add_child(UiKit.label("   NEW:", 26, Color(1, 1, 1, 0.7), 6))
+			for m in news:
+				tease.add_child(UiKit.icon_rect(Game.MECHANICS[m][0], 34))
+				tease.add_child(UiKit.label(Game.MECHANICS[m][1] + "  ", 24, Color.WHITE, 6))
+		v.add_child(tease)
 	# options
 	opt_row = HBoxContainer.new()
 	opt_row.alignment = BoxContainer.ALIGNMENT_CENTER

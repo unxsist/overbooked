@@ -91,7 +91,7 @@ func setup(f: Flight) -> void:
 		{"title": "YOU'RE ON YOUR OWN", "text": "Requests will start coming in. Watch the order tickets top-left: the reddest are about to expire!",
 			"start": func(): holding_requests = false,
 			"done": func(): return _t > 8.0},
-		{"title": "DESCENT", "text": "Collect trash (%s on rows), dock the trolley and get everyone seated." % g,
+		{"title": "DESCENT", "text": "Park the trolley on its yellow dock and make sure everyone is seated.",
 			"wait_phase": "descent",
 			"done": func(): return flight.phase != "descent"},
 		{"title": "LANDING", "text": "Back to a jump seat for landing!",

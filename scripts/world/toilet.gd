@@ -70,8 +70,11 @@ func leave() -> void:
 	visual.mesh = CabinModels.toilet_room(true, accent)
 	_set_sign(false)
 	Audio.play("toilet_flush", -4.0)
+	# the whole cubicle shudders with the vacuum flush
+	Juice.squish(visual, 0.07, 0.6)
+	FX.burst(flight.world, door_pos() + Vector3.UP * 1.1, "sparkle")
 	uses += 1
-	if uses >= DIRTY_AFTER:
+	if uses >= DIRTY_AFTER and flight.lvl.get("dirty_loos", true):
 		dirty = true
 		dirty_icon.visible = true
 		stink.emitting = true

@@ -36,6 +36,9 @@ var follower: Node = null       # passenger being escorted (doctor)
 var strapped := false
 var prompt_lines: Array = []           # sitting in a jump seat for takeoff/landing
 var _last_good := Vector3.ZERO
+var _slip_cd := 0.0             # slapstick cooldowns (pratfall / trip / bonk)
+var _was_slipping := false
+var _bonk_cd := 0.0
 var _probe: PhysicsShapeQueryParameters3D
 
 
@@ -234,6 +237,11 @@ func _unstick() -> void:
 
 func _walk_physics(input: Vector3, dt: float) -> void:
 	slipping = flight.puddle_at(global_position) != null
+	_slip_cd = maxf(0.0, _slip_cd - dt)
+	_bonk_cd = maxf(0.0, _bonk_cd - dt)
+	if slipping and not _was_slipping and Vector3(velocity.x, 0, velocity.z).length() > 2.2 and _slip_cd <= 0.0:
+		_pratfall()
+	_was_slipping = slipping
 	var want := input * SPEED
 	if held and held.kind == "bag":
 		want *= 0.62 if held.state == "ski" else 0.85
@@ -272,12 +280,52 @@ func _walk_physics(input: Vector3, dt: float) -> void:
 		stumble = -velocity.normalized() * 2.5
 		Audio.play("slip", -6.0, 0.2, 0.6)
 		rig.poke(0.9)
+		if _slip_cd <= 0.0:
+			# trip over the bag: face-plant, see stars
+			_slip_cd = 1.2
+			rig.pratfall(-1.15, 0.85)
+			rig.dizzy(1.0)
+			Audio.play("splat", -6.0, 0.1, 0.5)
+			Audio.play("dizzy", -14.0, 0.1, 1.0)
+			FX.burst(flight.world, global_position + Vector3.UP * 0.5 + facing * 0.4, "stars", 3)
+			flight.shake(0.08)
 	global_position.y = 0.0
 	rig.speed = Vector3(velocity.x, 0, velocity.z).length()
 	if slipping and rig.speed > 2.0 and randf() < dt * 1.5:
 		Audio.play("slip", -6.0, 0.2, 0.6)
 		rig.poke(0.8)
 	_check_squeeze(input, dt)
+	_check_bonk()
+
+
+## Slipped on a spill at speed: legs out, a spin, flat on the back, stars.
+func _pratfall() -> void:
+	_slip_cd = 1.4
+	rig.pratfall(1.2, 0.9)
+	rig.spin(1.0 if randf() < 0.5 else -1.0, 0.55)
+	rig.dizzy(1.1)
+	Audio.play("pratfall", -4.0, 0.1, 0.5)
+	Audio.play("dizzy", -14.0, 0.1, 1.0)
+	FX.burst(flight.world, global_position + Vector3.UP * 0.15, "splash", 10)
+	flight.shake(0.12)
+	InputHub.rumble(device, 0.4, 0.3, 0.2)
+
+
+## Dashing head-first into someone: bonk!
+func _check_bonk() -> void:
+	if dash_t <= 0.0 or _bonk_cd > 0.0:
+		return
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		var other := c.get_collider()
+		if other is Passenger or other is Attendant or other is Trolley:
+			_bonk_cd = 0.6
+			dash_t = 0.0
+			rig.poke(1.0)
+			rig.dizzy(0.7)
+			flight.juice.bonk(c.get_position(), other, 1.0 if not other is Trolley else 0.7)
+			InputHub.rumble(device, 0.5, 0.2, 0.12)
+			return
 
 
 ## Hold a direction into a person to squeeze past them.
@@ -333,6 +381,8 @@ func _turbulence(dt: float) -> void:
 			it.queue_free()
 			flight.spawn_puddle(global_position + facing * 0.4)
 			Audio.play("splash")
+			FX.burst(flight.world, global_position + Vector3.UP * 1.0 + facing * 0.3, "splash", 12)
+			rig.react("shock", 0.7, "flail", false, 0.5)
 			flight.popup("Whoops!", global_position + Vector3.UP * 1.5, Color("7fd0ff"))
 
 

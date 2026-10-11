@@ -11,6 +11,20 @@ const PAL := {
 }
 
 const ART := {
+	"trolley": [
+		"............",
+		".kkkkkkkkk..",
+		".kLLLLLLLk..",
+		".krrrrrrrkkk",
+		".kLLLLLLLk.k",
+		".kLLkLLLLk.k",
+		".kLLLLLLLk..",
+		".kRRRRRRRk..",
+		".kLLLLLLLk..",
+		".kkkkkkkkk..",
+		"..kk...kk...",
+		"............",
+	],
 	"coffee": [
 		"............",
 		"...w..w.....",

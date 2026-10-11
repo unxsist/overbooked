@@ -53,21 +53,57 @@ func _load(path: String, loop := false) -> AudioStream:
 	return stream
 
 
-func play(name: String, volume_db := 0.0, pitch_jitter := 0.08, min_gap := 0.04) -> void:
+## Plays a one-shot sfx. If `name_2`, `name_3`... exist they are rotated through
+## (never the same take twice in a row) so repeated sounds don't fatigue.
+## `pitch` is a base pitch (e.g. rising with a combo), jitter is added on top.
+func play(name: String, volume_db := 0.0, pitch_jitter := 0.08, min_gap := 0.04, pitch := 1.0) -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 	if now - _cooldown.get(name, -10.0) < min_gap:
 		return
 	_cooldown[name] = now
-	var s := _load(SFX_DIR + name + ".mp3")
+	var s := _pick_variant(name)
 	if s == null:
 		return
 	for p in _pool:
 		if not p.playing:
 			p.stream = s
 			p.volume_db = volume_db + linear_to_db(sfx_volume)
-			p.pitch_scale = 1.0 + randf_range(-pitch_jitter, pitch_jitter)
+			p.pitch_scale = maxf(0.2, pitch + randf_range(-pitch_jitter, pitch_jitter))
 			p.play()
 			return
+
+
+var _variants := {}   # name -> Array[AudioStream]
+var _last_variant := {}
+
+
+func _pick_variant(name: String) -> AudioStream:
+	if not _variants.has(name):
+		var list: Array = []
+		var base := _load(SFX_DIR + name + ".mp3")
+		if base:
+			list.append(base)
+			for i in range(2, 6):
+				var v := _load(SFX_DIR + "%s_%d.mp3" % [name, i])
+				if v == null:
+					break
+				list.append(v)
+		_variants[name] = list
+	var vs: Array = _variants[name]
+	if vs.is_empty():
+		return null
+	if vs.size() == 1:
+		return vs[0]
+	var i := randi() % vs.size()
+	if i == _last_variant.get(name, -1):
+		i = (i + 1) % vs.size()
+	_last_variant[name] = i
+	return vs[i]
+
+
+## True if an sfx file exists (lets callers fall back to an older sound).
+func has(name: String) -> bool:
+	return _load(SFX_DIR + name + ".mp3") != null
 
 
 func voice(name: String) -> void:

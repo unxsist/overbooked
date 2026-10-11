@@ -3,6 +3,7 @@ extends Node
 ## Run: godot -- --scene-shot --level=4 --out=video_tmp/s/scene [--players=2] [--phase=cruise|boarding|taxi]
 
 var main: Node
+var _world: SubViewport = null
 
 
 func _arg(key: String, def: String) -> String:
@@ -26,6 +27,11 @@ func _ready() -> void:
 	main._show("flight")
 	var f: Flight = main.current
 	main.fade.color.a = 0.0
+	if OS.get_cmdline_user_args().has("--world-shot"):
+		# render the world at a fixed 960x540 (= 1920x1080 at pixel scale 2), whatever the window size
+		_world = f.viewport
+		f.container.stretch = false
+		f.viewport.size = Vector2i(960, 540)
 	if phase == "boarding":
 		Engine.time_scale = 3.0
 		await _wait(16.0)
@@ -67,10 +73,49 @@ func _ready() -> void:
 		a1.global_position = Vector3(cb.seat.pos.x + 0.1, 0, 0.0)
 		a1.facing = Vector3(0, 0, signf(cb.seat.pos.z))
 	await _wait(1.2)
+	var fx := _arg("--fx", "")
+	if fx != "":
+		await _stage_fx(f, fx, out)
+		get_tree().quit()
+		return
 	await _shot(out + "_0.png")
 	await _wait(2.0)
 	await _shot(out + "_1.png")
 	get_tree().quit()
+
+
+## --fx=storm|turb|cheer|slip|land : trigger a juice moment and grab a short burst of shots.
+func _stage_fx(f: Flight, fx: String, out: String) -> void:
+	match fx:
+		"storm":
+			f.atmo.strike(true)
+			if OS.get_cmdline_user_args().has("--debug-bolt"):
+				for z in [-12.0, -16.0, -24.0, -30.0]:
+					for y in [5.0, 0.0, -5.0, -10.0, -20.0]:
+						print("bolt z=%s y=%s -> %s" % [z, y, f.camera.unproject_position(Vector3(8, y, z))])
+		"turb":
+			f.start_turbulence(30.0)
+			await _wait(1.6)
+			f.juice.bump(1.0)
+		"cheer":
+			f.combo = 4
+			f.juice.ripple(f.cabin.center(), 99.0, "cheer", 10.0, 0.8, 99, 2)
+		"slip":
+			var a: Attendant = f.attendants[0]
+			a._pratfall()
+			if f.attendants.size() > 1:
+				var b: Attendant = f.attendants[1]
+				b.rig.pratfall(-1.15, 0.85)
+				b.rig.dizzy(1.0)
+		"land":
+			f.juice._on_segment("approach")
+		"fail":
+			var p: Passenger = f.passengers.filter(func(q): return q.state == "seated").pick_random()
+			f.juice.on_failed(p)
+	var dt := float(_arg("--fx-dt", "0.12"))
+	for i in int(_arg("--fx-n", "6")):
+		await _shot(out + "_fx%d.png" % i)
+		await _wait(dt)
 
 
 func _wait(t: float) -> void:
@@ -79,5 +124,6 @@ func _wait(t: float) -> void:
 
 func _shot(path: String) -> void:
 	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(path)
+	var vp: Viewport = _world if _world else get_viewport()
+	vp.get_texture().get_image().save_png(path)
 	print("shot ", path)
