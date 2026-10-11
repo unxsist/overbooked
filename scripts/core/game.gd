@@ -222,7 +222,34 @@ var current_level := 0
 ## Last flight result: {failed, tips, stars, thresholds, served, missed, anger,
 ##   breakdown: [[label, amount], ...], level_id}
 var last_result := {}
-var settings := {"music": 0.7, "sfx": 1.0, "shake": 1.0, "fullscreen": false, "relaxed": false, "coach": true}
+## Emitted whenever a setting changes so live scenes (flight, HUD, audio) can follow.
+signal settings_changed
+
+const DEFAULT_SETTINGS := {
+	# display
+	"window_mode": "windowed", "vsync": true, "fps_cap": 0, "hud_scale": 1.0, "show_fps": false,
+	# graphics
+	"preset": "high", "pixel": 2, "outline": true, "shadows": 2, "ssao": true, "bloom": true,
+	"fog": true, "particles": 1.0, "weather_fx": true, "aa": 0,
+	# audio
+	"master": 1.0, "music": 0.7, "sfx": 1.0, "voice": 1.0, "ambience": 0.8, "mute_unfocused": true,
+	# gameplay
+	"relaxed": false, "coach": true, "bubble_size": 1.0, "control_hints": "auto",
+	# accessibility
+	"shake": 1.0, "flash": 1.0, "colorblind": false,
+	# controls: device -> action -> [[keycode, location], ...] overrides
+	"binds": {},
+}
+## Graphics presets (anything changed by hand switches the preset to "custom").
+const GRAPHICS_PRESETS := {
+	"low": {"pixel": 3, "shadows": 0, "ssao": false, "bloom": false, "fog": false, "particles": 0.5, "aa": 0},
+	"medium": {"pixel": 2, "shadows": 1, "ssao": false, "bloom": true, "fog": false, "particles": 1.0, "aa": 0},
+	"high": {"pixel": 2, "shadows": 2, "ssao": true, "bloom": true, "fog": true, "particles": 1.0, "aa": 0},
+	"ultra": {"pixel": 2, "shadows": 3, "ssao": true, "bloom": true, "fog": true, "particles": 1.5, "aa": 1},
+}
+const SHADOW_SIZES := [0, 2048, 4096, 8192]
+
+var settings := DEFAULT_SETTINGS.duplicate(true)
 
 
 func _ready() -> void:
@@ -266,10 +293,44 @@ func record_result(stars: int, tips: int) -> void:
 
 
 func apply_settings() -> void:
-	Audio.music_volume = settings.music
-	Audio.sfx_volume = settings.sfx
-	if settings.fullscreen:
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	Audio.music_volume = 1.0
+	Audio.sfx_volume = 1.0
+	Audio.set_volumes(settings.master, settings.music, settings.sfx, settings.voice, settings.ambience)
+	if DisplayServer.get_name() != "headless":
+		var want: int = {"windowed": DisplayServer.WINDOW_MODE_WINDOWED, "borderless": DisplayServer.WINDOW_MODE_FULLSCREEN,
+			"fullscreen": DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN}.get(settings.window_mode, DisplayServer.WINDOW_MODE_WINDOWED)
+		var cur := DisplayServer.window_get_mode()
+		if cur != want and not (want == DisplayServer.WINDOW_MODE_WINDOWED and cur in [DisplayServer.WINDOW_MODE_MAXIMIZED, DisplayServer.WINDOW_MODE_MINIMIZED]):
+			DisplayServer.window_set_mode(want)
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if settings.vsync else DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = int(settings.fps_cap)
+	var sh: int = SHADOW_SIZES[clampi(int(settings.shadows), 0, 3)]
+	if sh > 0:
+		RenderingServer.directional_shadow_atlas_set_size(sh, true)
+	settings_changed.emit()
+
+
+## Change one setting; graphics options flip the preset to "custom", picking a preset applies it.
+func set_setting(key: String, value: Variant) -> void:
+	settings[key] = value
+	if key == "preset" and GRAPHICS_PRESETS.has(value):
+		for k in GRAPHICS_PRESETS[value]:
+			settings[k] = GRAPHICS_PRESETS[value][k]
+	elif GRAPHICS_PRESETS.high.has(key):
+		settings.preset = "custom"
+		for pn in GRAPHICS_PRESETS:
+			var match_all := true
+			for k in GRAPHICS_PRESETS[pn]:
+				if settings[k] != GRAPHICS_PRESETS[pn][k]:
+					match_all = false
+			if match_all:
+				settings.preset = pn
+	apply_settings()
+
+
+## Particle amount multiplier from the graphics settings.
+func fx_mult() -> float:
+	return float(settings.get("particles", 1.0))
 
 
 func save_progress() -> void:
@@ -291,7 +352,11 @@ func load_progress() -> void:
 		var s = data.get("settings", {})
 		if s is Dictionary:
 			for k in s:
-				settings[k] = s[k]
+				if DEFAULT_SETTINGS.has(k):
+					# JSON turns ints into floats; keep the default's type
+					settings[k] = int(s[k]) if DEFAULT_SETTINGS[k] is int and (s[k] is float or s[k] is int) else s[k]
+			if s.get("fullscreen", false) and not s.has("window_mode"):
+				settings.window_mode = "borderless"  # older saves
 
 
 func add_player(device: String) -> int:

@@ -69,6 +69,23 @@ people can share one keyboard: one on WASD, the other on the arrows with `, . /`
 
 On the Crew Check-in screen, press **Grab** on each keyboard half or gamepad to join.
 
+## Settings
+
+Open **Settings** from the title screen, or mid-flight from the pause menu. Changes apply live
+(behind the overlay when you're in a flight) and are saved when you leave. Navigate with the
+keyboard, a gamepad (LB/RB switch tabs) or the mouse; **Use** resets a row to its default.
+
+- **Display**: windowed / borderless / exclusive fullscreen, V-Sync, frame-rate cap, HUD size, FPS counter.
+- **Graphics**: Low / Medium / High / Ultra presets, or tune pixel size (Chunky / Classic / Crisp),
+  pixel outlines, shadows, ambient occlusion, bloom, volumetric light, FXAA, particle amount and
+  weather effects. Each option shows its performance impact.
+- **Audio**: master, music, sound effects, captain announcements and cabin ambience (each its own
+  mixer bus), plus mute-in-background.
+- **Gameplay**: relaxed mode, coach tips, request bubble size, when to show control hints.
+- **Accessibility**: screen shake, flash intensity (lightning and screen flashes), a
+  colorblind-friendly palette for request bubbles and patience bars, HUD size.
+- **Controls**: remap every key of both keyboard layouts (conflicting keys swap), or reset them.
+
 ## How a flight works
 
 1. **Boarding**: passengers walk in from the jet bridge and stow their bags. When a bin is full

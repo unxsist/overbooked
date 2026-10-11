@@ -73,6 +73,24 @@ func _ready() -> void:
 		a1.global_position = Vector3(cb.seat.pos.x + 0.1, 0, 0.0)
 		a1.facing = Vector3(0, 0, signf(cb.seat.pos.z))
 	await _wait(1.2)
+	if OS.get_cmdline_user_args().has("--pause-settings"):
+		# pause, open Settings from the pause menu, flip a few graphics options live
+		f.hud.toggle_pause()
+		f.hud.pause_sel = 1
+		InputHub.virtual["bot9"] = {"grab": true, "move": Vector2.ZERO}
+		await get_tree().process_frame
+		await get_tree().process_frame
+		InputHub.virtual["bot9"] = {"move": Vector2.ZERO}
+		await _wait(1.0)
+		await _shot(out + "_pause_settings.png")
+		Game.set_setting("pixel", 3)
+		Game.set_setting("outline", false)
+		Game.set_setting("hud_scale", 1.3)
+		await _wait(0.6)
+		await _shot(out + "_live.png")
+		Game.settings = Game.DEFAULT_SETTINGS.duplicate(true)
+		get_tree().quit()
+		return
 	var fx := _arg("--fx", "")
 	if fx != "":
 		await _stage_fx(f, fx, out)

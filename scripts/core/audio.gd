@@ -20,18 +20,49 @@ var sfx_volume := 1.0
 var music_volume := 0.6
 
 
+const BUSES := ["Music", "SFX", "Voice", "Ambience"]
+
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# one mixer channel per settings slider
+	for b in BUSES:
+		if AudioServer.get_bus_index(b) < 0:
+			AudioServer.add_bus()
+			var i := AudioServer.bus_count - 1
+			AudioServer.set_bus_name(i, b)
+			AudioServer.set_bus_send(i, "Master")
 	for i in POOL:
 		var p := AudioStreamPlayer.new()
+		p.bus = "SFX"
 		add_child(p)
 		_pool.append(p)
 	_music = AudioStreamPlayer.new()
+	_music.bus = "Music"
 	add_child(_music)
 	_ambience = AudioStreamPlayer.new()
+	_ambience.bus = "Ambience"
 	add_child(_ambience)
 	_voice = AudioStreamPlayer.new()
+	_voice.bus = "Voice"
 	add_child(_voice)
+
+
+## Mixer volumes (linear 0..1) from the settings.
+func set_volumes(master: float, music_v: float, sfx: float, voice_v: float, amb: float) -> void:
+	var vals := {"Master": master, "Music": music_v, "SFX": sfx, "Voice": voice_v, "Ambience": amb}
+	for b in vals:
+		var i := AudioServer.get_bus_index(b)
+		if i < 0:
+			continue
+		var v: float = vals[b]
+		AudioServer.set_bus_mute(i, v <= 0.001)
+		AudioServer.set_bus_volume_db(i, linear_to_db(maxf(v, 0.001)))
+
+
+## Mute everything while the game window is in the background (setting).
+func set_focus_muted(muted: bool) -> void:
+	AudioServer.set_bus_mute(0, muted)
 
 
 func _load(path: String, loop := false) -> AudioStream:
@@ -151,6 +182,7 @@ func loop(key: String, name: String, on: bool, volume_db := -6.0) -> void:
 	if on:
 		if p == null:
 			p = AudioStreamPlayer.new()
+			p.bus = "SFX"
 			add_child(p)
 			_loops[key] = p
 		if not p.playing:

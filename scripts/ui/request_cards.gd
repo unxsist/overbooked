@@ -11,6 +11,25 @@ const CAT := {
 	"drink": Color("4a9bff"), "food": Color("ff8a2a"), "comfort": Color("c86be0"),
 	"chore": Color("3fb85a"), "trouble": Color("ff3d3d"), "info": Color("ffc61a"),
 }
+## Colorblind-friendly alternative (Okabe-Ito palette).
+const CAT_CB := {
+	"drink": Color("56b4e9"), "food": Color("e69f00"), "comfort": Color("cc79a7"),
+	"chore": Color("009e73"), "trouble": Color("d55e00"), "info": Color("f0e442"),
+}
+
+
+static func cat_color(cat: String) -> Color:
+	var pal: Dictionary = CAT_CB if Game.settings.get("colorblind", false) else CAT
+	return pal.get(cat, pal.info)
+
+
+## Patience bar colour: green / amber / red (blue / yellow / vermillion when colorblind-friendly).
+static func patience_color(f: float) -> Color:
+	if Game.settings.get("colorblind", false):
+		return Color("56b4e9") if f > 0.5 else (Color("f0e442") if f > 0.25 else Color("d55e00"))
+	return Color("3fc45e") if f > 0.5 else (Color("f2b230") if f > 0.25 else Color("e8433f"))
+
+
 const REQ := {
 	# type: [title, hint, category]
 	"coffee": ["Coffee", "From the coffee machine", "drink"],
@@ -338,7 +357,7 @@ func _process(_dt: float) -> void:
 		move_child(root, -1)
 		var att: Node = focus.get(tag.key)
 		var open := att != null
-		var col: Color = CAT.get(tag.cat, CAT.info)
+		var col: Color = cat_color(tag.cat)
 		var frac: float = tag.get("frac", -1.0)
 		var urgent: bool = tag.get("urgent", false) or (frac >= 0.0 and frac < 0.25)
 		var pulse := 0.5 + 0.5 * sin(now * 0.012)
@@ -375,7 +394,7 @@ func _process(_dt: float) -> void:
 		if frac >= 0.0:
 			var bw: float = maxf(4.0, sz.x - 10.0)
 			c.bar.size = Vector2(bw * clampf(frac, 0.0, 1.0), 6)
-			c.bar.color = Color("3fc45e") if frac > 0.5 else (Color("f2b230") if frac > 0.25 else Color("e8433f"))
+			c.bar.color = patience_color(frac)
 		# position: centred above the anchor; step sideways out of overlaps
 		var r := Rect2(sp - Vector2(sz.x * 0.5, sz.y + 8), sz)
 		if not open:
@@ -407,6 +426,7 @@ func _process(_dt: float) -> void:
 			want_scale = 1.12 + 0.06 * sin(now * 0.014)
 		elif urgent:
 			want_scale = 1.0 + 0.06 * pulse
+		want_scale *= float(Game.settings.get("bubble_size", 1.0))
 		root.pivot_offset = Vector2(sz.x * 0.5, sz.y + 8)
 		root.scale = Vector2.ONE * lerpf(root.scale.x, want_scale, 0.3)
 		# see-through when a crew member is underneath (unless it's the one they're on)

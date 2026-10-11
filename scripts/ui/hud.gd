@@ -313,6 +313,8 @@ func _ready() -> void:
 			al.label_settings.font_color = Color(1, 1, 1, 0.85)
 
 	_build_pause()
+	get_viewport().size_changed.connect(_fit_root)
+	apply_scale()
 
 
 func _make_ticket() -> Dictionary:
@@ -413,7 +415,23 @@ func fly_coins(from: Vector2, count: int) -> void:
 var _flash_rect: ColorRect
 
 
+## HUD size setting: scale the whole HUD layer, keeping it full-screen.
+func apply_scale() -> void:
+	var k: float = clampf(float(Game.settings.get("hud_scale", 1.0)), 0.7, 1.5)
+	scale = Vector2(k, k)
+	_fit_root()
+
+
+func _fit_root() -> void:
+	if root == null:
+		return
+	root.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	root.position = Vector2.ZERO
+	root.size = get_viewport().get_visible_rect().size / scale.x
+
+
 func flash(col: Color) -> void:
+	col.a *= float(Game.settings.get("flash", 1.0))
 	if _flash_rect == null:
 		_flash_rect = ColorRect.new()
 		_flash_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -544,7 +562,7 @@ func _update_tickets() -> void:
 		var f: float = clampf(p.request.time / p.request.total, 0.0, 1.0)
 		var bar: ColorRect = tk.bar
 		bar.size = Vector2(tk.bar_bg.size.x * f, tk.bar_bg.size.y)
-		bar.color = Color("5ccb6b") if f > 0.5 else (Color("f7c843") if f > 0.25 else Color("e8433f"))
+		bar.color = RequestCards.patience_color(f)
 		var urgent := f < 0.25
 		pc.modulate = Color(1, 0.75, 0.75) if urgent and int(Time.get_ticks_msec() / 250) % 2 == 0 else Color.WHITE
 		var vip: bool = p.is_vip
@@ -585,8 +603,8 @@ func _build_pause() -> void:
 	pause_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	pause_panel.offset_left = -260
 	pause_panel.offset_right = 260
-	pause_panel.offset_top = -200
-	pause_panel.offset_bottom = 200
+	pause_panel.offset_top = -240
+	pause_panel.offset_bottom = 240
 	pause_panel.visible = false
 	root.add_child(pause_panel)
 	var v := VBoxContainer.new()
@@ -595,7 +613,7 @@ func _build_pause() -> void:
 	pause_panel.add_child(v)
 	var t := _label(v, "PAUSED", 64, 12)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	for s in ["Resume", "Restart flight", "Route map"]:
+	for s in PAUSE_ITEMS:
 		var l := _label(v, s, 40)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		pause_items.append(l)
@@ -614,10 +632,16 @@ func _refresh_pause() -> void:
 	for i in pause_items.size():
 		var l: Label = pause_items[i]
 		l.label_settings.font_color = Color("ffd76a") if i == pause_sel else Color(1, 1, 1, 0.7)
-		l.text = ("> %s <" if i == pause_sel else "%s") % ["Resume", "Restart flight", "Route map"][i]
+		l.text = ("> %s <" if i == pause_sel else "%s") % PAUSE_ITEMS[i]
+
+
+const PAUSE_ITEMS := ["Resume", "Settings", "Restart flight", "Route map"]
+var _settings_overlay: Node = null
 
 
 func _pause_input() -> void:
+	if is_instance_valid(_settings_overlay):
+		return  # the settings overlay has the controls
 	var n := InputHub.any_nav()
 	if n.y != 0:
 		pause_sel = wrapi(pause_sel + n.y, 0, pause_items.size())
@@ -627,12 +651,25 @@ func _pause_input() -> void:
 		toggle_pause()
 		return
 	if InputHub.any_pressed("grab") != "":
+		Audio.play("ui_confirm", -6.0, 0.0)
+		if pause_sel == 1:
+			# settings on top of the paused flight; graphics changes apply live behind it
+			var layer := CanvasLayer.new()
+			layer.layer = 60
+			layer.process_mode = Node.PROCESS_MODE_ALWAYS
+			add_child(layer)
+			var ss := SettingsScreen.new()
+			ss.overlay = true
+			ss.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			layer.add_child(ss)
+			_settings_overlay = layer
+			ss.closed.connect(func(): layer.queue_free())
+			return
 		get_tree().paused = false
 		pause_panel.visible = false
-		Audio.play("ui_confirm", -6.0, 0.0)
 		match pause_sel:
-			1: get_tree().root.get_node("Main").goto("flight")
-			2: get_tree().root.get_node("Main").goto("map")
+			2: get_tree().root.get_node("Main").goto("flight")
+			3: get_tree().root.get_node("Main").goto("map")
 
 
 ## Flight route progress: FROM ---- plane ---- TO
@@ -729,7 +766,8 @@ func _update_objective() -> void:
 		create_tween().tween_property(objective_panel, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	objective_panel.visible = o != "" and not (flight.coach and flight.coach.showing())
 	tip_label.visible = o == "" and flight.flight_time < 60.0
-	var show_chips: bool = flight.flight_time < 25.0 or pause_panel.visible
+	var hints: String = Game.settings.get("control_hints", "auto")
+	var show_chips: bool = hints == "always" or (hints == "auto" and flight.flight_time < 25.0) or pause_panel.visible
 	players_box.modulate.a = lerpf(players_box.modulate.a, 1.0 if show_chips else 0.0, 0.05)
 	# critical cabin mood: pulsing red edges + one-time warning
 	var a: float = flight.anger / 100.0

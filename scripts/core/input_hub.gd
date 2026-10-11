@@ -112,7 +112,7 @@ func _poll(physics: bool) -> void:
 				st[a] = v.get(a, false)
 			mv = v.get("move", Vector2.ZERO)
 		elif d.begins_with("kb"):
-			var lay: Dictionary = KB_LAYOUTS[d]
+			var lay: Dictionary = layout(d)
 			for a in ACTIONS:
 				st[a] = _any(lay[a])
 			mv = Vector2(
@@ -219,7 +219,83 @@ func device_label(device: String) -> String:
 	return device
 
 
+# ------------------------------------------------------------------ rebinding
+
+const REBINDABLE := ["up", "down", "left", "right", "grab", "use", "dash"]
+
+
+## Effective keyboard layout: the defaults with the player's overrides on top.
+func layout(dev: String) -> Dictionary:
+	var lay: Dictionary = KB_LAYOUTS[dev]
+	var ov: Dictionary = Game.settings.get("binds", {}).get(dev, {})
+	if ov.is_empty():
+		return lay
+	var out := lay.duplicate()
+	for a in ov:
+		var list: Array = []
+		for k in ov[a]:
+			list.append([int(k[0]), int(k[1])])
+		out[a] = list
+	return out
+
+
+## Bind a key to an action. If the key was used elsewhere on either keyboard
+## layout, that action gets this action's old key instead (a swap).
+func rebind(dev: String, action: String, code: int, loc: int) -> void:
+	var binds: Dictionary = Game.settings.get("binds", {}).duplicate(true)
+	var old_primary: Array = layout(dev)[action][0]
+	for d in ["kb0", "kb1"]:
+		var lay := layout(d)
+		for a in REBINDABLE:
+			if d == dev and a == action:
+				continue
+			var list: Array = lay[a]
+			var kept: Array = list.filter(func(k): return not (k[0] == code and (k[1] == loc or k[1] == 0 or loc == 0)))
+			if kept.size() != list.size():
+				if kept.is_empty():
+					kept = [old_primary]
+				if not binds.has(d):
+					binds[d] = {}
+				binds[d][a] = kept
+	if not binds.has(dev):
+		binds[dev] = {}
+	binds[dev][action] = [[code, loc]]
+	Game.settings["binds"] = binds
+	_keys.clear()
+
+
+func reset_binds() -> void:
+	Game.settings["binds"] = {}
+	_keys.clear()
+
+
+## Readable name for a physical key, e.g. "." or "L-SHIFT".
+static func key_label(code: int, loc := 0) -> String:
+	var special := {
+		KEY_PERIOD: ".", KEY_COMMA: ",", KEY_SLASH: "/", KEY_SEMICOLON: ";", KEY_APOSTROPHE: "'",
+		KEY_BRACKETLEFT: "[", KEY_BRACKETRIGHT: "]", KEY_BACKSLASH: "\\", KEY_MINUS: "-", KEY_EQUAL: "=",
+		KEY_QUOTELEFT: "`", KEY_ESCAPE: "ESC", KEY_BACKSPACE: "BKSP", KEY_ENTER: "ENTER", KEY_KP_ENTER: "ENTER",
+		KEY_UP: "UP", KEY_DOWN: "DOWN", KEY_LEFT: "LEFT", KEY_RIGHT: "RIGHT", KEY_SPACE: "SPACE", KEY_TAB: "TAB",
+		KEY_CAPSLOCK: "CAPS",
+	}
+	if special.has(code):
+		return special[code]
+	var n := OS.get_keycode_string(code).to_upper()
+	if code in [KEY_SHIFT, KEY_CTRL, KEY_ALT, KEY_META]:
+		n = {KEY_SHIFT: "SHIFT", KEY_CTRL: "CTRL", KEY_ALT: "ALT", KEY_META: "CMD"}[code]
+		if loc == KEY_LOCATION_LEFT:
+			n = "L-" + n
+		elif loc == KEY_LOCATION_RIGHT:
+			n = "R-" + n
+	return n
+
+
 func hint(device: String, action: String) -> String:
+	if device.begins_with("kb"):
+		var ov: Dictionary = Game.settings.get("binds", {}).get(device, {})
+		if ov.has(action):
+			var k: Array = ov[action][0]
+			return key_label(int(k[0]), int(k[1]))
 	if device == "kb0":
 		return {"grab": "SPACE", "use": "E", "dash": "SHIFT", "pause": "ESC", "back": "ESC"}.get(action, "?")
 	if device == "kb1":

@@ -67,6 +67,7 @@ var _wanted_frame := -1
 var airport: Airport
 var atmo: Atmosphere
 var tutorial: Tutorial
+var outline_quad: MeshInstance3D
 var coach: Coach
 var events: FlightEvents
 var floor_bags: Array = []
@@ -109,11 +110,27 @@ func _ready() -> void:
 	coach = Coach.new()
 	add_child(coach)
 	coach.setup(self)
+	apply_graphics()
+	Game.settings_changed.connect(apply_graphics)
 	Audio.music("tutorial" if lvl.get("tutorial", false) else lvl.get("music", "flight"))
 	if plane == Game.PLANES.prop:
 		Audio.loop("prop", "prop_loop", true, -18.0)
 	Audio.ambience(true)
 	_set_phase("intro")
+
+
+## Follow the graphics settings (also live, when changed from the pause menu).
+func apply_graphics() -> void:
+	var px := clampi(int(Game.settings.get("pixel", PIXEL_SCALE)), 1, 3)
+	if container.stretch_shrink != px:
+		container.stretch_shrink = px
+		_fit_camera()
+	outline_quad.visible = Game.settings.get("outline", true)
+	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if int(Game.settings.get("aa", 0)) > 0 else Viewport.SCREEN_SPACE_AA_DISABLED
+	viewport.positional_shadow_atlas_size = 0 if int(Game.settings.get("shadows", 2)) == 0 else 2048
+	atmo.apply_quality()
+	if hud:
+		hud.apply_scale()
 
 
 func _exit_tree() -> void:
@@ -126,7 +143,7 @@ func _exit_tree() -> void:
 func _build_view() -> void:
 	container = SubViewportContainer.new()
 	container.stretch = true
-	container.stretch_shrink = PIXEL_SCALE
+	container.stretch_shrink = clampi(int(Game.settings.get("pixel", PIXEL_SCALE)), 1, 3)
 	container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	container.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(container)
@@ -186,6 +203,7 @@ func _build_world() -> void:
 	_fit_camera()
 	viewport.size_changed.connect(_fit_camera)
 	var quad := MeshInstance3D.new()
+	outline_quad = quad
 	var qm := QuadMesh.new()
 	qm.size = Vector2(2, 2)
 	quad.mesh = qm

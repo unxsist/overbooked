@@ -25,6 +25,7 @@ static func _sprite_mat(icon: String) -> StandardMaterial3D:
 
 ## kind: hearts | coins | stars | sparkle | angry | confetti | smoke | splash
 static func burst(parent: Node3D, pos: Vector3, kind := "hearts", amount := 8) -> void:
+	amount = maxi(1, int(round(amount * Game.fx_mult())))
 	var p := CPUParticles3D.new()
 	p.one_shot = true
 	p.explosiveness = 0.92

@@ -165,7 +165,7 @@ func _make_precip(snow: bool) -> void:
 	]
 	for b in boxes:
 		var p := CPUParticles3D.new()
-		p.amount = 260 if not snow else 200
+		p.amount = int((260 if not snow else 200) * Game.fx_mult())
 		p.lifetime = 1.4 if not snow else 4.5
 		p.preprocess = 3.0
 		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
@@ -199,7 +199,7 @@ func _make_streaks(snow: bool) -> void:
 	]
 	for b in boxes:
 		var p := CPUParticles3D.new()
-		p.amount = 90 if not snow else 70
+		p.amount = int((90 if not snow else 70) * Game.fx_mult())
 		p.lifetime = 0.7 if not snow else 1.4
 		p.preprocess = 1.0
 		p.emitting = false
@@ -226,15 +226,33 @@ func _make_streaks(snow: bool) -> void:
 		streaks.append(p)
 
 
+## Graphics settings: ambient occlusion, bloom, volumetric light, shadows, weather particles.
+func apply_quality() -> void:
+	var st: Dictionary = Game.settings
+	if env:
+		env.ssao_enabled = st.get("ssao", true)
+		env.glow_enabled = st.get("bloom", true)
+		env.volumetric_fog_enabled = st.get("fog", true)
+	if sun:
+		var sh := int(st.get("shadows", 2))
+		sun.shadow_enabled = sh > 0
+		sun.shadow_blur = [0.0, 1.0, 0.6, 0.4][clampi(sh, 0, 3)]
+		sun.directional_shadow_max_distance = 30.0 if sh == 1 else 45.0
+	set_outside(outside, false)
+
+
 ## Weather only shows near the ground (boarding/taxi/landing), and storms at altitude.
-func set_outside(on: bool) -> void:
+func set_outside(on: bool, sound := true) -> void:
 	outside = on
+	var fx: bool = Game.settings.get("weather_fx", true)
 	for p in streaks:
-		p.emitting = not on
-		p.visible = not on
+		p.emitting = not on and fx
+		p.visible = not on and fx
 	for p in precip:
-		p.emitting = on
-		p.visible = on
+		p.emitting = on and fx
+		p.visible = on and fx
+	if not sound:
+		return
 	if weather != "clear":
 		Audio.loop("weather", "rain_loop" if weather != "snow" else "wind_loop", on, -16.0)
 
@@ -280,7 +298,7 @@ func flash_level() -> float:
 		e = 0.75
 	else:
 		e = 0.75 * exp(-(t - 0.2) * 6.0)
-	return e * _flash_str
+	return e * _flash_str * float(Game.settings.get("flash", 1.0))
 
 
 func strike(close: bool) -> void:

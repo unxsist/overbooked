@@ -60,6 +60,30 @@ func _ready() -> void:
 		_take_shots(shots, _arg_value(args, "--at", "3").split(","), _arg_value(args, "--screen", ""))
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and Game.settings.get("mute_unfocused", true):
+		Audio.set_focus_muted(true)
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		Audio.set_focus_muted(false)
+
+
+var _fps_label: Label
+
+
+func _process(_dt: float) -> void:
+	var on: bool = Game.settings.get("show_fps", false)
+	if on and _fps_label == null:
+		_fps_label = Label.new()
+		_fps_label.label_settings = UiKit.ls(22, Color("7fe08a"), 5)
+		_fps_label.position = Vector2(12, 4)
+		_fps_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		fade.get_parent().add_child(_fps_label)
+	if _fps_label:
+		_fps_label.visible = on
+		if on:
+			_fps_label.text = "%d FPS" % Engine.get_frames_per_second()
+
+
 func _take_shots(prefix: String, times: PackedStringArray, screen: String) -> void:
 	if screen != "":
 		await get_tree().create_timer(0.1).timeout
