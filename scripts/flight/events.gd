@@ -155,6 +155,13 @@ func dim() -> float:
 
 
 func _start_small(kind: String) -> bool:
+	var ok := _start_small_inner(kind)
+	if ok:
+		flight.event_started.emit(kind)
+	return ok
+
+
+func _start_small_inner(kind: String) -> bool:
 	match kind:
 		"coffee":
 			if cabin.cockpit.wants_coffee:
@@ -250,6 +257,7 @@ func on_turbulence() -> void:
 # ------------------------------------------------------------------ big events
 
 func _start_big(kind: String) -> void:
+	flight.event_started.emit(kind)
 	match kind:
 		"doctor":
 			var cand := _seated(func(p): return not p.is_kid)

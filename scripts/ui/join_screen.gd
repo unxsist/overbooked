@@ -304,7 +304,7 @@ func _process(dt: float) -> void:
 		if InputHub.pressed(d, "grab"):
 			if joined:
 				Audio.play("ui_confirm", -2.0, 0.0)
-				get_parent().goto("map")
+				get_parent().goto(Game.after_join)
 				return
 			var idx := Game.add_player(d)
 			if idx >= 0:

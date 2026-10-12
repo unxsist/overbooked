@@ -224,6 +224,13 @@ var current_level := 0
 var last_result := {}
 ## Emitted whenever a setting changes so live scenes (flight, HUD, audio) can follow.
 signal settings_changed
+## Every flight announces itself here once built (meta systems hook its signals).
+signal flight_started(flight: Node)
+
+## Non-campaign flights (endless shift, daily flight) set this; level() returns it.
+var custom_level := {}
+## Where the crew check-in screen continues to: "map" (campaign) or "modes".
+var after_join := "map"
 
 const DEFAULT_SETTINGS := {
 	# display
@@ -258,6 +265,8 @@ func _ready() -> void:
 
 
 func level() -> Dictionary:
+	if not custom_level.is_empty():
+		return custom_level
 	return LEVELS[current_level]
 
 

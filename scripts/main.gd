@@ -141,6 +141,14 @@ func _show(screen: String) -> void:
 			current = ResultsScreen.new()
 		"settings":
 			current = SettingsScreen.new()
+		"modes":
+			current = ModesScreen.new()
+		"locker":
+			current = LockerScreen.new()
+		"hangar":
+			current = HangarScreen.new()
+		"logbook":
+			current = LogbookScreen.new()
 	if current is Control:
 		current.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(current)

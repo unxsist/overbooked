@@ -3,7 +3,10 @@ extends Control
 ## Title: orbiting cabin diorama, the bobbing logo with sparkles and a small
 ## vertical menu. The device that presses GRAB on Play becomes player 1.
 
-const ITEMS := [["play", "Play", "plane"], ["settings", "Settings", "gear"], ["quit", "Quit", "bye"]]
+const ITEMS := [
+	["play", "Campaign", "plane"], ["modes", "Endless & Daily", "storm"], ["locker", "Crew Locker", "crown"],
+	["hangar", "Hangar", "trolley"], ["logbook", "Logbook", "star"], ["settings", "Settings", "gear"], ["quit", "Quit", "bye"],
+]
 
 static var _voiced := false
 static var _last_sel := 0
@@ -52,7 +55,7 @@ func _ready() -> void:
 	sparkles.draw.connect(_draw_sparkles)
 	add_child(sparkles)
 	menu = VBoxContainer.new()
-	menu.add_theme_constant_override("separation", 14)
+	menu.add_theme_constant_override("separation", 8)
 	menu.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(menu)
 	for it in ITEMS:
@@ -63,9 +66,9 @@ func _ready() -> void:
 		h.alignment = BoxContainer.ALIGNMENT_CENTER
 		h.add_theme_constant_override("separation", 14)
 		b.add_child(h)
-		var ic := UiKit.icon_rect(it[2], 44)
+		var ic := UiKit.icon_rect(it[2], 36)
 		h.add_child(ic)
-		var l := UiKit.label(it[1].to_upper(), 44, Color.WHITE, 10)
+		var l := UiKit.label(it[1].to_upper(), 34, Color.WHITE, 8)
 		h.add_child(l)
 		menu.add_child(b)
 		buttons.append({"node": b, "label": l, "icon": ic})
@@ -101,7 +104,7 @@ func _ready() -> void:
 
 func _layout() -> void:
 	# logo takes the upper ~58%, the menu sits underneath
-	var lh := minf(size.y * 0.56, 792.0)
+	var lh := minf(size.y * 0.44, 792.0)
 	var lw := minf(lh * 1402.0 / 792.0, size.x * 0.9)
 	lh = lw * 792.0 / 1402.0
 	logo.size = Vector2(lw, lh)
@@ -117,8 +120,8 @@ func _refresh() -> void:
 		var on := i == sel
 		var sb := UiKit.box(UiKit.GOLD if on else Color(0.06, 0.08, 0.16, 0.72), 22, Color("c99a1e") if on else Color(1, 1, 1, 0.18), 3, 24)
 		sb.border_width_bottom = 9 if on else 4
-		sb.content_margin_top = 8
-		sb.content_margin_bottom = 8
+		sb.content_margin_top = 4
+		sb.content_margin_bottom = 4
 		b.node.add_theme_stylebox_override("panel", sb)
 		b.label.label_settings.font_color = UiKit.INK if on else Color(1, 1, 1, 0.85)
 		b.label.label_settings.outline_size = 0 if on else 10
@@ -139,7 +142,7 @@ func _process(dt: float) -> void:
 	for i in buttons.size():
 		var n: Control = buttons[i].node
 		n.pivot_offset = n.size * 0.5
-		var target := 1.1 if i == sel else 1.0
+		var target := 1.06 if i == sel else 1.0
 		n.scale = n.scale.lerp(Vector2.ONE * target, dt * 14.0)
 		var appear := clampf((t - 0.35 - i * 0.08) / 0.3, 0.0, 1.0)
 		n.modulate.a = appear
@@ -163,11 +166,16 @@ func _process(dt: float) -> void:
 		var n3: Control = buttons[sel].node
 		n3.scale = Vector2.ONE * 0.9
 		match ITEMS[sel][0]:
-			"play":
+			"play", "modes":
 				Audio.play("ui_confirm", -2.0, 0.0)
 				Game.players = []
 				Game.add_player(d)
+				Game.custom_level = {}
+				Game.after_join = "map" if ITEMS[sel][0] == "play" else "modes"
 				get_parent().goto("join")
+			"locker", "hangar", "logbook":
+				Audio.play("ui_confirm", -2.0, 0.0)
+				get_parent().goto(ITEMS[sel][0])
 			"settings":
 				Audio.play("ui_confirm", -2.0, 0.0)
 				get_parent().goto("settings")

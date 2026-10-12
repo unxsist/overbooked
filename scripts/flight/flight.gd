@@ -5,6 +5,14 @@ extends Node
 ## -> landing_seats -> landing -> taxi_in -> deplane -> done
 
 signal finished(result: Dictionary)
+## Gameplay event bus: meta systems (challenges, achievements, adaptive music,
+## announcements) listen to these instead of patching the flight.
+signal phase_changed(phase: String)
+signal request_served(passenger: Node, type: String, frac: float, amount: int)
+signal request_missed(passenger: Node, type: String)
+signal event_started(kind: String)
+signal tips_added(amount: int, category: String)
+signal mood_changed(anger: float)
 
 const PIXEL_SCALE := 2
 
@@ -112,6 +120,7 @@ func _ready() -> void:
 	coach.setup(self)
 	apply_graphics()
 	Game.settings_changed.connect(apply_graphics)
+	Game.flight_started.emit(self)
 	Audio.music("tutorial" if lvl.get("tutorial", false) else lvl.get("music", "flight"))
 	if plane == Game.PLANES.prop:
 		Audio.loop("prop", "prop_loop", true, -18.0)
@@ -388,6 +397,7 @@ func meals_available() -> bool:
 
 func _set_phase(p: String) -> void:
 	phase = p
+	phase_changed.emit.call_deferred(p)
 	phase_time = 0.0
 	if hud:
 		hud._tip_t = 0.0
@@ -919,6 +929,7 @@ var breakdown := {}   # category -> tips
 
 func add_tips(amount: int, pos: Vector3, category := "Extras & events") -> void:
 	tips += amount
+	tips_added.emit(amount, category)
 	breakdown[category] = breakdown.get(category, 0) + amount
 	popup("+$%d" % amount, pos, Color("f7c843"))
 	hud.bump_tips()
@@ -976,6 +987,7 @@ func add_anger(a: float) -> void:
 	if tutorial or Game.settings.get("relaxed", false):
 		cap = 85.0
 	anger = clampf(anger + a, 0.0, cap)
+	mood_changed.emit(anger)
 
 
 func served(p: Node, type: String, frac: float) -> void:
@@ -1005,6 +1017,7 @@ func served(p: Node, type: String, frac: float) -> void:
 	FX.burst(world, p.global_position + Vector3.UP * 1.3, "hearts", 6 if frac < 0.5 else 10)
 	Audio.play("serve", -4.0, 0.0)
 	juice.on_served(p, frac, vip_mult > 1.0)
+	request_served.emit(p, type, frac, amount)
 	if combo >= 2:
 		hud.combo(combo)
 		Audio.play("combo", -6.0 + combo * 0.5, 0.0)
@@ -1022,6 +1035,7 @@ func request_failed(p: Node, type: String) -> void:
 	Audio.play("fail", -6.0, 0.0)
 	shake(0.12)
 	juice.on_failed(p)
+	request_missed.emit(p, type)
 
 
 func _finish(failed: bool) -> void:
