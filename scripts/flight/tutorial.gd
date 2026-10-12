@@ -45,12 +45,12 @@ func setup(f: Flight) -> void:
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD
 	text.custom_minimum_size = Vector2(1000, 0)
 	v.add_child(text)
-	var dev: String = f.attendants[0].device
+	var dev: String = CrewAI.lead(f).device  # the first human (AI crew members need no lessons)
 	var g := InputHub.hint(dev, "grab")
 	var u := InputHub.hint(dev, "use")
 	steps = [
 		{"title": "WELCOME ABOARD", "text": "Move around with %s. Passengers are boarding!" % ("WASD" if dev == "kb0" else ("the arrow keys" if dev == "kb1" else "the left stick")),
-			"done": func(): return _t > 3.0 and flight.attendants[0].global_position.distance_to(_start_pos) > 1.2},
+			"done": func(): return _t > 3.0 and CrewAI.lead(flight).global_position.distance_to(_start_pos) > 1.2},
 		{"title": "LUGGAGE", "text": "A bag doesn't fit! Stand next to the stuck passenger and press %s to take it." % g,
 			"skip": func(): return flight.phase != "boarding" or (_t > 14.0 and _need_bag() == null),
 			"target": func(): return _need_bag(),
@@ -133,7 +133,7 @@ func _next() -> void:
 	panel.modulate.a = 0.0
 	panel.create_tween().tween_property(panel, "modulate:a", 1.0, 0.3)
 	Audio.play("pop", -6.0, 0.0)
-	_start_pos = flight.attendants[0].global_position
+	_start_pos = CrewAI.lead(flight).global_position
 	_started = false
 
 
@@ -170,7 +170,7 @@ func _process(dt: float) -> void:
 		arrow.visible = false
 	if s.done.call():
 		Audio.play("ui_confirm", -4.0, 0.0)
-		FX.burst(flight.world, flight.attendants[0].global_position + Vector3.UP * 1.4, "stars", 6)
+		FX.burst(flight.world, CrewAI.lead(flight).global_position + Vector3.UP * 1.4, "stars", 6)
 		_next()
 
 

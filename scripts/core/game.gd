@@ -35,6 +35,27 @@ const PLANES := {
 		"name": "Coconut Air ATR-72", "seats_side": 2, "rows": 5, "exit_row": 3, "toilets": 1,
 		"seat_w": 0.6, "livery": Color("f2a230"), "accent": Color("2fb3a8"),
 	},
+	# --- season 2 liveries (same cabin layouts; style = interior palette, airline = hull name)
+	"a320_sakura": {
+		"name": "Sakura Air A320neo", "seats_side": 3, "rows": 7, "exit_row": 4, "toilets": 2,
+		"seat_w": 0.6, "livery": Color("d94f7c"), "accent": Color("ffd1e0"), "airline": "SAKURA AIR",
+	},
+	"a321_xlr": {
+		"name": "Overbooked A321XLR", "seats_side": 3, "rows": 8, "exit_row": 4, "toilets": 2,
+		"seat_w": 0.6, "livery": Color("1f6f8b"), "accent": Color("f2c230"), "airline": "OVERBOOKED",
+	},
+	"a320_kids": {
+		"name": "Little Wings A320", "seats_side": 3, "rows": 7, "exit_row": 4, "toilets": 2,
+		"seat_w": 0.6, "livery": Color("ffb02e"), "accent": Color("4fb3ff"), "style": "party", "airline": "LITTLE WINGS",
+	},
+	"royal": {
+		"name": "Crown Air A320 Royal", "seats_side": 3, "rows": 7, "exit_row": 4, "toilets": 2,
+		"seat_w": 0.6, "biz_rows": 3, "livery": Color("4a1f6a"), "accent": Color("d8b24a"), "style": "club", "airline": "CROWN AIR",
+	},
+	"a321_team": {
+		"name": "Goal Air A321 Champions", "seats_side": 3, "rows": 8, "exit_row": 4, "toilets": 2,
+		"seat_w": 0.6, "livery": Color("1f9e4a"), "accent": Color("f7d34a"), "style": "party", "airline": "GOAL AIR",
+	},
 }
 
 ## Airports shown on the route map: code -> [city, longitude, latitude]
@@ -45,7 +66,19 @@ const AIRPORTS := {
 	"SXM": ["St. Maarten", -63.11, 18.04], "LAS": ["Las Vegas", -115.15, 36.08],
 	"OSL": ["Oslo", 11.10, 60.19], "TOS": ["Tromsø", 18.92, 69.68],
 	"NRT": ["Tokyo", 140.39, 35.77],
+	# season 2: around the world
+	"ICN": ["Seoul", 126.45, 37.46], "HKG": ["Hong Kong", 113.91, 22.31],
+	"SIN": ["Singapore", 103.99, 1.36], "SYD": ["Sydney", 151.18, -33.95],
+	"AKL": ["Auckland", 174.79, -37.01], "DXB": ["Dubai", 55.36, 25.25],
+	"MLE": ["Malé", 73.53, 4.19], "NBO": ["Nairobi", 36.93, -1.32],
+	"CPT": ["Cape Town", 18.60, -33.97], "GRU": ["São Paulo", -46.47, -23.43],
 }
+
+## Campaign seasons (map tabs): [first level index, last level index].
+const SEASONS := [
+	{"name": "SEASON 1", "region": "Europe & the Americas", "levels": [0, 8]},
+	{"name": "SEASON 2", "region": "Around the World", "levels": [9, 17]},
+]
 
 ## Everything the campaign teaches, in roughly the order it's introduced.
 ## id -> [icon, title, how-to (GRAB / USE are swapped for the players' keys)]
@@ -79,6 +112,23 @@ const MECHANICS := {
 	"doctor": ["doctor", "Medical emergency", "Press GRAB at the doctor's row (green cross) to escort them, then GRAB the patient's row. Then bring water."],
 	"ski": ["ski", "Ski bags", "Ski bags take two bin slots. Plan your bins!"],
 	"aurora": ["aurora", "Northern lights", "Everyone stands up to look. Hold USE on them to sit them back down."],
+	# --- season 2
+	"dutyfree": ["perfume", "Duty-free", "They want perfume, chocolate, shades or a plushie. GRAB it at the duty-free cart in the exit row (hold USE there to switch items), then GRAB their row."],
+	"haggle": ["haggle", "Haggling", "After the sale, hold USE at their row and LET GO when your bar is in the gold zone. Too long and they walk away!"],
+	"passport": ["passport", "Lost passports", "No passport, no flight! Find it (it glints: galley floor or by a seat), GRAB it and bring it to the passenger at the door before they're offloaded."],
+	"unruly": ["unruly", "Unruly passenger", "Hold USE to calm them down. Two crew holding USE together is way faster. If they get up, they'll shove you!"],
+	"pilot": ["captain", "Pilot loo break", "Stand on the red guard spot at the cockpit while the captain is out, and keep a lavatory clean and free for him."],
+	"celebrity": ["celeb", "Celebrity on board", "Fans leave their seats for selfies. Hold USE on a fan to send them back. The star's diva requests tip big!"],
+	"brace": ["brace", "Brace! Brace!", "Emergency! Hold USE at every row to put passengers in the brace position, stow loose bags and dock the trolley before the countdown ends."],
+	"evacuate": ["slide", "Evacuation", "Hold USE on the door to blow the slide. Hold USE on anyone trying to take their bags. Faster = bigger bonus!"],
+	"toddlers": ["kid", "Toddler takeover", "Kids everywhere! Catch runaways (dash + GRAB, then GRAB their row) and hold USE at rows to calm cranky ones."],
+	"lullaby": ["lullaby", "Nap time", "Hold USE on the PA mic by the cockpit to sing a lullaby: every cranky kid nods off."],
+	"royals": ["crown", "Royal etiquette", "Royals wear a rank number. Always serve rank 1 before 2, 2 before 3... Out of order is a scandal!"],
+	"corgi": ["corgi", "Royal corgis", "A corgi escaped! Dash and GRAB it, then GRAB the Queen's row to return it."],
+	"guards": ["guard", "Royal guards", "Guards block the aisle. Hold USE on one to ask him to step aside."],
+	"chant": ["chant", "Chants!", "When the team chants, the cabin goes wild: tips x1.5, but misses hurt double. Sit down anyone standing on their seat."],
+	"trophy": ["trophy", "The trophy", "GRAB the trophy from whoever has it and bring it to whoever wants it. NEVER drop it!"],
+	"kitbags": ["bag", "Kit bags", "Giant kit bags take two bin slots. Plan your bins!"],
 }
 
 ## Campaign flights: each one introduces a few mechanics ("new") and the pressure ramps up.
@@ -201,6 +251,124 @@ const LEVELS := [
 		"music": "flight_epic", "mods": ["vip"],
 		"blurb": "Eleven hours to Tokyo, squeezed into one shift. Everything you've learned, all at once.",
 	},
+	# ================================================================ SEASON 2: around the world
+	# boss: big intro card + special rules (see scripts/flight/mechanics/)
+	{
+		"id": "nrt_icn", "title": "Duty-Free Dash", "from": "NRT", "to": "ICN", "season": 2,
+		"plane": "a320_sakura", "time": "day", "theme": "city", "weather": "clear",
+		"load": 0.6, "boarding_interval": 1.4, "bag_chance": 0.8,
+		"cruise_time": 110.0, "meals": true, "turbulence": [],
+		"babies": 1, "max_requests": 4, "request_interval": [3.2, 5.2], "toilet_interval": [8.0, 12.0],
+		"dirty_loos": true,
+		"stars": [400, 660, 930], "big": [], "small": ["coffee", "recline", "snore", "wine"],
+		"new": ["dutyfree", "haggle"],
+		"music": "flight", "mods": ["dutyfree"],
+		"blurb": "Season 2 takes off from Tokyo. The duty-free cart is open: perfume, chocolate, shades and plushies. Haggle well and the tips roll in.",
+	},
+	{
+		"id": "icn_hkg", "title": "Paper Trail", "from": "ICN", "to": "HKG", "season": 2,
+		"plane": "a320", "time": "sunset", "theme": "city", "weather": "rain",
+		"load": 0.64, "boarding_interval": 1.35, "bag_chance": 0.85,
+		"cruise_time": 115.0, "meals": true, "turbulence": [70.0],
+		"babies": 1, "max_requests": 4, "request_interval": [3.0, 5.0], "toilet_interval": [8.0, 12.0],
+		"dirty_loos": true,
+		"stars": [360, 600, 840], "big": [], "small": ["coffee", "kid", "wine", "bins", "snore"],
+		"new": ["passport"],
+		"music": "flight_riviera", "mods": ["dutyfree", "passports"],
+		"blurb": "Rainy sunset over the Yellow Sea. Somebody always loses their passport at the gate. Today it's two somebodies.",
+	},
+	{
+		"id": "hkg_sin", "title": "Air Rage", "from": "HKG", "to": "SIN", "season": 2,
+		"plane": "a321_xlr", "time": "night", "theme": "tropical", "weather": "storm",
+		"load": 0.62, "boarding_interval": 1.25, "bag_chance": 0.85,
+		"cruise_time": 125.0, "meals": true, "turbulence": [55.0, 112.0],
+		"babies": 1, "max_requests": 5, "request_interval": [3.0, 4.8], "toilet_interval": [7.0, 11.0],
+		"dirty_loos": true,
+		"stars": [480, 790, 1120], "big": [[0.28, "unruly"], [0.68, "unruly"]],
+		"small": ["coffee", "snore", "recline", "wine"],
+		"new": ["unruly"],
+		"music": "flight_night", "mods": ["dutyfree"],
+		"blurb": "A stormy red-eye to Singapore, and one passenger who has had ENOUGH. Calm him down together before he starts shoving.",
+	},
+	{
+		"id": "sin_syd", "title": "Nature Calls", "from": "SIN", "to": "SYD", "season": 2,
+		"plane": "a320", "time": "night", "theme": "city", "weather": "clear",
+		"load": 0.66, "boarding_interval": 1.2, "bag_chance": 0.85,
+		"cruise_time": 130.0, "meals": true, "turbulence": [95.0],
+		"babies": 1, "max_requests": 5, "request_interval": [2.9, 4.7], "toilet_interval": [6.5, 10.0],
+		"dirty_loos": true,
+		"stars": [440, 730, 1040], "big": [[0.33, "pilot"], [0.75, "wifi"]],
+		"small": ["coffee", "kid", "wine", "unruly", "snore"],
+		"new": ["pilot"],
+		"music": "flight_night", "mods": ["dutyfree", "passports"],
+		"blurb": "Eight hours over the Indian Ocean and the captain drank a LOT of coffee. Someone guard that cockpit door.",
+	},
+	{
+		"id": "syd_akl", "title": "Nap Time Express", "from": "SYD", "to": "AKL", "season": 2,
+		"plane": "a320_kids", "time": "day", "theme": "tropical", "weather": "clear",
+		"load": 0.72, "kid_ratio": 0.62, "boarding_interval": 1.2, "bag_chance": 0.5,
+		"cruise_time": 120.0, "meals": false, "turbulence": [],
+		"babies": 3, "max_requests": 5, "request_interval": [3.0, 4.8], "toilet_interval": [4.5, 7.0],
+		"dirty_loos": true,
+		"stars": [540, 900, 1270], "big": [[0.5, "naptime"]],
+		"small": ["kid", "kid", "kid", "coffee", "snore"],
+		"new": ["toddlers", "lullaby"],
+		"music": "flight_tropical", "mods": ["toddlers"],
+		"boss": {"name": "TODDLER TAKEOVER", "icon": "kid", "rules": ["A whole kindergarten is flying to Auckland", "Runaways, criers and potty breaks nonstop", "Nap time is mandatory: sing them to sleep"]},
+		"blurb": "BOSS FLIGHT. A kindergarten trip across the Tasman. Runaway toddlers, potty emergencies and one very important nap.",
+	},
+	{
+		"id": "dxb_mle", "title": "Starstruck", "from": "DXB", "to": "MLE", "season": 2,
+		"plane": "a320biz", "time": "sunset", "theme": "tropical", "weather": "clear",
+		"load": 0.66, "boarding_interval": 1.3, "bag_chance": 0.8,
+		"cruise_time": 120.0, "meals": true, "turbulence": [85.0],
+		"babies": 1, "max_requests": 5, "request_interval": [2.9, 4.6], "toilet_interval": [7.0, 11.0],
+		"dirty_loos": true,
+		"stars": [510, 850, 1200], "big": [], "small": ["coffee", "proposal", "wine", "recline", "unruly"],
+		"new": ["celebrity"],
+		"music": "flight_riviera", "mods": ["vip", "celebrity", "dutyfree"],
+		"blurb": "A world-famous pop star is flying to the Maldives, and half the cabin wants a selfie. The star wants champagne. Now.",
+	},
+	{
+		"id": "dxb_nbo", "title": "Royal Flush", "from": "DXB", "to": "NBO", "season": 2,
+		"plane": "royal", "time": "day", "theme": "city", "weather": "clear",
+		"load": 0.7, "boarding_interval": 1.4, "bag_chance": 0.7,
+		"cruise_time": 125.0, "meals": true, "turbulence": [],
+		"babies": 0, "max_requests": 4, "request_interval": [3.0, 4.8], "toilet_interval": [8.0, 12.0],
+		"dirty_loos": true,
+		"stars": [600, 990, 1400], "big": [], "small": ["coffee", "wine", "snore"],
+		"new": ["royals", "corgi", "guards"],
+		"music": "flight_lounge", "mods": ["royals"],
+		"boss": {"name": "THE ROYAL FAMILY", "icon": "crown", "rules": ["Serve the royals strictly by rank: 1, 2, 3, 4", "The Queen's corgis WILL escape", "Guards in the aisle: ask them to step aside"]},
+		"blurb": "BOSS FLIGHT. The royal family's safari holiday. Strict etiquette, loose corgis and two guards who will not move unless asked very nicely.",
+	},
+	{
+		"id": "nbo_cpt", "title": "Mayday!", "from": "NBO", "to": "CPT", "season": 2,
+		"plane": "a320", "time": "sunset", "theme": "city", "weather": "rain",
+		"load": 0.66, "boarding_interval": 1.25, "bag_chance": 0.85,
+		"cruise_time": 120.0, "meals": true, "turbulence": [28.0],
+		"babies": 1, "max_requests": 5, "request_interval": [2.9, 4.7], "toilet_interval": [7.0, 11.0],
+		"dirty_loos": true,
+		"stars": [290, 480, 680], "big": [[0.55, "emergency"]],
+		"small": ["coffee", "kid", "wine", "bins"],
+		"new": ["brace", "evacuate"],
+		"music": "flight_epic", "mods": ["emergency", "dutyfree"],
+		"blurb": "A routine hop down to Cape Town. Totally routine. Nothing will go wrong. (Something will go wrong: know your brace positions.)",
+	},
+	{
+		"id": "cpt_gru", "title": "Champions!", "from": "CPT", "to": "GRU", "season": 2,
+		"plane": "a321_team", "time": "night", "theme": "city", "weather": "clear",
+		"load": 0.7, "boarding_interval": 1.15, "bag_chance": 0.9,
+		"cruise_time": 150.0, "meals": true, "turbulence": [55.0, 118.0],
+		"babies": 1, "max_requests": 4, "request_interval": [2.9, 4.6], "toilet_interval": [6.5, 10.0],
+		"dirty_loos": true,
+		"stars": [600, 980, 1360], "big": [],
+		"small": ["coffee", "kid", "snore", "recline"],
+		"new": ["chant", "trophy", "kitbags"],
+		"music": "flight_party", "mods": ["team", "kit_bags", "passports"],
+		"boss": {"name": "THE CHAMPIONS", "icon": "trophy", "rules": ["They just won the cup. They will not stop chanting", "Pass the trophy around: NEVER drop it", "Champagne gets sprayed. Giant kit bags take 2 bin slots"]},
+		"blurb": "SEASON FINALE, BOSS FLIGHT. The champions fly home across the Atlantic with the cup, giant kit bags and a LOT of champagne.",
+	},
 ]
 
 ## Star thresholds scale with crew size: more crew means more (and faster) requests.
@@ -212,12 +380,14 @@ static func star_thresholds(lvl: Dictionary, crew: int) -> Array:
 	return lvl.stars.map(func(v): return int(v * m))
 
 
-## Joined players: [{device, color}]
+## Joined players: [{device, color}], AI crew also {ai: true, skill: rookie|pro|ace}
 var players: Array = []
 var progress := {}  # level id -> best stars
 var best_tips := {}
 ## Mechanics whose coach tip the crew has already seen (id -> true), so tips show once.
 var seen := {}
+## Meta progression profile (Air Miles, locker, hangar, achievements); owned by the Meta autoload.
+var meta := {}
 var current_level := 0
 ## Last flight result: {failed, tips, stars, thresholds, served, missed, anger,
 ##   breakdown: [[label, amount], ...], level_id}
@@ -243,7 +413,7 @@ const DEFAULT_SETTINGS := {
 	# gameplay
 	"relaxed": false, "coach": true, "bubble_size": 1.0, "control_hints": "auto",
 	# accessibility
-	"shake": 1.0, "flash": 1.0, "colorblind": false,
+	"shake": 1.0, "flash": 1.0, "colorblind": false, "toggle_hold": false, "game_speed": 1.0, "high_contrast": false,
 	# controls: device -> action -> [[keycode, location], ...] overrides
 	"binds": {},
 }
@@ -262,6 +432,8 @@ var settings := DEFAULT_SETTINGS.duplicate(true)
 func _ready() -> void:
 	load_progress()
 	apply_settings()
+	# AI crew members (players with "ai": true) get their brains when a flight starts
+	flight_started.connect(func(f: Node): CrewAI.on_flight_started(f))
 
 
 func level() -> Dictionary:
@@ -285,6 +457,14 @@ func is_unlocked(i: int) -> bool:
 	if i == 0:
 		return true
 	return progress.get(LEVELS[i - 1].id, 0) >= 1
+
+
+## Index into SEASONS for a campaign level index (season 2 unlocks once season 1's finale is cleared).
+func season_of(i: int) -> int:
+	for s in SEASONS.size():
+		if i >= SEASONS[s].levels[0] and i <= SEASONS[s].levels[1]:
+			return s
+	return 0
 
 
 func total_stars() -> int:
@@ -345,7 +525,7 @@ func fx_mult() -> float:
 func save_progress() -> void:
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({"progress": progress, "best_tips": best_tips, "settings": settings, "seen": seen}))
+		f.store_string(JSON.stringify({"progress": progress, "best_tips": best_tips, "settings": settings, "seen": seen, "meta": meta}))
 
 
 func load_progress() -> void:
@@ -358,6 +538,9 @@ func load_progress() -> void:
 		var sn = data.get("seen", {})
 		if sn is Dictionary:
 			seen = sn
+		var mt = data.get("meta", {})
+		if mt is Dictionary:
+			meta = mt
 		var s = data.get("settings", {})
 		if s is Dictionary:
 			for k in s:
@@ -384,3 +567,25 @@ func add_player(device: String) -> int:
 
 func remove_player(device: String) -> void:
 	players = players.filter(func(p): return p.device != device)
+
+
+## Add an AI crew member to the next open seat: {"device": "aiN", "ai": true, "skill": ...}.
+## Returns its index in players, or -1 when the crew is full.
+func add_ai_player(skill := "pro") -> int:
+	var n := 0
+	while players.any(func(p): return p.device == "ai%d" % n):
+		n += 1
+	var i := add_player("ai%d" % n)
+	if i >= 0:
+		players[i]["ai"] = true
+		players[i]["skill"] = skill
+	return i
+
+
+static func is_ai_player(p: Dictionary) -> bool:
+	return p.get("ai", false)
+
+
+## Joined humans (AI crew members excluded).
+func human_players() -> Array:
+	return players.filter(func(p): return not p.get("ai", false))

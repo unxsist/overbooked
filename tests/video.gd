@@ -28,7 +28,7 @@ func _ready() -> void:
 	await _press("bot0", "grab")          # fly!
 	await _wait(1.0)
 	var f: Flight = main.current
-	ai = load("res://tests/crew_ai.gd").new()
+	ai = CrewAI.new()
 	add_child(ai)
 	ai.start(f)
 	_stage_fire(f)

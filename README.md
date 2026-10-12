@@ -33,7 +33,7 @@ godot --path .            # play
 godot -e --path .         # open in the editor
 ```
 
-## The campaign (9 flights, 6 aircraft)
+## The campaign (2 seasons, 18 flights)
 
 Each flight introduces a few new mechanics and turns up the pressure a little: more open
 requests at once, faster requests, less patient passengers. The boarding pass on the route map
@@ -54,6 +54,69 @@ Tips show once; switch **Coach tips** off and on again in Settings to replay the
 | 8 | OSL → TOS *Northern Lights* | E-175 regional | Giant ski bags, the aurora makes everyone stand up |
 | 9 | AMS → NRT *The Long Haul* | A321 | Final exam: everything at once |
 
+### Season 2: Around the World
+
+Clearing *The Long Haul* unlocks Season 2. The route map has a tab per season (**up / down**
+switches seasons, **left / right** picks a flight); the camera swings over to Asia, Oceania, the
+Middle East, Africa and South America. Boss flights (◆ on the map) open with a boss card and
+have their own rules.
+
+| # | Flight | Aircraft | New on this flight |
+|---|---|---|---|
+| 10 | NRT → ICN *Duty-Free Dash* | Sakura Air A320 | Duty-free sales + haggling |
+| 11 | ICN → HKG *Paper Trail* | A320 | Lost passports at the gate |
+| 12 | HKG → SIN *Air Rage* | A321XLR | Unruly passengers (co-op calm-down) |
+| 13 | SIN → SYD *Nature Calls* | A320 | The pilot's loo break |
+| 14 | SYD → AKL *Nap Time Express* | Little Wings A320 | **Boss: Toddler Takeover**: runaways, criers, a lullaby |
+| 15 | DXB → MLE *Starstruck* | A320 Club | A celebrity, selfie-hunting fans, diva requests |
+| 16 | DXB → NBO *Royal Flush* | Crown Air A320 | **Boss: The Royal Family**: rank etiquette, corgis, guards |
+| 17 | NBO → CPT *Mayday!* | A320 | Emergency landing: brace, then evacuate down the slide |
+| 18 | CPT → GRU *Champions!* | Goal Air A321 | **Boss: The Champions**: chants, the trophy, champagne, kit bags |
+
+Season 2 mechanics:
+
+- **Duty-free**: shoppers want perfume, chocolate, sunglasses or a panda plushie from the cart in
+  the exit row (GRAB takes the item on display, hold **Use** there to flip to the next one). After
+  the sale, **haggle**: hold **Use** at their row and let go while the bar is in the gold zone for
+  a big tip. Hold too long and they walk away from the tip.
+- **Lost passports**: during boarding a passenger turns up at the door without a passport. It's on
+  board somewhere (galley floor, rear galley or by a seat; it glints). Bring it to them before
+  they're offloaded. Boarding can't finish while they wait.
+- **Unruly passenger**: shouting in their seat (hold **Use** at the row; two crew is twice as
+  fast). Ignore them and they get up and rage in the aisle, shoving crew who squeeze past, until
+  someone talks them down (two crew holding **Use** together get a teamwork bonus).
+- **Pilot loo break**: stand on the red guard spot at the cockpit door the whole time the captain
+  is out, and keep a lavatory clean and free for him. He walks the aisle like anyone else (and gets
+  stuck behind the trolley).
+- **Celebrity**: fans leave their seats to crowd the aisle around the star with camera flashes;
+  hold **Use** on a fan to send them back. The star's diva requests tip big.
+- **Emergency landing**: an engine bangs, the masks drop, alarms. Before the countdown ends,
+  brace every row (hold **Use** at the row), stow the bags that fell out of the bins and dock the
+  trolley. After a hard landing: hold **Use** on the door to blow the slide, hold **Use** on anyone
+  stopping for their bags; the faster the evacuation, the bigger the bonus.
+- **Toddlers (boss)**: a cabin of kids: runaways, cranky criers (hold **Use** at the row), potty
+  breaks. At nap time a karaoke mic appears in the galley: hold **Use** to sing the cabin to sleep.
+- **Royal family (boss)**: royals wear their rank; serve rank 1 before 2 before 3... or it's a
+  breach of etiquette. The Queen's corgis escape (dash + GRAB, return them to her row), and two
+  guards stand in the aisle (hold **Use** to ask one to step aside; they swap posts now and then).
+- **Sports team (boss)**: chants roll through the cabin (tips x1.5, misses hurt double, some climb
+  on their seats), champagne gets sprayed (slippery), giant kit bags take two bin slots, and the
+  trophy gets passed around: take it from whoever has it to whoever wants it. Never drop it.
+
+## Endless Shift & Daily Flight
+
+Pick **Endless & Daily** on the title screen. Both keep a local top-10 leaderboard (score, crew
+colours, crew size, date) in `user://overbooked_scores.json`.
+
+- **Endless Shift**: a random plane and sky, a short boarding, then "wheels up" straight into a
+  cruise that never ends. A new **wave** starts every 50 seconds: more open requests, faster
+  requests, less patience, turbulence, the campaign's wildcard events and (from wave 3) big events.
+  The shift is over when the cabin mood boils over. Score = tips + wave bonuses + $1 per second survived.
+- **Daily Flight**: one full flight (boarding to deplaning) generated from the date, the same for
+  every crew that day: route, plane, time, weather, events and one or two **twists** (VIP charter,
+  loo rush, nursery flight, bumpy ride, party plane, rush hour, animal farm, short fuses...).
+  Fly it as often as you like; your best run of the day counts on the daily leaderboard.
+
 ## Controls (1-4 players, local co-op)
 
 | Action | Keyboard A | Keyboard B | Gamepad |
@@ -68,6 +131,23 @@ Both keyboard layouts work on laptop and Mac keyboards (no right Ctrl or numpad 
 people can share one keyboard: one on WASD, the other on the arrows with `, . /` next to them.
 
 On the Crew Check-in screen, press **Grab** on each keyboard half or gamepad to join.
+
+### AI crew members
+
+Short on friends? Fill empty seats with AI flight attendants on the Crew Check-in screen:
+press **Use** to add an AI crew member to the open seat (or click it), left/right to pick a
+seat, up/down (or click a chip) to set its skill, and **Use** again (or the X) to send it home.
+A human who joins when all four seats are taken replaces the last AI.
+
+- **Rookie** reacts slowly and sometimes dawdles, **Pro** keeps up, **Ace** is quick and dashes.
+- AI attendants wear a floating **AI** tag (colour and pips show the skill) and an AI chip in the HUD.
+- They play with the same controls as you and never fight you for a task: they leave anything
+  you're standing at or carrying an item for, step out of your way when idle, hand back the
+  trolley when you're stuck behind it, and go for the most urgent work near them.
+- They count as full crew, so the cabin gets busier and star targets scale like for humans.
+
+Test runs: `godot -- --ai-flight --level=1 --players=2 --humans=1 --real-ai --skill=pro`
+(`--human-bots` plays the humans with a selfish stand-in; `--join-ai-test` drives the check-in screen).
 
 ## Settings
 
@@ -85,6 +165,24 @@ keyboard, a gamepad (LB/RB switch tabs) or the mouse; **Use** resets a row to it
 - **Accessibility**: screen shake, flash intensity (lightning and screen flashes), a
   colorblind-friendly palette for request bubbles and patience bars, HUD size.
 - **Controls**: remap every key of both keyboard layouts (conflicting keys swap), or reset them.
+
+## Air Miles, Locker, Hangar & Logbook
+
+Every flight (campaign, endless shift or daily flight) pays out **Air Miles**: one per $1 of tips,
+plus bonuses for stars, new personal bests, first clears, flight challenges, the daily flight and
+achievements. The results screen counts them up and fills your **airline level** bar
+(Startup Airline ... Legend of the Skies); higher levels unlock more items and upgrades.
+
+- **Three-star challenges**: every campaign flight has three optional goals (e.g. "Reach a x4 combo",
+  "Never burn a meal", "Nobody waits 20 s for the loo"), shown on the boarding pass and ticked off
+  on the results screen. A toast pops up when one completes mid-flight.
+- **Crew Locker**: buy and equip uniforms, hats, face items and neckwear for each crew colour
+  (P1-P4), plus airline-wide trolley skins and plane liveries (colours + airline name on the hull).
+  Live 3D preview; some items are achievement rewards.
+- **Hangar**: small gameplay upgrades in tiers (crew sneakers, comfier seats, turbo espresso, a
+  second coffee pot, smart oven, bigger trolley, roomier bins, microfibre mops, frequent flyer deal),
+  plus your airline's livery and fleet.
+- **Logbook**: 38 achievements (some hidden), lifetime stats and per-flight records.
 
 ## How a flight works
 
@@ -146,8 +244,13 @@ the flight diverts to Reykjavik.
 - `scripts/voxel`: voxel mesh builder (baked AO), procedural models, pixel-art icons
 - `scripts/world`: cabin builder and interactable stations (galley, oven, bins, toilets, trolley…)
 - `scripts/actors`: character rig, attendants (players) and passenger AI
+- `scripts/ai/crew_ai.gd`: AI crew members (`CrewAI`): play through virtual InputHub devices, claim tasks,
+  yield to humans; started for every `{"ai": true}` player via `Game.flight_started`
 - `scripts/flight`: level controller (phases, scheduling, scoring, camera) and `events.gd`
   (cruise acts, wildcard and big events, taxi tasks, deplaning)
+- `scripts/flight/mechanics`: season-2 mechanic modules (duty-free, passports, unruly, pilot break,
+  celebrity, emergency landing, toddlers, royals, sports team). `director.gd` picks the modules a
+  flight needs from its mods/events and forwards the flight, coach, HUD, bot and AI-crew hooks.
 - `scripts/world/airport.gd`: the airport the plane drives over (a painted layout along the
   simulated taxi route, lights, gates, tug). The plane stays put; the airport moves.
 - `scripts/ui`: title, crew check-in, route map, HUD and results
@@ -161,7 +264,17 @@ tools/check.sh                                                   # parse/import 
 godot --headless -- --test-flight --level=1 --bot --speed=3      # autopilot plays a flight
 godot --headless -- --test-flight --level=1 --control-test       # physical input test
 godot --headless -- --test-flight --level=1 --bot --lazy --short --systems  # rare systems
-godot -- --shots=/tmp/shot --at=3 [--screen=map|join|results]     # screenshots
+godot -- --shots=/tmp/shot --at=3 [--screen=map|join|results|modes]     # screenshots
+godot -- --test-flight --mode=endless --bot --speed=4 --wave-len=15   # endless shift (short waves)
+godot -- --test-flight --mode=daily --bot --short --results-shot=video_tmp/r  # daily + results screenshot
+# add --shot-1080 to any screenshot run to render at a fixed 1920x1080 whatever the window size
 godot -- --test-flight --level=1 --bot --short --phase-shots      # taxi/takeoff/landing shots
+godot -- --mech-shot --what=dutyfree   # season-2 mechanic screenshots (passport|unruly|pilot|celebrity|
+                                       #   emergency|evac|royals|toddlers|team|boss_royals|map) -> video_tmp/content
+godot -- --test-flight --level=9 --bot --mech=unruly,pilot   # force-enable mechanic modules on any flight
 godot --write-movie out.avi --fixed-fps 30 -- --video             # record a gameplay video (AI crew)
+godot -- --cine-shots --cine=intro --at=1.3,4.2,6.4 --out=video_tmp/intro   # boot intro frames (offscreen 1080p)
+godot -- --cine-shots --cine=ending --at=4,9,18 --out=video_tmp/ending      # season ending + credits frames
+godot -- --no-intro                                              # skip the boot intro
+godot -- --test-flight --level=3 --bot --lazy --trace-music      # log adaptive-music states, stings, captain lines
 ```

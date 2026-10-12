@@ -21,6 +21,7 @@ var facing := Vector3(1, 0, 0)
 var target: Node = null
 var marker: Billboard
 var dash_t := 0.0
+var speed_mult := 1.0           # Hangar "Crew Sneakers" upgrade
 var dash_cd := 0.0
 var push_block := 0.0
 var push_against: Node = null
@@ -55,7 +56,7 @@ func _ready() -> void:
 	rig = Rig.new()
 	add_child(rig)
 	rig.scale = Vector3.ONE * 1.1
-	rig.setup({
+	rig.setup(MetaCosmetics.dress(index, {
 		"skin": [Models.SKIN[0], Models.SKIN[2], Models.SKIN[3], Models.SKIN[1]][index % 4],
 		"hair": [Color("2b1d14"), Color("e8c66a"), Color("1a1a1a"), Color("a33a2a")][index % 4],
 		"hair_style": [2, 0, 1, 4][index % 4],
@@ -67,7 +68,8 @@ func _ready() -> void:
 		"accessory": "crew_hat",
 		"acc_color": color,
 		"cuff": color,
-	})
+	}))
+	MetaCosmetics.decorate(rig, index)  # Crew Locker hats / neckwear
 	marker = Billboard.make(_marker_tex(), 0.03)
 	marker.visible = false
 	marker.top_level = true
@@ -127,6 +129,9 @@ func _marker_tex() -> ImageTexture:
 ## Context hint lines ("[KEY] action") drawn by the HUD above this attendant.
 func _update_prompt() -> void:
 	var lines: Array = []
+	if device.begins_with("ai"):
+		prompt_lines = lines  # AI crew members don't need key hints
+		return
 	for pr in Prompts.for_target(self, target):
 		match pr[0]:
 			"grab": lines.append([InputHub.hint(device, "grab"), pr[1]])
@@ -242,7 +247,7 @@ func _walk_physics(input: Vector3, dt: float) -> void:
 	if slipping and not _was_slipping and Vector3(velocity.x, 0, velocity.z).length() > 2.2 and _slip_cd <= 0.0:
 		_pratfall()
 	_was_slipping = slipping
-	var want := input * SPEED
+	var want := input * SPEED * speed_mult
 	if held and held.kind == "bag":
 		want *= 0.62 if held.state == "ski" else 0.85
 	if squeeze_t > 0.0:
@@ -443,12 +448,31 @@ func _handle_actions(dt: float) -> void:
 			rig.poke(-0.8)
 			return
 	var using := false
-	if InputHub.held(device, "use") and target:
+	if _use_down() and target:
 		var p: float = target.use(self, dt)
 		if p >= 0.0:
 			using = true
 			bar.visible = p < 1.0
 			bar.texture = Icons.bar(p, color.lightened(0.2))
+			if p >= 1.0:
+				_use_latched = false
 	if not using:
 		bar.visible = false
+		if _use_latched and (target == null or target != _latch_target):
+			_use_latched = false
 	rig.working = using and not pushing
+
+
+var _use_latched := false
+var _latch_target: Node = null
+
+
+## Is USE being "held"? With the accessibility option "toggle instead of hold",
+## one tap starts the action and it keeps going until done (or tapped again).
+func _use_down() -> bool:
+	if not Game.settings.get("toggle_hold", false) or device.begins_with("bot") or device.begins_with("ai"):
+		return InputHub.held(device, "use")
+	if InputHub.pressed(device, "use"):
+		_use_latched = not _use_latched
+		_latch_target = target
+	return _use_latched

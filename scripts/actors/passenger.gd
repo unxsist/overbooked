@@ -15,29 +15,40 @@ const TINT := {
 	"snore": Color("f6e2ff"), "chatter": Color("f6e2ff"), "wake": Color("f6e2ff"),
 	"wine": Color("ffe6c4"), "ring": Color("ffe4ec"), "dog": Color("ffe4ec"), "chicken": Color("ffe4ec"),
 	"sit": Color("e3f3d8"), "lost": Color("fff2b8"),
+	# season 2 (scripts/flight/mechanics)
+	"perfume": Color("ffd6ec"), "chocolate": Color("ffd6ec"), "shades": Color("ffd6ec"), "plushie": Color("ffd6ec"),
+	"haggle": Color("fff1b0"), "passport": Color("fff2b8"), "unruly": Color("ffd7d2"), "unruly2": Color("ffd7d2"),
+	"fan": Color("ffd7d2"), "brace": Color("cfe3ff"), "cranky": Color("ffdcea"), "corgi": Color("ffe4ec"),
+	"trophy": Color("fff1b0"),
 }
 ## Icon used for each request type (defaults to the type name).
-const ICON := {"snore": "sleep", "wake": "sleep"}
+const ICON := {"snore": "sleep", "wake": "sleep", "unruly2": "unruly"}
 ## Requests resolved by holding USE on the row, with the time needed.
 const HOLD := {
 	"call": 0.5, "baby": 1.6, "belt": 0.5, "tray": 0.5, "phone": 0.5, "fight": 1.2,
 	"snore": 0.9, "chatter": 0.9, "music": 1.4, "screen": 0.6, "wake": 0.9,
+	"haggle": 2.2, "unruly": 3.2, "brace": 0.35, "cranky": 1.1,
 }
 ## Hold-USE requests that make the cabin grumpier while unresolved (anger per second).
-const NOISY := {"fight": 0.25, "snore": 0.15, "chatter": 0.15, "music": 0.5}
-const NOISE_SFX := {"fight": "fight", "snore": "snore", "chatter": "chatter", "music": "drunk_sing"}
+const NOISY := {"fight": 0.25, "snore": 0.15, "chatter": 0.15, "music": 0.5, "unruly": 0.3, "unruly2": 0.35, "cranky": 0.12}
+const NOISE_SFX := {"fight": "fight", "snore": "snore", "chatter": "chatter", "music": "drunk_sing",
+	"unruly": "shout", "unruly2": "shout", "cranky": "toddler_cry"}
 const PATIENCE := {
 	"coffee": 30.0, "water": 28.0, "meal": 38.0, "blanket": 30.0, "trash": 32.0,
 	"call": 20.0, "baby": 24.0, "bag": 24.0, "toilet": 34.0, "snack": 28.0,
 	"belt": 45.0, "tray": 45.0, "phone": 45.0, "fight": 22.0, "snore": 26.0, "chatter": 26.0,
 	"music": 25.0, "screen": 30.0, "wine": 28.0, "ring": 40.0, "doctor": 55.0, "dog": 50.0, "chicken": 50.0,
 	"sit": 20.0, "wake": 30.0, "lost": 60.0,
+	"perfume": 42.0, "chocolate": 42.0, "shades": 42.0, "plushie": 42.0, "haggle": 14.0, "passport": 48.0,
+	"unruly": 18.0, "unruly2": 30.0, "fan": 28.0, "brace": 60.0, "cranky": 30.0, "corgi": 45.0, "trophy": 34.0,
 }
 const TIPS := {
 	"coffee": 9, "water": 7, "meal": 15, "blanket": 8, "trash": 5,
 	"call": 6, "baby": 12, "bag": 9, "toilet": 0, "snack": 7,
 	"belt": 4, "tray": 4, "phone": 4, "fight": 10, "snore": 6, "chatter": 6, "music": 8,
 	"screen": 3, "wine": 10, "ring": 40, "doctor": 35, "dog": 30, "chicken": 30, "sit": 3, "wake": 4, "lost": 12,
+	"perfume": 12, "chocolate": 9, "shades": 11, "plushie": 9, "passport": 14, "unruly": 18, "unruly2": 22,
+	"fan": 6, "brace": 2, "cranky": 8, "corgi": 26, "trophy": 16,
 }
 
 var flight: Node
@@ -94,6 +105,10 @@ var idle_kind := ""
 var _idle_t := 0.0
 var _dozing := false
 var vip_badge: Billboard
+## Season-2 mechanics: a Mech module that owns this passenger's interactions while set
+## (fans, unruly passengers, passport waiters...), and look overrides applied at spawn.
+var mech_owner: Node = null
+var look_override := {}
 
 
 func _ready() -> void:
@@ -109,6 +124,7 @@ func _ready() -> void:
 	rig = Rig.new()
 	add_child(rig)
 	look = _random_look()
+	look.merge(look_override, true)
 	rig.setup(look)
 	rig.scale = Vector3.ONE * (SCALE * 0.68 if is_kid else SCALE) * float(look.get("size", 1.0))
 	bubble = Billboard.make(Icons.bubble("question"))
@@ -327,7 +343,14 @@ func interact_pos() -> Vector3:
 	return global_position
 
 
+## Prompt lines from the Mech module that owns this passenger (null = default prompts).
+func custom_prompts(att) -> Variant:
+	return mech_owner.pax_prompts(self, att) if mech_owner else null
+
+
 func can_target(att) -> bool:
+	if mech_owner:
+		return mech_owner.pax_can_target(self, att)
 	if att.held == null:
 		return state in ["need_bag", "running", "early_stand"]
 	return _wants_held(att)
@@ -339,6 +362,8 @@ func _wants_held(att) -> bool:
 
 
 func grab(att) -> bool:
+	if mech_owner:
+		return mech_owner.pax_grab(self, att)
 	if _wants_held(att):
 		att.release_item().queue_free()
 		fulfill()
@@ -372,6 +397,8 @@ func grab(att) -> bool:
 
 
 func use(_att, dt: float) -> float:
+	if mech_owner:
+		return mech_owner.pax_use(self, _att, dt)
 	if state != "early_stand":
 		return -1.0
 	var f := add_work(dt) / 0.6
@@ -501,6 +528,9 @@ func complete_work() -> void:
 func fulfill(with_item := "") -> void:
 	if request.is_empty():
 		return
+	# mechanics can take over what a fulfilled request does (return true = handled)
+	if request.has("on_fulfill") and request.on_fulfill.call(with_item):
+		return
 	var frac: float = clampf(request.time / request.total, 0.0, 1.0)
 	var type: String = request.type
 	clear_request()
@@ -533,6 +563,8 @@ func fulfill(with_item := "") -> void:
 
 
 func _expire() -> void:
+	if request.has("on_expire") and request.on_expire.call():
+		return
 	var type: String = request.type
 	flight.request_failed(self, type)
 	Audio.play("grumble", -2.0, 0.15)
@@ -659,7 +691,8 @@ func _squeeze(other: Node) -> void:
 
 func is_standing() -> bool:
 	return state in ["walk_in", "at_row", "stow", "need_bag", "to_toilet", "queue", "return", "standing_up",
-		"running", "following", "treating", "early_stand", "deplane_up", "deplane_bag", "deplane_walk"]
+		"running", "following", "treating", "early_stand", "deplane_up", "deplane_bag", "deplane_walk",
+		"mech_stand", "mech_walk"]
 
 
 func aisle_point() -> Vector3:
@@ -713,7 +746,8 @@ func _update_expression() -> void:
 		match t:
 			"doctor": e = "sick"
 			"snore", "wake": e = "sleep"
-			"fight": e = "angry"
+			"fight", "unruly", "unruly2": e = "angry"
+			"brace", "cranky": e = "worried"
 			"music", "chatter": e = "happy"
 			"ring": e = "love"
 			_:

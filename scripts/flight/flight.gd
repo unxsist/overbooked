@@ -78,6 +78,8 @@ var tutorial: Tutorial
 var outline_quad: MeshInstance3D
 var coach: Coach
 var events: FlightEvents
+## Season-2 mechanics director (duty-free, passports, unruly, celebrity, boss flights...).
+var mech: MechDirector
 var floor_bags: Array = []
 var _ouch := {}
 var _seat_window := 0.0
@@ -101,7 +103,7 @@ func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--short"):
 		lvl.cruise_time = 20.0
 		lvl.load = 0.3
-	plane = Game.plane()
+	plane = MetaCosmetics.plane_for(lvl.plane)  # Game.plane() + the Crew Locker livery
 	night = lvl.get("time", "day") == "night"
 	player_mult = 1.0 + 0.3 * (maxi(1, Game.players.size()) - 1)
 	_build_view()
@@ -120,9 +122,11 @@ func _ready() -> void:
 	coach.setup(self)
 	apply_graphics()
 	Game.settings_changed.connect(apply_graphics)
+	if _speed_setting_applies():
+		Engine.time_scale = clampf(float(Game.settings.get("game_speed", 1.0)), 0.5, 1.0)
 	Game.flight_started.emit(self)
 	Audio.music("tutorial" if lvl.get("tutorial", false) else lvl.get("music", "flight"))
-	if plane == Game.PLANES.prop:
+	if plane.get("id", "") == "prop":
 		Audio.loop("prop", "prop_loop", true, -18.0)
 	Audio.ambience(true)
 	_set_phase("intro")
@@ -142,9 +146,21 @@ func apply_graphics() -> void:
 		hud.apply_scale()
 
 
+## Accessibility "game speed" (dev/test runs control the time scale themselves).
+func _speed_setting_applies() -> bool:
+	var args := OS.get_cmdline_user_args()
+	for a in ["--speed", "--bot", "--ai-flight", "--scene-shot", "--showcase", "--video"]:
+		for x in args:
+			if x.begins_with(a):
+				return false
+	return true
+
+
 func _exit_tree() -> void:
 	Audio.stop_loops()
 	Audio.ambience(false)
+	if _speed_setting_applies():
+		Engine.time_scale = 1.0
 
 
 # ------------------------------------------------------------------ setup
@@ -191,6 +207,9 @@ func _build_world() -> void:
 	events = FlightEvents.new()
 	add_child(events)
 	events.setup(self)
+	mech = MechDirector.new()
+	add_child(mech)
+	mech.setup(self)
 	juice = Juice.new()
 	add_child(juice)
 	juice.setup(self)
@@ -329,7 +348,7 @@ func _prepare_manifest() -> void:
 	seat_list.sort_custom(func(a, b): return keys[a] > keys[b])
 	var babies: int = lvl.babies
 	for s in seat_list:
-		var info := {"seat": s, "bag": randf() < lvl.bag_chance, "baby": false, "kid": s.idx > 0 and randf() < 0.1}
+		var info := {"seat": s, "bag": randf() < lvl.bag_chance, "baby": false, "kid": s.idx > 0 and randf() < float(lvl.get("kid_ratio", 0.1))}
 		if info.kid:
 			info.bag = false
 		if babies > 0 and s.idx > 0 and randf() < 0.2:
@@ -345,7 +364,7 @@ func _prepare_manifest() -> void:
 		if st is Dispenser and st.kind == "closet":
 			cap += st.capacity
 	var budget := cap - 3
-	var ski: bool = lvl.get("mods", []).has("ski_bags")
+	var ski: bool = lvl.get("mods", []).has("ski_bags") or lvl.get("mods", []).has("kit_bags")
 	for info in _spawn_queue:
 		if info.bag:
 			budget -= 2 if ski else 1
@@ -756,7 +775,7 @@ func _spawn_passenger(info: Dictionary) -> void:
 	p.has_baby = info.baby
 	p.is_kid = info.get("kid", false)
 	p.bag_tag = str(randi() % 1000)
-	if lvl.get("mods", []).has("ski_bags") and info.bag and randf() < 0.55:
+	if (lvl.get("mods", []).has("ski_bags") or lvl.get("mods", []).has("kit_bags")) and info.bag and randf() < 0.55:
 		p.bag_tag = "ski"
 	p.patience_mult = 1.0 - 0.03 * mini(Game.current_level, 6)
 	var mods: Array = lvl.get("mods", [])
@@ -770,6 +789,8 @@ func _spawn_passenger(info: Dictionary) -> void:
 	p.speed = randf_range(1.5, 1.95)
 	p.position = _door_spawn()
 	info.seat.passenger = p
+	if mech:
+		mech.on_spawn(p, info)
 	p.path = [Vector3(cabin.door_x, 0, -cabin.hw + 0.3), Vector3(cabin.door_x, 0, 0), Vector3(info.seat.pos.x, 0, 0)]
 	world.add_child(p)
 	passengers.append(p)
@@ -1059,13 +1080,13 @@ func _finish(failed: bool) -> void:
 	result = {
 		"failed": failed, "tips": tips, "stars": stars, "thresholds": thresholds,
 		"served": served_count, "missed": failed_count, "anger": anger, "level_id": lvl.id,
-		"breakdown": _breakdown_list(),
+		"breakdown": _breakdown_list(), "mode": str(lvl.get("mode", "campaign")),
 	}
 	var prev_best: int = Game.best_tips.get(lvl.id, -1)
 	result["first_clear"] = not failed and stars >= 1 and int(Game.progress.get(lvl.id, 0)) < 1
 	result["new_best"] = not failed and prev_best >= 0 and tips > prev_best and not result.first_clear
 	Game.last_result = result
-	if not failed:
+	if not failed and not lvl.has("mode"):  # endless/daily keep their own leaderboards (Modes)
 		Game.record_result(stars, tips)
 	Audio.stop_loops()
 	get_tree().create_timer(2.5 if failed else 1.0).timeout.connect(func(): finished.emit(result))
@@ -1183,7 +1204,7 @@ func free_toilet() -> Toilet:
 			return t
 	# dirty toilets annoy the queue
 	if not toilet_queue.is_empty():
-		add_anger(get_process_delta_time() * 0.4)
+		add_anger(get_physics_process_delta_time() * 0.4)  # called from passengers' physics step
 	return null
 
 

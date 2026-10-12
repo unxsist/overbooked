@@ -314,6 +314,8 @@ static func _accessory(v: Vox, a: String, hair: Color, extra: Color, hc: Color) 
 			v.put(4, 7, 0, hc.darkened(0.1)).put(6, 7, 0, hc.darkened(0.1))
 		"earrings":
 			v.put(-1, 1, 4, GOLD, 1.3).put(8, 1, 4, GOLD, 1.3)
+		_:
+			S2Models.accessory(v, a, hair, extra, hc)
 
 
 ## Torso (6x5x4). kind: plain, crew, suit, hawaii, stripe, hoodie, jacket, dress, scarf,
@@ -779,6 +781,8 @@ static func item(kind: String, state := "") -> Mesh:
 				v.box(0, 0, 0, 6, 4, 4, Color("f6e7b4"))
 				v.box(1, 4, 0, 5, 7, 4, Color("f5d0b0"))
 				v.put(2, 5, -1, Color("1c1c24")).put(4, 5, -1, Color("1c1c24"))
+			_:
+				return S2Models.item(kind, state)
 		return v.build(S))
 
 

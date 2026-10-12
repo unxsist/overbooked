@@ -8,12 +8,15 @@ const ITEM_NAMES := {
 	"water": "water", "coffee": "coffee", "meal": "burger", "snack": "popcorn", "blanket": "blanket",
 	"wine": "wine", "trash": "trash", "bag": "bag", "extinguisher": "extinguisher", "kid": "kid",
 	"dog": "dog", "chicken": "chicken", "beachball": "beach ball", "phone": "phone", "teddy": "teddy",
-	"passport": "passport",
+	"passport": "passport", "perfume": "perfume", "chocolate": "chocolate", "shades": "shades",
+	"plushie": "plushie", "trophy": "trophy", "corgi": "corgi",
 }
 const HOLD_VERBS := {
 	"call": "Answer call bell", "baby": "Soothe the baby", "belt": "Buckle seatbelt", "tray": "Stow tray table",
 	"phone": "Flight mode, please!", "fight": "Break up the fight", "snore": "Nudge the snorer",
 	"chatter": "Shush the chatterbox", "music": "Cut him off", "screen": "Calm them down", "wake": "Wake them up",
+	"haggle": "Haggle (let go in the gold zone!)", "unruly": "Calm them down", "brace": "Brace! Heads down!",
+	"cranky": "Tuck them in",
 }
 
 
@@ -32,6 +35,11 @@ static func for_target(att: Attendant, t: Node) -> Array:
 	var held: Item = att.held
 	if att.strapped:
 		return [["", "Strapped in"]]
+	# season-2 stations and passengers owned by a mechanic describe themselves
+	if t != null and t.has_method("custom_prompts"):
+		var cp: Variant = t.custom_prompts(att)
+		if cp != null:
+			return cp
 	if att.pushing:
 		out.append(["grab", "Let go of trolley"])
 		if t is SeatRow and _trolley_serves(att, t):
@@ -166,7 +174,7 @@ static func _seat_row(att: Attendant, row: SeatRow) -> Array:
 	if row._doctor() and att.follower == null:
 		return [["grab", "Escort the doctor"]]
 	if not row.lost.is_empty():
-		return [["grab", "Pick up lost " + ITEM_NAMES.get(row.lost[0].item.kind, "item")]]
+		return [["grab", row.lost[0].get("verb", "Pick up lost ") + ITEM_NAMES.get(row.lost[0].item.kind, "item")]]
 	if row.best(["trash"]):
 		out.append(["grab", "Collect trash"])
 	var h := row.best(Passenger.HOLD.keys())

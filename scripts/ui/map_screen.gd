@@ -16,6 +16,9 @@ const LABEL_DIR := {
 	"AMS": Vector2(1, -0.3), "LHR": Vector2(-1, 0), "BCN": Vector2(-1, 0.2), "NCE": Vector2(1, 0.3),
 	"OSL": Vector2(-1, 0), "TOS": Vector2(1, 0), "JFK": Vector2(1, -0.2), "MIA": Vector2(-1, 0),
 	"SXM": Vector2(1, 0.2), "LAS": Vector2(-1, 0), "NRT": Vector2(1, 0),
+	"ICN": Vector2(-1, -0.3), "HKG": Vector2(1, 0.2), "SIN": Vector2(-1, 0.2), "SYD": Vector2(-1, 0.3),
+	"AKL": Vector2(1, 0), "DXB": Vector2(-1, -0.2), "MLE": Vector2(1, 0.3), "NBO": Vector2(1, -0.2),
+	"CPT": Vector2(1, 0.3), "GRU": Vector2(-1, 0),
 }
 
 const MAP_SHADER := """
@@ -160,10 +163,15 @@ var arcs: Array = []  # per level: PackedVector2Array of lon/lat
 var fly_t := 0.0
 var _sel_time := 0.0
 var fly_btn: Control
+## Campaign season shown on the map (Game.SEASONS); only its routes and airports are drawn.
+var season := 0
+var tabs: HBoxContainer
+var _season_t := 0.0
 
 
 func _ready() -> void:
 	sel = clampi(Game.current_level, 0, Game.LEVELS.size() - 1)
+	season = Game.season_of(sel)
 	_build_textures()
 	for l in Game.LEVELS:
 		arcs.append(_arc(Game.airport_pos(l.from), Game.airport_pos(l.to)))
@@ -294,7 +302,7 @@ func _card_width() -> float:
 ## Screen area left for the map (excluding the card and the top banner).
 func _view_rect() -> Rect2:
 	var cw := _card_width() + 60.0
-	return Rect2(Vector2(40, 190), Vector2(maxf(400.0, size.x - cw - 60.0), maxf(300.0, size.y - 190 - 110)))
+	return Rect2(Vector2(40, 250), Vector2(maxf(400.0, size.x - cw - 60.0), maxf(300.0, size.y - 250 - 110)))
 
 
 func _to_screen(ll: Vector2) -> Vector2:
@@ -314,9 +322,30 @@ func _fit(lls: PackedVector2Array, min_span: Vector2) -> void:
 
 func _overview() -> void:
 	var pts := PackedVector2Array()
-	for a in arcs:
-		pts.append_array(a)
+	for i in arcs.size():
+		if _in_season(i):
+			pts.append_array(arcs[i])
 	_fit(pts, Vector2(60, 30))
+
+
+func _in_season(i: int) -> bool:
+	return Game.season_of(i) == season
+
+
+func _season_range() -> Array:
+	var r: Array = Game.SEASONS[season].levels
+	return range(r[0], r[1] + 1)
+
+
+## Jump to the other season: its furthest unlocked flight (or its first).
+func _switch_season(d: int) -> void:
+	var s := wrapi(season + d, 0, Game.SEASONS.size())
+	var r: Array = Game.SEASONS[s].levels
+	var pick: int = r[0]
+	for i in range(r[0], r[1] + 1):
+		if Game.is_unlocked(i):
+			pick = i
+	_select(pick)
 
 
 func _clamp_cam() -> void:
@@ -338,6 +367,12 @@ func _select(i: int, sound := true) -> void:
 	sel = i
 	_sel_time = t
 	fly_t = 0.0
+	var s := Game.season_of(i)
+	if s != season:
+		season = s
+		_season_t = t
+		_refresh_tabs()
+		Audio.play("whoosh_big", -8.0, 0.0)
 	var pts: PackedVector2Array = arcs[i]
 	_fit(pts, Vector2(28, 14))
 	_build_card()
@@ -362,8 +397,10 @@ func _process(dt: float) -> void:
 	overlay.queue_redraw()
 	var n := InputHub.any_nav()
 	if n != Vector2i.ZERO:
-		var d := n.x if n.x != 0 else n.y
-		_select(wrapi(sel + d, 0, Game.LEVELS.size()))
+		if n.y != 0 and n.x == 0:
+			_switch_season(n.y)
+		else:
+			_select(wrapi(sel + n.x, 0, Game.LEVELS.size()))
 	if InputHub.any_pressed("grab") != "":
 		if Game.is_unlocked(sel):
 			Game.current_level = sel
@@ -407,14 +444,14 @@ func _draw_overlay() -> void:
 		for k in 4:
 			o.draw_rect(Rect2(0, top_y + k * 6, size.x, 6), Color(0.6, 0.67, 0.72, 0.6 - k * 0.15))
 	# routes, selected last so it sits on top
-	var order := range(Game.LEVELS.size())
+	var order := _season_range()
 	order.erase(sel)
 	order.append(sel)
 	for i in order:
 		var pts := PackedVector2Array()
 		for ll in arcs[i]:
 			pts.append(_to_screen(ll))
-		var reveal := clampf((t - 0.15 - i * 0.07) / 0.5, 0.0, 1.0)
+		var reveal := clampf((t - _season_t - 0.15 - (i - int(Game.SEASONS[season].levels[0])) * 0.07) / 0.5, 0.0, 1.0)
 		if reveal <= 0.0:
 			continue
 		if reveal < 1.0:
@@ -442,8 +479,12 @@ func _draw_overlay() -> void:
 			reach[Game.LEVELS[i].from] = true
 			reach[Game.LEVELS[i].to] = true
 	var codes := []
+	var shown := {}
+	for i in _season_range():
+		shown[Game.LEVELS[i].from] = true
+		shown[Game.LEVELS[i].to] = true
 	for code in Game.AIRPORTS:
-		if code != sel_lvl.from and code != sel_lvl.to:
+		if code != sel_lvl.from and code != sel_lvl.to and shown.has(code):
 			codes.append(code)
 	codes.append(sel_lvl.from)
 	codes.append(sel_lvl.to)
@@ -451,7 +492,7 @@ func _draw_overlay() -> void:
 		var code: String = codes[idx]
 		var p := _to_screen(Game.airport_pos(code))
 		var on_route: bool = code == sel_lvl.from or code == sel_lvl.to
-		var pop := clampf((t - 0.25 - idx * 0.05) / 0.35, 0.0, 1.0)
+		var pop := clampf((t - _season_t - 0.25 - idx * 0.05) / 0.35, 0.0, 1.0)
 		if pop <= 0.0:
 			continue
 		var sc := maxf(0.1, _back_ease(pop))
@@ -480,8 +521,8 @@ func _draw_overlay() -> void:
 			o.draw_string_outline(font, cp, city, HORIZONTAL_ALIGNMENT_LEFT, -1, cs, 8, UiKit.INK)
 			o.draw_string(font, cp, city, HORIZONTAL_ALIGNMENT_LEFT, -1, cs, Color.WHITE)
 	# route badges (stars / lock / new), skip cramped ones
-	for i in Game.LEVELS.size():
-		if t < 0.9:
+	for i in _season_range():
+		if t - _season_t < 0.9:
 			break
 		var a := _to_screen(arcs[i][0])
 		var b := _to_screen(arcs[i][arcs[i].size() - 1])
@@ -650,19 +691,75 @@ func _build_banner() -> void:
 	var tot := UiKit.label("%d / %d" % [Game.total_stars(), Game.LEVELS.size() * 3], 36, UiKit.GOLD, 8)
 	ch.add_child(tot)
 	pips = Control.new()
-	pips.custom_minimum_size = Vector2(Game.LEVELS.size() * 30 + 10, 40)
+	pips.custom_minimum_size = Vector2(_season_range().size() * 30 + 10, 40)
 	pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pips.draw.connect(_draw_pips)
 	ch.add_child(pips)
+	tabs = HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 10)
+	tabs.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner.add_child(tabs)
+	_refresh_tabs()
+
+
+## Season tabs ("SEASON 1 · Europe & the Americas" / "SEASON 2 · Around the World").
+func _refresh_tabs() -> void:
+	if tabs == null:
+		return
+	for c in tabs.get_children():
+		c.queue_free()
+	for i in Game.SEASONS.size():
+		var sd: Dictionary = Game.SEASONS[i]
+		var first: int = sd.levels[0]
+		var open := Game.is_unlocked(first)
+		var on := i == season
+		var pc := PanelContainer.new()
+		pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var bg := Color("f7c843") if on else Color(0.06, 0.08, 0.15, 0.85)
+		pc.add_theme_stylebox_override("panel", UiKit.box(bg, 14, Color(1, 1, 1, 0.5) if on else Color(1, 1, 1, 0.15), 3, 14))
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 8)
+		pc.add_child(h)
+		if not open:
+			h.add_child(UiKit.icon_rect("lock", 26))
+		h.add_child(UiKit.label(sd.name, 24, UiKit.INK if on else (Color("fff3c4") if open else Color("9aa3b5")), 0 if on else 5, true))
+		var stars := 0
+		for k in range(sd.levels[0], sd.levels[1] + 1):
+			stars += int(Game.progress.get(Game.LEVELS[k].id, 0))
+		var sub := "%s  ·  %d/%d" % [sd.region, stars, (sd.levels[1] - sd.levels[0] + 1) * 3]
+		h.add_child(UiKit.label(sub, 20, Color(UiKit.INK, 0.75) if on else Color(1, 1, 1, 0.6), 0 if on else 4))
+		tabs.add_child(pc)
+		if i == Game.SEASONS.size() - 1:
+			# up / down switches seasons
+			var keys := HBoxContainer.new()
+			keys.add_theme_constant_override("separation", 2)
+			keys.add_child(UiKit.keycap("@u", 20))
+			keys.add_child(UiKit.keycap("@d", 20))
+			keys.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			tabs.add_child(keys)
+		if on:
+			pc.pivot_offset = Vector2(60, 20)
+			pc.scale = Vector2(1.08, 1.08)
+			pc.create_tween().tween_property(pc, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if pips:
+		pips.custom_minimum_size = Vector2(_season_range().size() * 30 + 10, 40)
+		pips.queue_redraw()
 
 
 func _draw_pips() -> void:
-	for i in Game.LEVELS.size():
-		var c := Vector2(20 + i * 30, 20)
+	var first: int = Game.SEASONS[season].levels[0]
+	for i in _season_range():
+		var c := Vector2(20 + (i - first) * 30, 20)
 		var st := _status(i)
 		var col := Color("f7c843") if st == "done" else (Color.WHITE if st == "open" else Color(1, 1, 1, 0.25))
 		if i == sel:
 			pips.draw_rect(Rect2(c - Vector2(13, 13), Vector2(26, 26)), Color(1, 1, 1, 0.9), false, 3.0)
+		if Game.LEVELS[i].has("boss"):
+			# boss flights: a diamond pip
+			pips.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -10), c + Vector2(10, 0), c + Vector2(0, 10), c + Vector2(-10, 0)]),
+				Color("ff6a5a") if st != "locked" else Color(1, 0.4, 0.35, 0.3))
+			pips.draw_rect(Rect2(c - Vector2(4, 4), Vector2(8, 8)), col)
+			continue
 		pips.draw_rect(Rect2(c - Vector2(7, 7), Vector2(14, 14)), col)
 
 
@@ -691,7 +788,7 @@ func _build_card() -> void:
 		card.queue_free()
 	fly_btn = null
 	var lvl: Dictionary = Game.LEVELS[sel]
-	var pl: Dictionary = Game.PLANES[lvl.plane]
+	var pl: Dictionary = MetaCosmetics.plane_for(lvl.plane)  # with the Crew Locker livery
 	var unlocked := Game.is_unlocked(sel)
 	var w := _card_width()
 	card = PanelContainer.new()
@@ -730,7 +827,8 @@ func _build_card() -> void:
 	bp.label_settings.outline_color = pl.livery.darkened(0.5)
 	bp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hh.add_child(bp)
-	var fno := UiKit.label("FLIGHT %d/%d" % [sel + 1, Game.LEVELS.size()], 24, pl.accent, 6, true)
+	var srange: Array = Game.SEASONS[season].levels
+	var fno := UiKit.label("S%d  FLIGHT %d/%d" % [season + 1, sel - int(srange[0]) + 1, int(srange[1]) - int(srange[0]) + 1], 24, pl.accent, 6, true)
 	fno.label_settings.outline_color = pl.livery.darkened(0.5)
 	hh.add_child(fno)
 	# body
@@ -778,6 +876,8 @@ func _build_card() -> void:
 		info.add_child(_chip(md[0], md[1], Color("f3d9a6")))
 	if lvl.get("meals", false):
 		info.add_child(_chip("meal", "Hot meals", Color("e9e1cc")))
+	if lvl.has("boss"):
+		info.add_child(_chip(lvl.boss.get("icon", "star"), "BOSS: " + String(lvl.boss.name).capitalize(), Color("ffc9bf"), Color("e8433f")))
 	# what this flight teaches
 	var news: Array = lvl.get("new", []).filter(func(m): return Game.MECHANICS.has(m))
 	if not news.is_empty():
@@ -789,7 +889,7 @@ func _build_card() -> void:
 		for m in news:
 			var md: Array = Game.MECHANICS[m]
 			nf.add_child(_chip(md[0], md[1], Color("fff0b8"), Color("f2b230")))
-	elif sel == Game.LEVELS.size() - 1:
+	elif sel == int(Game.SEASONS[0].levels[1]):
 		bv.add_child(UiKit.label("FINAL EXAM: EVERYTHING AT ONCE", 18, Color("c0392b"), 0, true))
 	# events
 	var evs := []
@@ -822,6 +922,7 @@ func _build_card() -> void:
 	blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	blurb.custom_minimum_size = Vector2(w - 60, 0)
 	bv.add_child(blurb)
+	bv.add_child(MetaUi.challenge_card(lvl))  # three-star challenges (scripts/meta)
 	# perforation
 	var perf := Control.new()
 	perf.custom_minimum_size = Vector2(0, 22)
@@ -896,7 +997,10 @@ func _build_card() -> void:
 	else:
 		ah.add_child(UiKit.icon_rect("lock", 40))
 		var prev: Dictionary = Game.LEVELS[sel - 1]
-		var lt := UiKit.label("Earn a star on \"%s\" to unlock" % prev.title, 24, Color("5a5446"))
+		var why := "Earn a star on \"%s\" to unlock" % prev.title
+		if sel == int(srange[0]) and season > 0:
+			why = "Clear the Season %d finale \"%s\" to unlock Season %d" % [season, prev.title, season + 1]
+		var lt := UiKit.label(why, 24, Color("5a5446"))
 		lt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		lt.custom_minimum_size = Vector2(w - 160, 0)
 		ah.add_child(lt)
@@ -921,6 +1025,9 @@ func _build_card() -> void:
 		return
 	var c := card
 	c.pivot_offset = c.size * 0.5
+	# a tall boarding pass (lots of chips + challenges) shrinks to fit the screen
+	var fit := minf(1.0, (size.y - 24.0) / maxf(1.0, c.size.y))
+	c.scale = Vector2(fit, fit)
 	for ch in c.get_children():
 		if ch.has_meta("stamp"):
 			ch.pivot_offset = ch.size * 0.5

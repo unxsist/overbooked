@@ -256,11 +256,16 @@ const EVENTS := {
 	"kid": ["kid", "Kid on the loose"], "snore": ["sleep", "Snorers"],
 	"recline": ["fight", "Recline wars"], "bins": ["bag", "Bursting bins"],
 	"proposal": ["ring", "Mid-air proposal"], "wine": ["wine", "The wine guy"],
+	"unruly": ["unruly", "Unruly passenger"], "pilot": ["captain", "Pilot loo break"],
+	"naptime": ["lullaby", "Nap time"], "emergency": ["brace", "Emergency landing"],
 }
 ## mod -> [icon, label]
 const MODS := {
 	"vip": ["crown", "VIP cabin"], "vip_all": ["crown", "All VIPs"], "party": ["ball", "Party plane"],
 	"tilt": ["tilt", "Tilting floor"], "ski_bags": ["ski", "Ski bags"],
+	"dutyfree": ["perfume", "Duty-free"], "passports": ["passport", "Passport checks"],
+	"celebrity": ["celeb", "Celebrity"], "emergency": ["brace", "Emergency!"], "toddlers": ["kid", "Toddlers"],
+	"royals": ["crown", "Royal family"], "team": ["trophy", "Sports team"], "kit_bags": ["bag", "Kit bags"],
 }
 
 static var _tex := {}

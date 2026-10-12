@@ -14,6 +14,7 @@ config/features=PackedStringArray("4.7", "Forward Plus")
 InputHub="*res://scripts/core/input_hub.gd"
 Audio="*res://scripts/core/audio.gd"
 Game="*res://scripts/core/game.gd"
+Meta="*res://scripts/meta/meta.gd"
 
 [display]
 

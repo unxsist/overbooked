@@ -13,6 +13,7 @@ var livery := Color.RED
 var pusher: Attendant = null
 var heading := Vector3(1, 0, 0)  # direction the trolley front points
 var stock := {"coffee": MAX_STOCK, "water": MAX_STOCK, "meal": 0}
+var max_stock := MAX_STOCK      # raised by the Hangar "Bigger Trolley" upgrade
 var trash := 0
 var meals_enabled := false
 var visual: MeshInstance3D
@@ -60,13 +61,13 @@ func _apply_heading() -> void:
 
 func _refresh() -> void:
 	var total := 0
-	var maxt := MAX_STOCK * (3 if meals_enabled else 2)
+	var maxt := max_stock * (3 if meals_enabled else 2)
 	for k in stock:
 		total += stock[k]
 	var r := int(round(4.0 * total / float(maxt)))
 	if r != _last_ratio:
 		_last_ratio = r
-		visual.mesh = CabinModels.trolley(livery, _accent(), r / 4.0)
+		visual.mesh = MetaCosmetics.trolley_mesh(livery, _accent(), clampf(r / 4.0, 0.0, 1.0))  # Crew Locker skin
 	var txt := "C%d W%d" % [stock.coffee, stock.water]
 	if meals_enabled:
 		txt += " M%d" % stock.meal
@@ -243,7 +244,7 @@ func _physics_process(dt: float) -> void:
 				for k in ["coffee", "water", "meal"]:
 					if k == "meal" and not meals_enabled:
 						continue
-					if stock[k] < MAX_STOCK:
+					if stock[k] < max_stock:
 						stock[k] += 1
 						changed = true
 						break

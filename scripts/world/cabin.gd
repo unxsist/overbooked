@@ -81,7 +81,7 @@ func build(p: Dictionary, is_night: bool) -> void:
 	for k in Game.PLANES:
 		if Game.PLANES[k] == p:
 			plane_id = k
-	style_name = PLANE_STYLE.get(plane_id, "standard")
+	style_name = p.get("style", PLANE_STYLE.get(plane_id, "standard"))
 	style = STYLES[style_name]
 	tod = "night" if night else "day"
 	if flight and "lvl" in flight:
@@ -300,7 +300,7 @@ const FAR_CUT := 2.2
 ## camera side, high on the far side, with a livery trim along the cut); the
 ## cockpit is open, the tail cone is closed with a bulkhead cap.
 func _build_hull() -> void:
-	var key := "hull2_%s_%s" % [plane_id, night]
+	var key := "hull2_%s_%s_%s" % [plane_id, night, livery.to_html()]  # liveries recolour the hull
 	var mesh := Vox.cached(key, func():
 		var v := Vox.new()
 		var R := hull_radius()
@@ -1120,7 +1120,7 @@ func _build_exterior_details(wx: float) -> void:
 	_nav_light(Vector3(xb * 0.55, -1.5, 0), Color("ff2020"), "beacon")
 	_nav_light(Vector3(xb + TAIL_LEN * 0.9, 3.9, 0), Color.WHITE, "strobe")
 	# airline name along the camera-facing hull, below the cut line
-	var name_s: String = AIRLINE_NAMES.get(plane_id, "OVERBOOKED")
+	var name_s: String = plane.get("airline", AIRLINE_NAMES.get(plane_id, "OVERBOOKED"))
 	var txt := _hull_text(name_s, livery if livery.get_luminance() > 0.25 else accent)
 	txt.scale = Vector3.ONE * 0.75
 	txt.position = Vector3(0.3, -0.98, R - 0.03)
@@ -1191,6 +1191,10 @@ func _hull_text(t: String, col: Color) -> MeshInstance3D:
 		"V": ["101", "101", "101", "101", "010"], "W": ["101", "101", "111", "111", "101"],
 		"Z": ["111", "001", "010", "100", "111"], "-": ["000", "000", "111", "000", "000"],
 		" ": ["000", "000", "000", "000", "000"],
+		"F": ["111", "100", "110", "100", "100"], "J": ["001", "001", "001", "101", "010"],
+		"M": ["101", "111", "111", "101", "101"], "P": ["110", "101", "110", "100", "100"],
+		"Q": ["010", "101", "101", "111", "011"], "X": ["101", "101", "010", "101", "101"],
+		"Y": ["101", "101", "010", "010", "010"],
 	}
 	var v := Vox.new()
 	var x := 0

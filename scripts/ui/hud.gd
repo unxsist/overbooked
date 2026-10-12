@@ -90,6 +90,10 @@ static func font(size: int, outline := 8) -> LabelSettings:
 
 
 static func panel_style(bg := BG, border := Color(1, 1, 1, 0.14), radius := 18) -> StyleBoxFlat:
+	if Game.settings.get("high_contrast", false):
+		bg = Color(0.0, 0.0, 0.04, 1.0)
+		if border.a < 0.5:
+			border = Color(1, 1, 1, 0.9)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg
 	sb.border_color = border
@@ -305,6 +309,11 @@ func _ready() -> void:
 		pc.add_child(row)
 		var t := _label(row, Game.PLAYER_NAMES[a.index] + "  ", 22, 6)
 		t.label_settings.font_color = a.color.lightened(0.4)
+		if CrewAI.is_ai(a):
+			var tag := CrewAI.ui_tag(CrewAI.skill_of(a.device), 18)
+			tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			row.add_child(tag)
+			continue
 		for act in [["grab", "grab"], ["use", "use"], ["dash", "dash"]]:
 			var kc := UiKit.keycap(InputHub.hint(a.device, act[0]), 20)
 			kc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -632,7 +641,7 @@ func _refresh_pause() -> void:
 	for i in pause_items.size():
 		var l: Label = pause_items[i]
 		l.label_settings.font_color = Color("ffd76a") if i == pause_sel else Color(1, 1, 1, 0.7)
-		l.text = ("> %s <" if i == pause_sel else "%s") % PAUSE_ITEMS[i]
+		l.text = ("> %s <" if i == pause_sel else "%s") % ("Endless & Daily" if i == 3 and flight.lvl.has("mode") else PAUSE_ITEMS[i])
 
 
 const PAUSE_ITEMS := ["Resume", "Settings", "Restart flight", "Route map"]
@@ -669,7 +678,7 @@ func _pause_input() -> void:
 		pause_panel.visible = false
 		match pause_sel:
 			2: get_tree().root.get_node("Main").goto("flight")
-			3: get_tree().root.get_node("Main").goto("map")
+			3: get_tree().root.get_node("Main").goto("modes" if flight.lvl.has("mode") else "map")
 
 
 ## Flight route progress: FROM ---- plane ---- TO
@@ -806,7 +815,7 @@ func _update_prompts() -> void:
 		# status-only lines ("Brewing...") are dropped; when the action is already shown
 		# inside a request card, the pill above the attendant hides
 		lines = lines.filter(func(ln): return ln[0] != "" or not cards.focused(a))
-		var show: bool = not lines.is_empty() and flight.controls_enabled() and not pause_panel.visible and not cards.claims(a)
+		var show: bool = not lines.is_empty() and flight.controls_enabled() and flight.phase != "intro" and not pause_panel.visible and not cards.claims(a)
 		box.visible = show
 		if not show:
 			continue

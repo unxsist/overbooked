@@ -132,7 +132,8 @@ func _trigger(id: String) -> Variant:
 		"aurora":
 			if f.events.event_label == "Northern lights!":
 				return _pax(func(p): return p.state == "early_stand")
-	return null
+	# season-2 mechanics report their own triggers
+	return f.mech.coach_trigger(id) if f.mech else null
 
 
 func _pax(cond: Callable) -> Variant:
@@ -241,7 +242,7 @@ func _hide() -> void:
 
 func _update_arrow() -> void:
 	var p := Vector3.INF
-	if _target is Node and is_instance_valid(_target) and _target.is_inside_tree():
+	if typeof(_target) == TYPE_OBJECT and is_instance_valid(_target) and _target is Node and _target.is_inside_tree():
 		p = _target.interact_pos() if _target.has_method("interact_pos") else _target.global_position
 	elif _target is Vector3:
 		p = _target
@@ -256,7 +257,7 @@ func _update_arrow() -> void:
 func keyed(s: String) -> String:
 	for act in ["GRAB", "USE"]:
 		var keys: Array = []
-		for a in flight.attendants:
+		for a in CrewAI.humans(flight):
 			var k := InputHub.hint(a.device, act.to_lower())
 			if not keys.has(k):
 				keys.append(k)

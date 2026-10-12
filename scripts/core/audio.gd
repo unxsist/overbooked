@@ -18,6 +18,8 @@ var _cooldown := {}
 
 var sfx_volume := 1.0
 var music_volume := 0.6
+## MusicDirector (scripts/audio/music_director.gd): adaptive flight score and stings.
+var director: Node
 
 
 const BUSES := ["Music", "SFX", "Voice", "Ambience"]
@@ -46,6 +48,9 @@ func _ready() -> void:
 	_voice = AudioStreamPlayer.new()
 	_voice.bus = "Voice"
 	add_child(_voice)
+	# adaptive score (calm/intense layers, danger, stings, voice ducking) + captain chatter
+	director = load("res://scripts/audio/music_director.gd").new()
+	add_child(director)
 
 
 ## Mixer volumes (linear 0..1) from the settings.
@@ -137,13 +142,65 @@ func has(name: String) -> bool:
 	return _load(SFX_DIR + name + ".mp3") != null
 
 
-func voice(name: String) -> void:
-	var s := _load(VOICE_DIR + name + ".mp3")
+## Plays a voice line. If `name_2`, `name_3`... exist one is picked at random (never the
+## same take twice in a row). interrupt=false: skip it if another line is still playing.
+## Returns true if the line started.
+func voice(name: String, interrupt := true) -> bool:
+	if not interrupt and _voice.playing:
+		return false
+	var s := _pick_voice(name)
 	if s == null:
-		return
+		return false
 	_voice.stream = s
 	_voice.volume_db = linear_to_db(sfx_volume) + 2.0
 	_voice.play()
+	voice_started.emit(name)
+	return true
+
+
+signal voice_started(name: String)
+var _voice_variants := {}
+
+
+func _pick_voice(name: String) -> AudioStream:
+	if not _voice_variants.has(name):
+		var list: Array = []
+		var base := _load(VOICE_DIR + name + ".mp3")
+		if base:
+			list.append(base)
+		for i in range(2, 7):
+			var v := _load(VOICE_DIR + "%s_%d.mp3" % [name, i])
+			if v == null:
+				break
+			list.append(v)
+		_voice_variants[name] = list
+	var vs: Array = _voice_variants[name]
+	if vs.is_empty():
+		return null
+	var i := randi() % vs.size()
+	if vs.size() > 1 and i == _last_variant.get("voice:" + name, -1):
+		i = (i + 1) % vs.size()
+	_last_variant["voice:" + name] = i
+	return vs[i]
+
+
+## True while a captain / announcer line is playing (the score ducks under it).
+func voice_busy() -> bool:
+	return _voice.playing
+
+
+## True if a voice line (or a variant set) with this name exists.
+func has_voice(name: String) -> bool:
+	return _load(VOICE_DIR + name + ".mp3") != null
+
+
+## The main music player and its track name (the adaptive score syncs its layers to it).
+func music_player() -> AudioStreamPlayer:
+	return _music
+
+
+func music_name() -> String:
+	return _music_name
 
 
 func music(name: String, fade := 1.0) -> void:

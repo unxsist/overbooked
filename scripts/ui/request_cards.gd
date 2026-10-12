@@ -9,12 +9,12 @@ extends Control
 
 const CAT := {
 	"drink": Color("4a9bff"), "food": Color("ff8a2a"), "comfort": Color("c86be0"),
-	"chore": Color("3fb85a"), "trouble": Color("ff3d3d"), "info": Color("ffc61a"),
+	"chore": Color("3fb85a"), "trouble": Color("ff3d3d"), "info": Color("ffc61a"), "shop": Color("ff5fa8"),
 }
 ## Colorblind-friendly alternative (Okabe-Ito palette).
 const CAT_CB := {
 	"drink": Color("56b4e9"), "food": Color("e69f00"), "comfort": Color("cc79a7"),
-	"chore": Color("009e73"), "trouble": Color("d55e00"), "info": Color("f0e442"),
+	"chore": Color("009e73"), "trouble": Color("d55e00"), "info": Color("f0e442"), "shop": Color("0072b2"),
 }
 
 
@@ -58,6 +58,20 @@ const REQ := {
 	"doctor": ["Fainted!", "Find the doctor on board", "trouble"],
 	"dog": ["Lost dog!", "Catch it, bring it here", "trouble"],
 	"chicken": ["Lost chicken!", "Catch it, bring it here", "trouble"],
+	# season 2 (mechanics can also override title / hint / icon / cat per request)
+	"perfume": ["Duty-free: perfume", "Duty-free cart, exit row", "shop"],
+	"chocolate": ["Duty-free: chocolate", "Duty-free cart, exit row", "shop"],
+	"shades": ["Duty-free: shades", "Duty-free cart, exit row", "shop"],
+	"plushie": ["Duty-free: plushie", "Duty-free cart, exit row", "shop"],
+	"haggle": ["Haggle!", "Hold USE, let go in the gold zone", "shop"],
+	"passport": ["Lost passport!", "Find it, bring it here", "trouble"],
+	"unruly": ["Unruly passenger!", "Hold USE (2 crew = faster)", "trouble"],
+	"unruly2": ["RAGING!", "Hold USE together to calm", "trouble"],
+	"fan": ["Selfie hunter", "Hold USE: back to your seat", "trouble"],
+	"brace": ["Brace!", "Hold USE: brace position", "trouble"],
+	"cranky": ["Cranky toddler", "Hold USE to tuck in", "comfort"],
+	"corgi": ["My corgi!", "Catch it, bring it here", "trouble"],
+	"trophy": ["Pass the trophy!", "Bring the trophy here", "info"],
 }
 const ICON_PX := 40
 const NEAR := 1.5
@@ -95,14 +109,14 @@ func _tags() -> Array:
 			p.bubble.modulate.a = 0.0
 			var t: String = p.request.type
 			var d: Array = REQ.get(t, [t.capitalize(), "", "info"])
-			var title: String = d[0]
-			var hint: String = d[1]
+			var title: String = p.request.get("title", d[0])
+			var hint: String = p.request.get("hint", d[1])
 			if t == "wine" and p.wine_guy and p.tipsy >= 1:
 				title = "More wine! (%d)" % p.tipsy
 				hint = "Or serve water to sober him up"
 			var calm: bool = p.request.get("calm", false)
-			out.append({"key": p, "pos": p.global_position + Vector3.UP * 1.18, "icon": Passenger.ICON.get(t, t),
-				"title": title, "hint": hint, "cat": d[2], "frac": -1.0 if calm else p.request.time / p.request.total,
+			out.append({"key": p, "pos": p.global_position + Vector3.UP * 1.18, "icon": p.request.get("icon", Passenger.ICON.get(t, t)),
+				"title": title, "hint": hint, "cat": p.request.get("cat", d[2]), "frac": p.request.get("meter", -1.0 if calm else p.request.time / p.request.total), "zone": p.request.get("zone"),
 				"vip": p.is_vip, "wanted": f.is_wanted(t) or (t == "ring" and f.is_wanted("wine")), "row": p.row_node})
 		else:
 			p.bubble.modulate.a = 1.0
@@ -157,6 +171,8 @@ func _tags() -> Array:
 		if d.marker.visible:
 			out.append({"key": d, "pos": d.global_position + Vector3.UP * 1.3, "icon": "belt",
 				"title": "Safety demo", "hint": "Stand here, hold USE", "cat": "info"})
+	if f.mech:
+		out.append_array(f.mech.tags())
 	var door: BoardingDoor = cab.door
 	if (f.phase == "prep" and door.is_open) or (f.phase == "deplane" and not door.is_open):
 		out.append({"key": door, "pos": door.global_position + Vector3(0, 1.7, 0.5), "icon": "question",
@@ -180,8 +196,8 @@ func _tags() -> Array:
 func _focus(tags: Array) -> Dictionary:
 	var out := {}
 	for a in flight.attendants:
-		if a.strapped:
-			continue
+		if a.strapped or CrewAI.is_ai(a):
+			continue  # AI crew members don't open cards (their hints aren't for anyone)
 		var t: Node = a.target if is_instance_valid(a.target) else null
 		var best = null
 		if t is SeatRow:
@@ -287,14 +303,15 @@ func _make_card() -> Dictionary:
 
 
 func _style(c: Dictionary, border: Color, vip: bool, wanted: bool) -> void:
-	var key := border.to_html() + str(vip) + str(wanted)
+	var hc: bool = Game.settings.get("high_contrast", false)
+	var key := border.to_html() + str(vip) + str(wanted) + str(hc)
 	if c.style == key:
 		return
 	c.style = key
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color("fffaf0") if not vip else Color("ffe9a0")
-	sb.border_color = border
-	sb.set_border_width_all(4 if wanted else 3)
+	sb.bg_color = (Color("fffaf0") if not vip else Color("ffe9a0")) if not hc else (Color.WHITE if not vip else Color("ffe066"))
+	sb.border_color = border if not hc else border.darkened(0.25)
+	sb.set_border_width_all((4 if wanted else 3) + (2 if hc else 0))
 	sb.set_corner_radius_all(10)
 	sb.content_margin_left = 5
 	sb.content_margin_right = 5
@@ -359,7 +376,8 @@ func _process(_dt: float) -> void:
 		var open := att != null
 		var col: Color = cat_color(tag.cat)
 		var frac: float = tag.get("frac", -1.0)
-		var urgent: bool = tag.get("urgent", false) or (frac >= 0.0 and frac < 0.25)
+		var zone: Variant = tag.get("zone")   # skill meter (haggling): a gold target zone instead of patience
+		var urgent: bool = tag.get("urgent", false) or (frac >= 0.0 and frac < 0.25 and zone == null)
 		var pulse := 0.5 + 0.5 * sin(now * 0.012)
 		var border := col.lerp(Color("ff2a2a"), pulse) if urgent else col
 		var wanted: bool = tag.get("wanted", false)
@@ -395,6 +413,17 @@ func _process(_dt: float) -> void:
 			var bw: float = maxf(4.0, sz.x - 10.0)
 			c.bar.size = Vector2(bw * clampf(frac, 0.0, 1.0), 6)
 			c.bar.color = patience_color(frac)
+			if zone is Vector2:
+				if not c.has("zone"):
+					c.zone = ColorRect.new()
+					c.bar_bg.add_child(c.zone)
+				c.zone.visible = true
+				c.zone.color = Color(1.0, 0.82, 0.2, 0.75)
+				c.zone.position = Vector2(bw * zone.x, -2)
+				c.zone.size = Vector2(bw * (zone.y - zone.x), 10)
+				c.bar.color = Color("ffd23a") if frac >= zone.x and frac <= zone.y else Color("7fd0ff")
+			elif c.has("zone"):
+				c.zone.visible = false
 		# position: centred above the anchor; step sideways out of overlaps
 		var r := Rect2(sp - Vector2(sz.x * 0.5, sz.y + 8), sz)
 		if not open:

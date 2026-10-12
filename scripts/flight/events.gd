@@ -102,7 +102,7 @@ func weights() -> Dictionary:
 func request_rate() -> float:
 	if outage:
 		return 1.2
-	return 0.6 if event_label != "" else 1.0
+	return (0.6 if event_label != "" else 1.0) * (flight.mech.request_rate() if flight.mech else 1.0)
 
 
 # ------------------------------------------------------------------ cruise
@@ -222,7 +222,7 @@ func _start_small_inner(kind: String) -> bool:
 			Audio.voice("pa_proposal")
 			flight.popup("A proposal! Bring bubbly (hold USE at the bar)", pr.global_position + Vector3.UP * 2.1, Color("ff9ac8"))
 			return true
-	return false
+	return flight.mech.start_small(kind) if flight.mech else false
 
 
 ## A seated neighbour: directly behind (same column) or beside in the same row.
@@ -333,6 +333,9 @@ func _start_big(kind: String) -> void:
 			cand3.shuffle()
 			for p in cand3.slice(0, 7):
 				p.set_request("screen")
+		_:
+			if flight.mech:
+				flight.mech.start_big(kind)
 
 
 func doctor_done(p: Passenger) -> void:

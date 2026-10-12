@@ -27,6 +27,7 @@ var star_rects: Array = []
 var star_caps: Array = []
 var rank_box: Control
 var best_flair: Control
+var rewards: MetaRewards  # Air Miles, challenges & airline level (scripts/meta)
 var options: Array = []  # [{name, node}]
 var opt_row: HBoxContainer
 var sel := 0
@@ -35,6 +36,8 @@ var res: Dictionary
 var lvl: Dictionary
 var lvl_index := 0
 var failed := false
+var mode := "campaign"  # "endless" / "daily" runs come from Modes (scripts/modes)
+var _ending := false     # first clear of a season finale: the ending plays after this screen
 var skip := false
 var done := false
 var shake_amt := 0.0
@@ -55,6 +58,11 @@ func _ready() -> void:
 		if Game.LEVELS[i].id == lid:
 			lvl_index = i
 	lvl = Game.LEVELS[lvl_index]
+	mode = str(res.get("mode", "campaign"))
+	if mode != "campaign":
+		if not Game.custom_level.is_empty():
+			lvl = Game.custom_level
+		failed = failed and mode != "endless"  # an endless shift always ends with the mood boiling over
 	backdrop = Backdrop.new()
 	add_child(backdrop)
 	var shade := ColorRect.new()
@@ -73,7 +81,13 @@ func _ready() -> void:
 	_build()
 	Audio.music("")
 	Audio.play("lose" if failed else "win")
-	get_tree().create_timer(3.5).timeout.connect(func(): if is_inside_tree(): Audio.music("results"))
+	# failed flights get a sad one-shot jingle instead of the happy results loop
+	get_tree().create_timer(3.5).timeout.connect(func():
+		if is_inside_tree():
+			if failed: Audio.director.jingle("results_lose")
+			else: Audio.music("results"))
+	# clearing a season's final flight for the first time rolls the ending + credits next
+	_ending = mode == "campaign" and EndingScreen.should_play(res, lvl_index, int(before.get("progress", {}).get(lvl.id, 0)))
 	_show()
 
 
@@ -108,6 +122,13 @@ func _build() -> void:
 	var sub := UiKit.label("%s  >  %s     %s" % [lvl.from, lvl.to if not failed else "KEF", lvl.title], 30, Color(1, 1, 1, 0.6), 6)
 	if failed:
 		sub.text = "The cabin mood boiled over. Next stop: Reykjavik.     %s" % lvl.title
+	if mode == "endless":
+		header.text = "SHIFT OVER!"
+		sub.text = "Survived %s   -   reached wave %d   -   %s" % [Modes.fmt_clock(float(res.get("survived", 0.0))), int(res.get("wave", 0)), Game.PLANES[lvl.plane].name]
+	elif mode == "daily":
+		var db: Variant = Modes.daily_record(str(lvl.get("day", ""))).get("best")
+		var day_best := int(db.score) if db is Dictionary else int(res.get("tips", 0))
+		sub.text = "DAILY FLIGHT %s   %s > %s   %s   -   attempt %d today, best $%d" % [Modes.short_date(str(lvl.get("day", ""))), lvl.from, lvl.to if not failed else "KEF", lvl.title, int(res.get("attempts", 1)), day_best]
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(sub)
 	# two columns: receipt | stars & rank
@@ -174,14 +195,30 @@ func _build() -> void:
 	rc.add_child(stamp)
 	stamp.modulate.a = 0.0
 	rank_box = stamp
+	if mode != "campaign":
+		sr.visible = mode == "daily"
+		rc.custom_minimum_size.y = 140
+		for col in sr.get_children():  # smaller stars to make room for the leaderboard
+			var holder: Control = col.get_child(0)
+			holder.custom_minimum_size = Vector2(104, 104)
+			for st in holder.get_children():
+				st.size = Vector2(104, 104)
+				st.pivot_offset = Vector2(52, 52)
+		right.add_child(_mode_board())
+	rewards = MetaRewards.new()
+	rewards.setup(res)
+	right.add_child(rewards)
 	# teaser: what the next flight brings
 	var nx := lvl_index + 1
-	if not failed and nx < Game.LEVELS.size() and Game.is_unlocked(nx):
+	if mode == "campaign" and not failed and nx < Game.LEVELS.size() and Game.is_unlocked(nx):
 		var nl: Dictionary = Game.LEVELS[nx]
 		var tease := HBoxContainer.new()
 		tease.alignment = BoxContainer.ALIGNMENT_CENTER
 		tease.add_theme_constant_override("separation", 10)
-		tease.add_child(UiKit.label("UP NEXT: %s" % nl.title, 28, Color("ffd76a"), 6))
+		var up := "UP NEXT: %s" % nl.title
+		if Game.season_of(nx) != Game.season_of(lvl_index):
+			up = "%s UNLOCKED: %s!  UP NEXT: %s" % [Game.SEASONS[Game.season_of(nx)].name, Game.SEASONS[Game.season_of(nx)].region, nl.title]
+		tease.add_child(UiKit.label(up, 28, Color("ffd76a"), 6))
 		var news: Array = nl.get("new", []).filter(func(m): return Game.MECHANICS.has(m))
 		if not news.is_empty():
 			tease.add_child(UiKit.label("   NEW:", 26, Color(1, 1, 1, 0.7), 6))
@@ -201,6 +238,8 @@ func _build() -> void:
 		names.append(["next", "Next flight", "plane"])
 	names.append(["retry", "Try again" if failed else "Retry", "coin"])
 	names.append(["map", "Route map", "star"])
+	if mode != "campaign":
+		names = [["retry", "New shift" if mode == "endless" else "Fly again", "coin"], ["modes", "Endless & Daily", "star"]]
 	for n in names:
 		var b := PanelContainer.new()
 		var h := HBoxContainer.new()
@@ -234,7 +273,7 @@ func _build_receipt() -> Control:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 6)
 	paper.add_child(v)
-	var cap := UiKit.label("FLIGHT LOG  -  %s %s" % [lvl.from, lvl.to], 22, Color(UiKit.NAVY, 0.6), 0, true)
+	var cap := UiKit.label("SHIFT LOG  -  %s" % Game.PLANES[lvl.plane].name if mode == "endless" else "FLIGHT LOG  -  %s %s" % [lvl.from, lvl.to], 22, Color(UiKit.NAVY, 0.6), 0, true)
 	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(cap)
 	v.add_child(_dash_rule())
@@ -345,6 +384,15 @@ func _row(item: Array) -> HBoxContainer:
 
 
 func _rank() -> Array:
+	if mode == "endless":
+		var w := int(res.get("wave", 0))
+		if w >= 8:
+			return ["UNSINKABLE", "Wave %d. The airline wants your secret." % w, Color("ffe27a")]
+		if w >= 6:
+			return ["IRON CREW", "Wave %d and still smiling. Mostly." % w, Color("f59ac0")]
+		if w >= 4:
+			return ["DOUBLE SHIFT", "Wave %d. Someone get this crew a coffee." % w, Color("7fd0ff")]
+		return ["ROOKIE SHIFT", "Wave %d. Tomorrow is another shift." % w, Color("b9c4dc")]
 	if failed:
 		return RANKS.failed
 	var s: int = res.get("stars", 0)
@@ -474,6 +522,8 @@ func _show() -> void:
 		best_flair.pivot_offset = best_flair.size * 0.5
 		_pop(best_flair, 1.8)
 		Audio.play("happy", -4.0, 0.0)
+	if rewards:
+		await rewards.play(self)
 	await _wait(0.3)
 	if not _alive():
 		return
@@ -482,6 +532,14 @@ func _show() -> void:
 
 
 func _flair_text() -> String:
+	if mode != "campaign":
+		if res.get("new_record", false):
+			return "NEW RECORD!"
+		if mode == "daily" and res.get("day_best", false) and int(res.get("day_prev", -1)) >= 0:
+			return "TODAY'S BEST!"
+		if res.get("first", false):
+			return "FIRST RECORD!"
+		return ""
 	if failed:
 		return ""
 	if res.get("first_clear", false):
@@ -545,6 +603,10 @@ func _layout_flair() -> void:
 
 func _process(dt: float) -> void:
 	t += dt
+	# never run off a short screen (extra panels can make the card tall): shrink to fit
+	var fit := clampf((size.y - 40.0) / maxf(1.0, panel.size.y), 0.6, 1.0)
+	panel.pivot_offset = panel.size * 0.5
+	panel.scale = Vector2(fit, fit)
 	# screen shake on the whole content, scaled by the user's setting
 	var k := float(Game.settings.get("shake", 1.0))
 	if shake_amt > 0.001:
@@ -574,10 +636,21 @@ func _process(dt: float) -> void:
 			skip = true
 			return
 		Audio.play("ui_confirm", -2.0, 0.0)
+		if _ending and options[sel].name != "retry":
+			_ending = false
+			EndingScreen.level_index = lvl_index
+			EndingScreen.then = "map"
+			get_parent().goto("ending")
+			return
 		match options[sel].name:
 			"next":
 				Game.current_level = lvl_index + 1
 				snapshot()
+				get_parent().goto("flight")
+			"modes":
+				get_parent().goto("modes")
+			"retry" when mode != "campaign":
+				Modes.prepare(mode)
 				get_parent().goto("flight")
 			"retry":
 				Game.current_level = lvl_index
@@ -587,4 +660,26 @@ func _process(dt: float) -> void:
 				get_parent().goto("map")
 	elif done and InputHub.any_pressed("back") != "":
 		Audio.play("ui_back", -4.0, 0.0)
-		get_parent().goto("map")
+		get_parent().goto("map" if mode == "campaign" else "modes")
+
+
+## Endless / daily: the local leaderboard with this run highlighted.
+func _mode_board() -> Control:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	var rank := int(res.get("rank", 0))
+	var cap := "ENDLESS LEADERBOARD" if mode == "endless" else "DAILY LEADERBOARD  (BEST PER DAY)"
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 12)
+	box.add_child(head)
+	var cl := UiKit.label(cap, 20, Color(1, 1, 1, 0.6), 0, true)
+	cl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(cl)
+	var rt := "#%d ON THE BOARD" % rank if rank > 0 else "NOT ON THE BOARD (YET)"
+	if rank == 0 and int(res.get("day_rank", 0)) > 0:
+		rt = "TODAY'S BEST IS #%d" % int(res.day_rank)
+	head.add_child(UiKit.label(rt, 22, UiKit.GOLD if rank > 0 else Color(1, 1, 1, 0.5), 5, true))
+	var lb := LeaderboardView.new()
+	lb.setup(res.get("board", []), mode, 5 if mode == "endless" else 3, float(res.get("ts", 0.0)), false, 21)
+	box.add_child(lb)
+	return box

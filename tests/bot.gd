@@ -31,6 +31,8 @@ func _note(k: String) -> void:
 func _process(dt: float) -> void:
 	var main := get_tree().root.get_node_or_null("Main")
 	if main and main.current is ResultsScreen:
+		if _results_shot():
+			return
 		print("[bot] RESULT ", Game.last_result, " screen=", main.current.get_class(), " ", main.current.get_script().resource_path)
 		get_tree().quit()
 		return
@@ -75,6 +77,9 @@ func _hold(node: Node, done: Callable) -> Array:
 
 
 func _think() -> void:
+	# season-2 mechanics know how to play themselves
+	if flight.mech and not a.strapped and flight.mech.bot_think(self):
+		return
 	# hands full? put it somewhere sensible
 	if a.held:
 		var k: String = a.held.kind
@@ -144,7 +149,7 @@ func _think() -> void:
 					return
 			if flight.cabin.door.is_open:
 				var d := flight.cabin.door
-				_plan = [func(): _go(d); return d.use(a, 0.25) >= 1.0]
+				_plan = [func(): _go(d); return d.use(a, 0.25) >= 1.0 or not d.is_open]
 				_note("door")
 				return
 		"taxi":
@@ -301,3 +306,27 @@ func _coffee_step(cm: CoffeeMachine) -> bool:
 
 func _exit_tree() -> void:
 	print("[bot] exit stats=", stats)
+
+
+## --results-shot=path_prefix: let the results screen play out, save a screenshot, then quit.
+var _shot_t := -1.0
+
+
+func _results_shot() -> bool:
+	var prefix := ""
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--results-shot="):
+			prefix = arg.substr(15)
+	if prefix == "":
+		return false
+	if _shot_t < 0.0:
+		_shot_t = 0.0
+		Engine.time_scale = 1.0
+	_shot_t += get_process_delta_time()
+	if _shot_t < 16.0:
+		return true
+	if _shot_t < 100.0:
+		_shot_t = 1000.0
+		get_viewport().get_texture().get_image().save_png(prefix + ".png")
+		print("[bot] results shot ", prefix)
+	return false

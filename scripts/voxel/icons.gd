@@ -549,7 +549,7 @@ static var _tex := {}
 
 
 static func image(name: String, scale := 1) -> Image:
-	var art: Array = ART.get(name, ART["question"])
+	var art: Array = ART.get(name, S2Icons.ART.get(name, ART["question"]))
 	var h := art.size()
 	var w: int = art[0].length()
 	var img := Image.create(w * scale, h * scale, false, Image.FORMAT_RGBA8)

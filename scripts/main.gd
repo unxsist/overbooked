@@ -17,6 +17,10 @@ func _ready() -> void:
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cl.add_child(fade)
 	var args := OS.get_cmdline_user_args()
+	if args.has("--shot-1080"):
+		# dev: render at a fixed 1920x1080 whatever the window size, so screenshots are comparable
+		get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
+		get_tree().root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
 	var sd := _arg_value(args, "--seed", "")
 	if sd != "":
 		seed(int(sd))
@@ -29,8 +33,17 @@ func _ready() -> void:
 	if args.has("--ai-flight"):
 		add_child(load("res://tests/ai_flight.gd").new())
 		return
+	if args.has("--join-ai-test"):
+		add_child(load("res://tests/join_ai_test.gd").new())
+		return
+	if args.has("--cine-shots"):
+		add_child(load("res://tests/cine_shots.gd").new())  # intro / ending frames, offscreen
+		return
 	if args.has("--scene-shot"):
 		add_child(load("res://tests/scene_shot.gd").new())
+		return
+	if args.has("--mech-shot"):
+		add_child(load("res://tests/mech_shot.gd").new())  # season-2 mechanic screenshots
 		return
 	if args.has("--showcase"):
 		add_child(load("res://tests/showcase.gd").new())
@@ -38,6 +51,8 @@ func _ready() -> void:
 	if args.has("--test-flight"):
 		Game.players = [{"device": "kb0", "color": 0}]
 		Game.current_level = int(_arg_value(args, "--level", "0"))
+		if _arg_value(args, "--mode", "") != "":
+			Modes.prepare(_arg_value(args, "--mode", ""))  # --mode=endless|daily
 		_show("flight")
 		if args.has("--skip-cruise"):
 			get_tree().create_timer(0.4).timeout.connect(func(): current.debug_skip_to_cruise())
@@ -51,7 +66,8 @@ func _ready() -> void:
 			add_child(load("res://tests/bot.gd").new())
 			Engine.time_scale = float(_arg_value(args, "--speed", "1"))
 	else:
-		_show("title")
+		# boot intro once per session (skipped in dev/test runs; --no-intro skips it too)
+		_show("intro" if IntroScreen.should_play() else "title")
 	var tw := create_tween()
 	tw.tween_property(fade, "color:a", 0.0, 0.5)
 	# --shots=path_prefix --at=2,5,9  -> saves screenshots then quits (dev tooling)
@@ -149,6 +165,10 @@ func _show(screen: String) -> void:
 			current = HangarScreen.new()
 		"logbook":
 			current = LogbookScreen.new()
+		"intro":
+			current = IntroScreen.new()
+		"ending":
+			current = EndingScreen.new()
 	if current is Control:
 		current.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(current)
