@@ -514,7 +514,7 @@ func _draw_overlay() -> void:
 			_round_rect(box.grow(-3), Color("c99a1e"), 4.0)
 		o.draw_string(font, box.position + Vector2(10, fs * 0.92), code, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE if on_route else (Color("fff3c4") if reach.has(code) else Color("9aa3b5")))
 		if on_route:
-			var city: String = Game.AIRPORTS[code][0]
+			var city: String = tr(Game.AIRPORTS[code][0])
 			var cs := 26
 			var cw := font.get_string_size(city, HORIZONTAL_ALIGNMENT_LEFT, -1, cs).x
 			var cp := Vector2(box.position.x if dir.x > 0 else box.end.x - cw, box.end.y + cs + 2)
@@ -606,10 +606,13 @@ func _badge(i: int, at: Vector2, is_sel: bool) -> void:
 			var font := UiKit.caps_font()
 			var s := 1.0 + 0.08 * sin(t * 6.0)
 			o.draw_set_transform(at, -0.06, Vector2(s, s))
-			var r := Rect2(Vector2(-52, -20), Vector2(104, 40))
+			var txt := tr("NEW!")
+			var tw := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+			var bw := maxf(104.0, tw + 24.0)  # grows for longer translations
+			var r := Rect2(Vector2(-bw * 0.5, -20), Vector2(bw, 40))
 			_round_rect(r.grow(3), UiKit.INK, 12)
 			_round_rect(r, UiKit.RED, 10)
-			o.draw_string(font, Vector2(-40, 10), "NEW!", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color.WHITE)
+			o.draw_string(font, Vector2(-tw * 0.5, 10), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color.WHITE)
 			o.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
@@ -678,7 +681,7 @@ func _build_banner() -> void:
 	h.add_theme_constant_override("separation", 16)
 	ribbon.add_child(h)
 	h.add_child(UiKit.icon_rect("plane", 56))
-	var title := UiKit.shadowed("ROUTE MAP", 64, UiKit.CREAM, 12)
+	var title := UiKit.shadowed(tr("ROUTE MAP"), 64, UiKit.CREAM, 12)
 	h.add_child(title)
 	var chip := PanelContainer.new()
 	chip.add_theme_stylebox_override("panel", UiKit.box(Color(0.06, 0.08, 0.15, 0.85), 18, Color(1, 1, 1, 0.15), 3, 16))
@@ -722,11 +725,11 @@ func _refresh_tabs() -> void:
 		pc.add_child(h)
 		if not open:
 			h.add_child(UiKit.icon_rect("lock", 26))
-		h.add_child(UiKit.label(sd.name, 24, UiKit.INK if on else (Color("fff3c4") if open else Color("9aa3b5")), 0 if on else 5, true))
+		h.add_child(UiKit.label(tr(sd.name), 24, UiKit.INK if on else (Color("fff3c4") if open else Color("9aa3b5")), 0 if on else 5, true))
 		var stars := 0
 		for k in range(sd.levels[0], sd.levels[1] + 1):
 			stars += int(Game.progress.get(Game.LEVELS[k].id, 0))
-		var sub := "%s  ·  %d/%d" % [sd.region, stars, (sd.levels[1] - sd.levels[0] + 1) * 3]
+		var sub := "%s  ·  %d/%d" % [tr(sd.region), stars, (sd.levels[1] - sd.levels[0] + 1) * 3]
 		h.add_child(UiKit.label(sub, 20, Color(UiKit.INK, 0.75) if on else Color(1, 1, 1, 0.6), 0 if on else 4))
 		tabs.add_child(pc)
 		if i == Game.SEASONS.size() - 1:
@@ -773,7 +776,7 @@ func _build_hints() -> void:
 	bar.offset_bottom = -30
 	bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bar.add_child(UiKit.hint_bar([[["@l", "@r"], "Choose flight"], [UiKit.action_keys("grab"), "Fly!"], [UiKit.action_keys("back"), "Crew"]], 24))
+	bar.add_child(UiKit.hint_bar([[["@l", "@r"], tr("Choose flight")], [UiKit.action_keys("grab"), tr("Fly!")], [UiKit.action_keys("back"), tr("Crew")]], 24))
 	add_child(bar)
 	hints = bar
 
@@ -823,14 +826,17 @@ func _build_card() -> void:
 	hh.add_theme_constant_override("separation", 12)
 	head.add_child(hh)
 	hh.add_child(UiKit.icon_rect("plane", 34))
-	var bp := UiKit.label("BOARDING PASS", 24, Color.WHITE, 6, true)
+	var bp := UiKit.label(tr("BOARDING PASS"), 24, Color.WHITE, 6, true)
 	bp.label_settings.outline_color = pl.livery.darkened(0.5)
 	bp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hh.add_child(bp)
 	var srange: Array = Game.SEASONS[season].levels
-	var fno := UiKit.label("S%d  FLIGHT %d/%d" % [season + 1, sel - int(srange[0]) + 1, int(srange[1]) - int(srange[0]) + 1], 24, pl.accent, 6, true)
+	var fno := UiKit.label(tr("S{season}  FLIGHT {n}/{total}").format({"season": season + 1, "n": sel - int(srange[0]) + 1, "total": int(srange[1]) - int(srange[0]) + 1}), 24, pl.accent, 6, true)
 	fno.label_settings.outline_color = pl.livery.darkened(0.5)
 	hh.add_child(fno)
+	# longer translations: shrink "BOARDING PASS" into what the flight number leaves
+	var fno_w := UiKit.caps_font().get_string_size(fno.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+	UiKit.fit(bp, w - 44.0 - 34.0 - 24.0 - fno_w - 12.0)
 	# body
 	var body := MarginContainer.new()
 	for side in ["left", "right"]:
@@ -841,13 +847,13 @@ func _build_card() -> void:
 	var bv := VBoxContainer.new()
 	bv.add_theme_constant_override("separation", 10)
 	body.add_child(bv)
-	var title := UiKit.label(lvl.title, 50, UiKit.NAVY)
+	var title := UiKit.label(tr(lvl.title), 50, UiKit.NAVY)
 	bv.add_child(title)
 	# FROM -> TO
 	var route := HBoxContainer.new()
 	route.add_theme_constant_override("separation", 10)
 	bv.add_child(route)
-	route.add_child(_endpoint("FROM", lvl.from, HORIZONTAL_ALIGNMENT_LEFT))
+	route.add_child(_endpoint(tr("FROM"), lvl.from, HORIZONTAL_ALIGNMENT_LEFT))
 	var mid := HBoxContainer.new()
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mid.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -860,7 +866,7 @@ func _build_card() -> void:
 	mid.add_child(pim)
 	mid.add_child(dots2)
 	route.add_child(mid)
-	route.add_child(_endpoint("TO", lvl.to, HORIZONTAL_ALIGNMENT_RIGHT))
+	route.add_child(_endpoint(tr("TO"), lvl.to, HORIZONTAL_ALIGNMENT_RIGHT))
 	bv.add_child(_rule())
 	# info chips
 	var info := HFlowContainer.new()
@@ -868,29 +874,29 @@ func _build_card() -> void:
 	info.add_theme_constant_override("v_separation", 8)
 	bv.add_child(info)
 	var time_icon: String = {"day": "sun", "sunset": "sunset", "night": "moon"}.get(lvl.time, "sun")
-	info.add_child(_chip(time_icon, UiKit.TIME_NAMES.get(lvl.time, lvl.time), Color("e9e1cc")))
-	info.add_child(_chip(lvl.weather, UiKit.WEATHER_NAMES.get(lvl.weather, lvl.weather), Color("e9e1cc")))
-	info.add_child(_chip("plane", pl.name, Color("e9e1cc")))
+	info.add_child(_chip(time_icon, tr(UiKit.TIME_NAMES.get(lvl.time, lvl.time)), Color("e9e1cc")))
+	info.add_child(_chip(lvl.weather, tr(UiKit.WEATHER_NAMES.get(lvl.weather, lvl.weather)), Color("e9e1cc")))
+	info.add_child(_chip("plane", tr(pl.name), Color("e9e1cc")))
 	for m in lvl.get("mods", []):
 		var md: Array = UiKit.MODS.get(m, ["question", m])
-		info.add_child(_chip(md[0], md[1], Color("f3d9a6")))
+		info.add_child(_chip(md[0], tr(md[1]), Color("f3d9a6")))
 	if lvl.get("meals", false):
-		info.add_child(_chip("meal", "Hot meals", Color("e9e1cc")))
+		info.add_child(_chip("meal", tr("Hot meals"), Color("e9e1cc")))
 	if lvl.has("boss"):
-		info.add_child(_chip(lvl.boss.get("icon", "star"), "BOSS: " + String(lvl.boss.name).capitalize(), Color("ffc9bf"), Color("e8433f")))
+		info.add_child(_chip(lvl.boss.get("icon", "star"), tr("BOSS: %s") % (tr(String(lvl.boss.name)).capitalize() if I18n.lang() == "en" else tr(String(lvl.boss.name))), Color("ffc9bf"), Color("e8433f")))
 	# what this flight teaches
 	var news: Array = lvl.get("new", []).filter(func(m): return Game.MECHANICS.has(m))
 	if not news.is_empty():
-		bv.add_child(UiKit.label("NEW ON THIS FLIGHT", 18, Color("c0392b"), 0, true))
+		bv.add_child(UiKit.label(tr("NEW ON THIS FLIGHT"), 18, Color("c0392b"), 0, true))
 		var nf := HFlowContainer.new()
 		nf.add_theme_constant_override("h_separation", 8)
 		nf.add_theme_constant_override("v_separation", 8)
 		bv.add_child(nf)
 		for m in news:
 			var md: Array = Game.MECHANICS[m]
-			nf.add_child(_chip(md[0], md[1], Color("fff0b8"), Color("f2b230")))
+			nf.add_child(_chip(md[0], tr(md[1]), Color("fff0b8"), Color("f2b230")))
 	elif sel == int(Game.SEASONS[0].levels[1]):
-		bv.add_child(UiKit.label("FINAL EXAM: EVERYTHING AT ONCE", 18, Color("c0392b"), 0, true))
+		bv.add_child(UiKit.label(tr("FINAL EXAM: EVERYTHING AT ONCE"), 18, Color("c0392b"), 0, true))
 	# events
 	var evs := []
 	var big := []
@@ -903,22 +909,22 @@ func _build_card() -> void:
 		if not evs.has(e) and not taught.call(e):
 			evs.append(e)
 	if not big.is_empty() or not evs.is_empty():
-		bv.add_child(UiKit.label("EXPECT ON BOARD", 18, Color(UiKit.NAVY, 0.55), 0, true))
+		bv.add_child(UiKit.label(tr("EXPECT ON BOARD"), 18, Color(UiKit.NAVY, 0.55), 0, true))
 		var flow := HFlowContainer.new()
 		flow.add_theme_constant_override("h_separation", 6)
 		flow.add_theme_constant_override("v_separation", 6)
 		bv.add_child(flow)
 		for e in big:
 			var ed: Array = UiKit.EVENTS.get(e, ["question", e])
-			flow.add_child(_chip(ed[0], ed[1], Color("f6c9c0"), Color("e8433f")))
+			flow.add_child(_chip(ed[0], tr(ed[1]), Color("f6c9c0"), Color("e8433f")))
 		for e in evs:
 			var ed: Array = UiKit.EVENTS.get(e, ["question", e])
 			var ic := PanelContainer.new()
 			ic.add_theme_stylebox_override("panel", UiKit.box(Color("e9e1cc"), 10, Color(0, 0, 0, 0), 0, 4))
 			ic.add_child(UiKit.icon_rect(ed[0], 38))
-			ic.tooltip_text = ed[1]
+			ic.tooltip_text = tr(ed[1])
 			flow.add_child(ic)
-	var blurb := UiKit.label(lvl.blurb, 26, Color("4a4f63"))
+	var blurb := UiKit.label(tr(lvl.blurb), 26, Color("4a4f63"))
 	blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	blurb.custom_minimum_size = Vector2(w - 60, 0)
 	bv.add_child(blurb)
@@ -949,7 +955,7 @@ func _build_card() -> void:
 	var best: int = Game.progress.get(lvl.id, 0)
 	var stars_box := VBoxContainer.new()
 	stars_box.add_theme_constant_override("separation", 2)
-	stars_box.add_child(UiKit.label("YOUR BEST", 18, Color(UiKit.NAVY, 0.55), 0, true))
+	stars_box.add_child(UiKit.label(tr("YOUR BEST"), 18, Color(UiKit.NAVY, 0.55), 0, true))
 	var srow := HBoxContainer.new()
 	srow.add_theme_constant_override("separation", 2)
 	for k in 3:
@@ -961,7 +967,7 @@ func _build_card() -> void:
 	sh.add_child(stars_box)
 	var tips_box := VBoxContainer.new()
 	tips_box.add_theme_constant_override("separation", 2)
-	tips_box.add_child(UiKit.label("BEST TIPS", 18, Color(UiKit.NAVY, 0.55), 0, true))
+	tips_box.add_child(UiKit.label(tr("BEST TIPS"), 18, Color(UiKit.NAVY, 0.55), 0, true))
 	var bt := UiKit.label("$%d" % Game.best_tips[lvl.id] if Game.best_tips.has(lvl.id) else "--", 40, Color("2f9e6a") if Game.best_tips.has(lvl.id) else Color(UiKit.NAVY, 0.35))
 	tips_box.add_child(bt)
 	sh.add_child(tips_box)
@@ -969,7 +975,7 @@ func _build_card() -> void:
 	tg.add_theme_constant_override("separation", 0)
 	tg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var crew := maxi(1, Game.players.size())
-	tg.add_child(UiKit.label("TARGETS" + (" (%d CREW)" % crew if crew > 1 else ""), 18, Color(UiKit.NAVY, 0.55), 0, true))
+	tg.add_child(UiKit.label(tr("TARGETS (%d CREW)") % crew if crew > 1 else tr("TARGETS"), 18, Color(UiKit.NAVY, 0.55), 0, true))
 	var th := _thresholds(lvl)
 	for k in 3:
 		var row := HBoxContainer.new()
@@ -990,16 +996,16 @@ func _build_card() -> void:
 	ah.add_theme_constant_override("separation", 14)
 	act.add_child(ah)
 	if unlocked:
-		ah.add_child(UiKit.label("Fly this route!", 34, UiKit.INK))
+		ah.add_child(UiKit.label(tr("Fly this route!"), 34, UiKit.INK))
 		for k in UiKit.action_keys("grab"):
 			ah.add_child(UiKit.keycap(k, 22))
 		fly_btn = act
 	else:
 		ah.add_child(UiKit.icon_rect("lock", 40))
 		var prev: Dictionary = Game.LEVELS[sel - 1]
-		var why := "Earn a star on \"%s\" to unlock" % prev.title
+		var why := tr("Earn a star on \"%s\" to unlock") % tr(prev.title)
 		if sel == int(srange[0]) and season > 0:
-			why = "Clear the Season %d finale \"%s\" to unlock Season %d" % [season, prev.title, season + 1]
+			why = tr("Clear the Season {season} finale \"{title}\" to unlock Season {next}").format({"season": season, "title": tr(prev.title), "next": season + 1})
 		var lt := UiKit.label(why, 24, Color("5a5446"))
 		lt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		lt.custom_minimum_size = Vector2(w - 160, 0)
@@ -1007,7 +1013,7 @@ func _build_card() -> void:
 	# LOCKED stamp on top
 	if not unlocked:
 		var stamp := Label.new()
-		stamp.text = "LOCKED"
+		stamp.text = tr("LOCKED")
 		stamp.label_settings = UiKit.ls(64, Color(0.85, 0.2, 0.2), 0, true)
 		var ssb := UiKit.box(Color(UiKit.PAPER, 0.92), 10, Color(0.85, 0.2, 0.2), 6, 18)
 		body.modulate = Color(1, 1, 1, 0.55)
@@ -1048,7 +1054,7 @@ func _endpoint(caption: String, code: String, align: HorizontalAlignment) -> VBo
 	var code_l := UiKit.label(code, 76, UiKit.NAVY)
 	code_l.horizontal_alignment = align
 	b.add_child(code_l)
-	var city := UiKit.label(Game.AIRPORTS[code][0], 26, Color("6a6f83"))
+	var city := UiKit.label(tr(Game.AIRPORTS[code][0]), 26, Color("6a6f83"))
 	city.horizontal_alignment = align
 	b.add_child(city)
 	return b

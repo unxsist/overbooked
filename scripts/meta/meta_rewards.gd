@@ -43,7 +43,7 @@ func setup(result: Dictionary) -> void:
 	mh.add_child(mv)
 	miles_l = UiKit.label("+0", 50, UiKit.GOLD, 9)
 	mv.add_child(miles_l)
-	line_l = UiKit.label("AIR MILES", 18, Color(UiKit.GOLD, 0.75), 0, true)
+	line_l = UiKit.label(tr("AIR MILES"), 18, Color(UiKit.GOLD, 0.75), 0, true)
 	mv.add_child(line_l)
 	# level
 	var lp := PanelContainer.new()
@@ -59,7 +59,7 @@ func setup(result: Dictionary) -> void:
 	var before: Array = Meta.level_info(int(m.get("life_before", Meta.lifetime())))
 	_lv = before[0]
 	bar_frac = before[1]
-	lv_l = UiKit.label("LVL %d" % _lv, 28, Color("7fd0ff"), 7, true)
+	lv_l = UiKit.label(tr("LVL %d") % _lv, 28, Color("7fd0ff"), 7, true)
 	lh.add_child(lv_l)
 	lv_title = UiKit.label(MetaCatalog.level_title(_lv), 24, Color.WHITE, 6)
 	lv_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -72,13 +72,13 @@ func setup(result: Dictionary) -> void:
 		bar.draw_rect(Rect2(Vector2.ZERO, bar.size), Color(1, 1, 1, 0.12))
 		bar.draw_rect(Rect2(Vector2.ZERO, Vector2(bar.size.x * bar_frac, bar.size.y)), Color("7fd0ff")))
 	lv.add_child(bar)
-	bal_l = UiKit.label("Balance: %s Air Miles" % MetaCatalog.fmt(int(m.get("balance", Meta.miles()))), 18, Color(1, 1, 1, 0.55), 4)
+	bal_l = UiKit.label(tr("Balance: %s Air Miles") % MetaCatalog.fmt(int(m.get("balance", Meta.miles()))), 18, Color(1, 1, 1, 0.55), 4)
 	lv.add_child(bal_l)
 	# challenges (campaign) or the bonus lines (other modes)
 	var chs: Array = m.get("challenges", [])
 	if not chs.is_empty():
 		var cap := HBoxContainer.new()
-		cap.add_child(UiKit.label("FLIGHT CHALLENGES", 18, Color(1, 1, 1, 0.55), 0, true))
+		cap.add_child(UiKit.label(tr("FLIGHT CHALLENGES"), 18, Color(1, 1, 1, 0.55), 0, true))
 		add_child(cap)
 		for c in chs:
 			var h := HBoxContainer.new()
@@ -119,14 +119,14 @@ func play(h: Node) -> void:
 			r.icon.texture = MetaUi.icon("check")
 			r.label.label_settings.font_color = Color("7fe08a")
 			if c.get("new", false):
-				st.add_child(MetaUi.badge("NEW  +%d" % MetaCatalog.MILES_CHALLENGE, Color("5ccb6b"), UiKit.INK, 16))
+				st.add_child(MetaUi.badge(tr("NEW  +%d") % MetaCatalog.MILES_CHALLENGE, Color("5ccb6b"), UiKit.INK, 16))
 				Audio.play("star", -4.0, 0.0)
 			else:
-				st.add_child(UiKit.label("DONE", 16, Color("7fe08a"), 0, true))
+				st.add_child(UiKit.label(tr("DONE"), 16, Color("7fe08a"), 0, true))
 				Audio.play("tick", -6.0, 0.0)
 			_pop(r.icon, 1.6)
 		elif c.get("was", false):
-			st.add_child(UiKit.label("DONE BEFORE", 16, Color(1, 1, 1, 0.45), 0, true))
+			st.add_child(UiKit.label(tr("DONE BEFORE"), 16, Color(1, 1, 1, 0.45), 0, true))
 			r.label.label_settings.font_color = Color(1, 1, 1, 0.5)
 		else:
 			r.icon.modulate = Color(1, 1, 1, 0.4)
@@ -138,7 +138,7 @@ func play(h: Node) -> void:
 	var lines: Array = m.get("lines", []).duplicate()
 	for id in m.get("achievements", []):
 		var a := MetaCatalog.achievement(id)
-		lines.append(["Achievement: " + str(a.get("name", "")), int(a.get("miles", 0)), "trophy"])
+		lines.append([tr("Achievement: %s") % tr(str(a.get("name", ""))), int(a.get("miles", 0)), "trophy"])
 	for l in lines:
 		if not _alive():
 			return
@@ -153,7 +153,7 @@ func play(h: Node) -> void:
 		await _wait(0.15)
 	if not _alive():
 		return
-	line_l.text = "AIR MILES EARNED"
+	line_l.text = tr("AIR MILES EARNED")
 	miles_l.text = "+" + MetaCatalog.fmt(int(m.get("miles", total)))
 	# achievement toasts
 	for id in m.get("achievements", []):
@@ -169,14 +169,14 @@ func play(h: Node) -> void:
 		var info: Array = Meta.level_info(life)
 		if info[0] > _lv:
 			_lv = info[0]
-			lv_l.text = "LVL %d" % _lv
+			lv_l.text = tr("LVL %d") % _lv
 			lv_title.text = MetaCatalog.level_title(_lv)
-			bal_l.text = "LEVEL UP!  New Locker items & upgrades"
+			bal_l.text = tr("LEVEL UP!  New Locker items & upgrades")
 			bal_l.label_settings = UiKit.ls(20, UiKit.GOLD, 6, true)
 			_pop(bal_l, 1.5)
 			_pop(lv_l, 1.6)
 			Audio.play("win", -4.0, 0.0)
-			Meta.toasts.push("AIRLINE LEVEL %d" % _lv, MetaCatalog.level_title(_lv) + ": new Locker items & upgrades", "plane", "", "blue")
+			Meta.toasts.push(tr("AIRLINE LEVEL %d") % _lv, tr("%s: new Locker items & upgrades") % MetaCatalog.level_title(_lv), "plane", "", "blue")
 		bar_frac = info[1]
 		bar.queue_redraw()
 		await _wait(0.03)

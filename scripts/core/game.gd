@@ -6,8 +6,11 @@ const SAVE_PATH := "user://overbooked_save.json"
 const PLAYER_COLORS := [
 	Color("e8433f"), Color("3f8fe8"), Color("f2c230"), Color("4fc56a"),
 ]
+# i18n-const: PLAYER_NAMES
 const PLAYER_NAMES := ["Red", "Blue", "Gold", "Green"]
 
+# Player-facing data below is translated at display time; tools/i18n.py harvests it:
+# i18n-keys: name, region, title, blurb, rules
 ## Aircraft types. seat_w: seat width in metres. biz_rows: first N rows are wide
 ## 2-per-side business seats (only for 3-per-side cabins).
 const PLANES := {
@@ -59,6 +62,7 @@ const PLANES := {
 }
 
 ## Airports shown on the route map: code -> [city, longitude, latitude]
+# i18n-const: AIRPORTS
 const AIRPORTS := {
 	"AMS": ["Amsterdam", 4.76, 52.31], "LHR": ["London", -0.45, 51.47],
 	"BCN": ["Barcelona", 2.08, 41.30], "NCE": ["Nice", 7.21, 43.66],
@@ -82,6 +86,7 @@ const SEASONS := [
 
 ## Everything the campaign teaches, in roughly the order it's introduced.
 ## id -> [icon, title, how-to (GRAB / USE are swapped for the players' keys)]
+# i18n-const: MECHANICS
 const MECHANICS := {
 	"serve": ["coffee", "Drinks & snacks", "Press GRAB at the galley to take water, coffee or popcorn, then press GRAB at the passenger's row to serve it."],
 	"bags": ["bag", "Luggage", "A bag that won't fit blocks the aisle. Press GRAB to take it, then GRAB a bin with space."],
@@ -410,8 +415,8 @@ const DEFAULT_SETTINGS := {
 	"fog": true, "particles": 1.0, "weather_fx": true, "aa": 0,
 	# audio
 	"master": 1.0, "music": 0.7, "sfx": 1.0, "voice": 1.0, "ambience": 0.8, "mute_unfocused": true,
-	# gameplay
-	"relaxed": false, "coach": true, "bubble_size": 1.0, "control_hints": "auto",
+	# gameplay ("language": "" follows the system language, else en / nl / de / fr / es)
+	"language": "", "relaxed": false, "coach": true, "bubble_size": 1.0, "control_hints": "auto",
 	# accessibility
 	"shake": 1.0, "flash": 1.0, "colorblind": false, "toggle_hold": false, "game_speed": 1.0, "high_contrast": false,
 	# controls: device -> action -> [[keycode, location], ...] overrides
@@ -430,6 +435,9 @@ var settings := DEFAULT_SETTINGS.duplicate(true)
 
 
 func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--lang="):
+			I18n.forced = a.substr(7)  # dev: screenshot a language without saving it
 	load_progress()
 	apply_settings()
 	# AI crew members (players with "ai": true) get their brains when a flight starts
@@ -482,6 +490,7 @@ func record_result(stars: int, tips: int) -> void:
 
 
 func apply_settings() -> void:
+	I18n.apply(str(settings.get("language", "")))
 	Audio.music_volume = 1.0
 	Audio.sfx_volume = 1.0
 	Audio.set_volumes(settings.master, settings.music, settings.sfx, settings.voice, settings.ambience)

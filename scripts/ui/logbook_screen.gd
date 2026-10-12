@@ -4,6 +4,7 @@ extends Control
 ## per-flight record (best stars, best tips, challenges).
 ## LB/RB (Q, Tab, mouse) switch pages, arrows choose, BACK leaves.
 
+# i18n-keys: name
 const TABS := [
 	{"id": "ach", "name": "Achievements", "icon": "trophy"},
 	{"id": "stats", "name": "Lifetime stats", "icon": "star"},
@@ -29,7 +30,7 @@ var d_extra: VBoxContainer
 
 
 func _ready() -> void:
-	f = MetaUi.frame(self, "LOGBOOK", "trophy", "Every flight, every spill, every triumph.")
+	f = MetaUi.frame(self, tr("LOGBOOK"), "trophy", tr("Every flight, every spill, every triumph."))
 	var got := 0
 	for a in MetaCatalog.ACHIEVEMENTS:
 		if Meta.has_ach(a.id):
@@ -62,8 +63,8 @@ func _ready() -> void:
 	foot.alignment = BoxContainer.ALIGNMENT_CENTER
 	foot.add_theme_constant_override("separation", 30)
 	f.body.add_child(foot)
-	foot.add_child(UiKit.hint_bar([[["LB", "RB"], "Page"], [["@l", "@r", "@u", "@d"], "Choose"], [UiKit.action_keys("back"), "Back"]], 20))
-	var back := MetaUi.button("Done", "", 26)
+	foot.add_child(UiKit.hint_bar([[["LB", "RB"], tr("Page")], [["@l", "@r", "@u", "@d"], tr("Choose")], [UiKit.action_keys("back"), tr("Back")]], 20))
+	var back := MetaUi.button(tr("Done"), "", 26)
 	MetaUi.button_style(back, true)
 	back.gui_input.connect(func(e):
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
@@ -158,10 +159,11 @@ func _page_ach() -> Control:
 		if not got:
 			ic.modulate = Color(0.35, 0.38, 0.5, 0.9)
 		v.add_child(ic)
-		var nm := UiKit.label("???" if secret else a.name, 17, Color.WHITE if got else Color(1, 1, 1, 0.45), 5)
+		var nm := UiKit.label("???" if secret else tr(a.name), 17, Color.WHITE if got else Color(1, 1, 1, 0.45), 5)
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		nm.custom_minimum_size = Vector2(BADGE.x - 14, 0)
+		UiKit.fit_words(nm, BADGE.x - 20)
 		v.add_child(nm)
 		if not got and a.has("stat") and not secret and float(a.n) > 1.0:
 			var bar := Control.new()
@@ -197,7 +199,7 @@ func _page_stats() -> Control:
 		h.add_theme_constant_override("separation", 12)
 		pc.add_child(h)
 		h.add_child(MetaUi.icon_rect(s[2], 34))
-		var l := UiKit.label(s[1], 24, Color(1, 1, 1, 0.8), 5)
+		var l := UiKit.label(tr(s[1]), 24, Color(1, 1, 1, 0.8), 5)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		h.add_child(l)
@@ -225,7 +227,7 @@ func _page_flights() -> Control:
 		h.add_theme_constant_override("separation", 14)
 		pc.add_child(h)
 		h.add_child(UiKit.label("%d" % (i + 1), 28, Color(1, 1, 1, 0.4), 6, true))
-		var nm := UiKit.label(lvl.title if open else "???", 28, Color.WHITE if open else Color(1, 1, 1, 0.4), 6)
+		var nm := UiKit.label(tr(lvl.title) if open else "???", 28, Color.WHITE if open else Color(1, 1, 1, 0.4), 6)
 		nm.custom_minimum_size = Vector2(300, 0)
 		nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		h.add_child(nm)
@@ -290,29 +292,29 @@ func _detail_ach() -> void:
 	var a: Dictionary = c.ach
 	d_icon.texture = MetaUi.icon("secret" if c.secret else a.icon)
 	d_icon.modulate = Color.WHITE if c.got else Color(0.5, 0.52, 0.62)
-	d_title.text = "Hidden achievement" if c.secret else a.name
+	d_title.text = tr("Hidden achievement") if c.secret else tr(a.name)
 	d_title.label_settings.font_color = UiKit.GOLD if c.got else Color.WHITE
 	if c.got:
 		var when := Time.get_date_string_from_unix_time(int(Meta.data.ach.get(a.id, 0)))
-		d_sub.text = "UNLOCKED  %s" % when
+		d_sub.text = tr("UNLOCKED  %s") % when
 		d_sub.label_settings.font_color = Color("7fe08a")
 	else:
-		d_sub.text = "LOCKED"
+		d_sub.text = tr("LOCKED")
 		d_sub.label_settings.font_color = Color(1, 1, 1, 0.45)
-	d_text.text = "Keep flying to find out..." if c.secret else a.desc
+	d_text.text = tr("Keep flying to find out...") if c.secret else tr(a.desc)
 	if not c.secret and a.has("stat") and not c.got and float(a.n) > 1.0:
-		d_extra.add_child(UiKit.label("Progress: %s / %s" % [MetaCatalog.fmt(int(Meta.stat(a.stat))), MetaCatalog.fmt(int(a.n))], 24, Color("7fd0ff"), 5))
+		d_extra.add_child(UiKit.label(tr("Progress: %s / %s") % [MetaCatalog.fmt(int(Meta.stat(a.stat))), MetaCatalog.fmt(int(a.n))], 24, Color("7fd0ff"), 5))
 	var r := HBoxContainer.new()
 	r.add_theme_constant_override("separation", 8)
 	r.add_child(MetaUi.icon_rect("miles", 34))
-	r.add_child(UiKit.label("+%s Air Miles" % MetaCatalog.fmt(int(a.get("miles", 0))), 26, UiKit.GOLD, 6))
+	r.add_child(UiKit.label(tr("+%s Air Miles") % MetaCatalog.fmt(int(a.get("miles", 0))), 26, UiKit.GOLD, 6))
 	d_extra.add_child(r)
 	if a.has("item") and not c.secret:
 		var it := MetaCatalog.item(a.item)
 		var r2 := HBoxContainer.new()
 		r2.add_theme_constant_override("separation", 8)
 		r2.add_child(MetaUi.icon_rect("shirt", 34))
-		r2.add_child(UiKit.label("Unlocks: %s" % it.get("name", "?"), 26, MetaUi.rarity_color(it.get("rarity", "common")), 6))
+		r2.add_child(UiKit.label(tr("Unlocks: %s") % tr(it.get("name", "?")), 26, MetaUi.rarity_color(it.get("rarity", "common")), 6))
 		d_extra.add_child(r2)
 
 
@@ -322,13 +324,13 @@ func _detail_stats() -> void:
 	d_title.text = Meta.airline_name()
 	d_title.label_settings.font_color = UiKit.GOLD
 	var lv := Meta.airline_level()
-	d_sub.text = "LEVEL %d  ·  %s" % [lv, MetaCatalog.level_title(lv).to_upper()]
+	d_sub.text = tr("LEVEL %d  ·  %s") % [lv, MetaCatalog.level_title(lv).to_upper()]
 	d_sub.label_settings.font_color = Color("7fd0ff")
-	d_text.text = "%d flights flown, %s on duty.\n\nAir Miles in the bank: %s\nEarned in total: %s" % [
+	d_text.text = tr("%d flights flown, %s on duty.\n\nAir Miles in the bank: %s\nEarned in total: %s") % [
 		int(Meta.stat("flights")), MetaUi.fmt_time(Meta.stat("playtime")), MetaCatalog.fmt(Meta.miles()), MetaCatalog.fmt(Meta.lifetime())]
-	d_extra.add_child(UiKit.label("Campaign stars: %d / %d" % [Game.total_stars(), Game.LEVELS.size() * 3], 26, UiKit.GOLD, 6))
-	d_extra.add_child(UiKit.label("Challenges: %d / %d" % [Meta.challenges_completed(), Game.LEVELS.size() * 3], 26, Color("7fe08a"), 6))
-	d_extra.add_child(UiKit.label("Locker items: %d  ·  Upgrades: %d" % [Meta.owned_count(), Meta.total_upgrades()], 24, Color(1, 1, 1, 0.7), 5))
+	d_extra.add_child(UiKit.label(tr("Campaign stars: %d / %d") % [Game.total_stars(), Game.LEVELS.size() * 3], 26, UiKit.GOLD, 6))
+	d_extra.add_child(UiKit.label(tr("Challenges: %d / %d") % [Meta.challenges_completed(), Game.LEVELS.size() * 3], 26, Color("7fe08a"), 6))
+	d_extra.add_child(UiKit.label(tr("Locker items: %d  ·  Upgrades: %d") % [Meta.owned_count(), Meta.total_upgrades()], 24, Color(1, 1, 1, 0.7), 5))
 
 
 func _detail_flight() -> void:
@@ -338,12 +340,12 @@ func _detail_flight() -> void:
 	var lvl: Dictionary = c.lvl
 	d_icon.texture = MetaUi.icon("plane" if c.open else "lock")
 	d_icon.modulate = Game.PLANES[lvl.plane].livery.lightened(0.3) if c.open else Color.WHITE
-	d_title.text = lvl.title if c.open else "Locked flight"
+	d_title.text = tr(lvl.title) if c.open else tr("Locked flight")
 	d_title.label_settings.font_color = UiKit.GOLD
-	d_sub.text = "%s > %s  ·  %s" % [lvl.from, lvl.to, str(Game.PLANES[lvl.plane].name).to_upper()]
+	d_sub.text = "%s > %s  ·  %s" % [lvl.from, lvl.to, tr(Game.PLANES[lvl.plane].name).to_upper()]
 	d_sub.label_settings.font_color = Color("7fd0ff")
-	d_text.text = lvl.get("blurb", "") if c.open else "Earn a star on the previous flight to unlock it."
-	d_extra.add_child(UiKit.label("CHALLENGES", 20, Color(UiKit.GOLD, 0.8), 0, true))
+	d_text.text = tr(lvl.get("blurb", "")) if c.open else tr("Earn a star on the previous flight to unlock it.")
+	d_extra.add_child(UiKit.label(tr("CHALLENGES"), 20, Color(UiKit.GOLD, 0.8), 0, true))
 	var flags: Array = Meta.challenge_flags(lvl)
 	var cl := Challenges.for_level(lvl)
 	for i in cl.size():

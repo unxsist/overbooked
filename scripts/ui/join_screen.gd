@@ -65,9 +65,9 @@ func _ready() -> void:
 	rh.add_theme_constant_override("separation", 18)
 	ribbon.add_child(rh)
 	rh.add_child(UiKit.icon_rect("captain", 60))
-	rh.add_child(UiKit.shadowed("CREW CHECK-IN", 76, UiKit.CREAM, 14))
+	rh.add_child(UiKit.fit(UiKit.shadowed(tr("CREW CHECK-IN"), 76, UiKit.CREAM, 14), 1000.0))
 	rh.add_child(UiKit.icon_rect("bag", 60))
-	var sub := UiKit.label("Up to 4 flight attendants. Grab a uniform!", 30, Color.WHITE, 10)
+	var sub := UiKit.label(tr("Up to 4 flight attendants. Grab a uniform!"), 30, Color.WHITE, 10)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	top.add_child(sub)
 	sub_label = sub
@@ -109,15 +109,19 @@ func _ready() -> void:
 	bh.alignment = BoxContainer.ALIGNMENT_CENTER
 	ready_banner.add_child(bh)
 	bh.add_child(UiKit.icon_rect("check", 48))
-	bh.add_child(UiKit.label("READY!", 46, UiKit.INK, 0, true))
-	bh.add_child(UiKit.label("Press", 36, UiKit.INK))
+	bh.add_child(UiKit.label(tr("READY!"), 46, UiKit.INK, 0, true))
+	# one sentence for translators; the keycaps go where {keys} is
+	var press_parts := tr("Press {keys} to continue").split("{keys}")
+	if press_parts[0].strip_edges() != "":
+		bh.add_child(UiKit.label(press_parts[0].strip_edges(), 36, UiKit.INK))
 	ready_keys = HBoxContainer.new()
 	ready_keys.add_theme_constant_override("separation", 8)
 	bh.add_child(ready_keys)
-	bh.add_child(UiKit.label("to continue", 36, UiKit.INK))
+	if press_parts.size() > 1 and press_parts[1].strip_edges() != "":
+		bh.add_child(UiKit.label(press_parts[1].strip_edges(), 36, UiKit.INK))
 	ready_banner.visible = false
-	var hints := UiKit.hint_bar([[UiKit.action_keys("grab"), "Join / continue"], [UiKit.action_keys("use"), "Add / remove AI crew"],
-		[["@l", "@r"], "Pick seat"], [["@u", "@d"], "AI skill"], [UiKit.action_keys("back"), "Leave"]], 22)
+	var hints := UiKit.hint_bar([[UiKit.action_keys("grab"), tr("Join / continue")], [UiKit.action_keys("use"), tr("Add / remove AI crew")],
+		[["@l", "@r"], tr("Pick seat")], [["@u", "@d"], tr("AI skill")], [UiKit.action_keys("back"), tr("Leave")]], 22)
 	hints.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	hints.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	hints.offset_top = -66
@@ -174,7 +178,7 @@ func _refresh() -> void:
 		else:
 			_fill_empty(pc, i)
 	var solo := Game.players.size() == 1 and Game.human_players().size() == 1
-	sub_label.text = "Playing solo? Add an AI crew member to lend a hand!" if solo else "Up to 4 flight attendants. Grab a uniform!"
+	sub_label.text = tr("Playing solo? Add an AI crew member to lend a hand!") if solo else tr("Up to 4 flight attendants. Grab a uniform!")
 	sub_label.label_settings.font_color = UiKit.GOLD if solo else Color.WHITE
 	# ready banner (only humans can press continue)
 	_clear(ready_keys)
@@ -218,7 +222,7 @@ func _fill_joined(pc: PanelContainer, i: int, p: Dictionary) -> void:
 	badge.add_child(UiKit.label("P%d" % (i + 1), 30, c.darkened(0.3), 0, true))
 	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hh.add_child(badge)
-	var nm := UiKit.label(Game.PLAYER_NAMES[p.color].to_upper(), 44, Color.WHITE, 10, true)
+	var nm := UiKit.label(tr(Game.PLAYER_NAMES[p.color]).to_upper(), 44, Color.WHITE, 10, true)
 	nm.label_settings.outline_color = c.darkened(0.55)
 	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hh.add_child(nm)
@@ -233,7 +237,7 @@ func _fill_joined(pc: PanelContainer, i: int, p: Dictionary) -> void:
 	var dev := UiKit.label(InputHub.device_label(p.device), 24, Color(1, 1, 1, 0.6), 0)
 	dev.clip_text = true
 	bv.add_child(dev)
-	for a in [["grab", "Grab / serve"], ["use", "Use (hold)"], ["dash", "Dash"]]:
+	for a in [["grab", tr("Grab / serve")], ["use", tr("Use (hold)")], ["dash", tr("Dash")]]:
 		var r := HBoxContainer.new()
 		r.add_theme_constant_override("separation", 12)
 		var kc := UiKit.keycap(InputHub.hint(p.device, a[0]), 22)
@@ -260,10 +264,10 @@ func _fill_empty(pc: PanelContainer, i: int) -> void:
 	seat.modulate = Color(1, 1, 1, 0.35)
 	seat.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(seat)
-	var l := UiKit.label("P%d  -  open seat" % (i + 1), 24, Color(1, 1, 1, 0.6), 0, true)
+	var l := UiKit.label(tr("P%d  -  open seat") % (i + 1), 24, Color(1, 1, 1, 0.6), 0, true)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(l)
-	var press := UiKit.label("Press to join!", 38, UiKit.CREAM, 10)
+	var press := UiKit.label(tr("Press to join!"), 38, UiKit.CREAM, 10)
 	press.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(press)
 	_pulse.append(press)
@@ -284,13 +288,13 @@ func _fill_empty(pc: PanelContainer, i: int) -> void:
 		var add := HBoxContainer.new()
 		add.alignment = BoxContainer.ALIGNMENT_CENTER
 		add.add_theme_constant_override("separation", 8)
-		add.add_child(UiKit.label("or", 22, Color(1, 1, 1, 0.55)))
+		add.add_child(UiKit.label(tr("or"), 22, Color(1, 1, 1, 0.55)))
 		var uk := UiKit.action_keys("use")
 		for k in uk.size():
 			if k > 0:
 				add.add_child(UiKit.label("/", 22, Color(1, 1, 1, 0.4)))
 			add.add_child(UiKit.keycap(uk[k], 22))
-		add.add_child(UiKit.label("Add AI crew", 26, UiKit.GOLD, 8, true))
+		add.add_child(UiKit.fit(UiKit.label(tr("Add AI crew"), 26, UiKit.GOLD, 8, true), 250.0))
 		v.add_child(add)
 
 
@@ -515,7 +519,7 @@ func _fill_ai(pc: PanelContainer, i: int, p: Dictionary) -> void:
 	badge.add_child(UiKit.label("P%d" % (i + 1), 30, c.darkened(0.3), 0, true))
 	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hh.add_child(badge)
-	var nm := UiKit.label(Game.PLAYER_NAMES[p.color].to_upper(), 44, Color.WHITE, 10, true)
+	var nm := UiKit.label(tr(Game.PLAYER_NAMES[p.color]).to_upper(), 44, Color.WHITE, 10, true)
 	nm.label_settings.outline_color = c.darkened(0.55)
 	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hh.add_child(nm)
@@ -527,7 +531,7 @@ func _fill_ai(pc: PanelContainer, i: int, p: Dictionary) -> void:
 	x.add_theme_stylebox_override("panel", UiKit.box(Color(0, 0, 0, 0.25), 8, Color(1, 1, 1, 0.5), 2, 6))
 	x.mouse_filter = Control.MOUSE_FILTER_STOP
 	x.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	x.tooltip_text = "Remove AI crew member"
+	x.tooltip_text = tr("Remove AI crew member")
 	x.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var xl := UiKit.label("X", 24, Color.WHITE, 4, true)
 	xl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -545,7 +549,7 @@ func _fill_ai(pc: PanelContainer, i: int, p: Dictionary) -> void:
 	bv.add_theme_constant_override("separation", 10)
 	bv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	body.add_child(bv)
-	bv.add_child(UiKit.label("AI crew member  -  skill", 24, Color(1, 1, 1, 0.6), 0))
+	bv.add_child(UiKit.label(tr("AI crew member  -  skill"), 24, Color(1, 1, 1, 0.6), 0))
 	# skill picker: three chips, click or up/down
 	var chips := HBoxContainer.new()
 	chips.add_theme_constant_override("separation", 8)
@@ -563,7 +567,7 @@ func _fill_ai(pc: PanelContainer, i: int, p: Dictionary) -> void:
 		chip.mouse_filter = Control.MOUSE_FILTER_STOP
 		chip.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var cl := UiKit.label(String(info.name).to_upper(), 24, UiKit.INK if on else Color(1, 1, 1, 0.7), 0, true)
+		var cl := UiKit.label(tr(String(info.name)).to_upper(), 24, UiKit.INK if on else Color(1, 1, 1, 0.7), 0, true)
 		cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		chip.add_child(cl)
 		chip.gui_input.connect(func(e):
@@ -571,7 +575,7 @@ func _fill_ai(pc: PanelContainer, i: int, p: Dictionary) -> void:
 				cursor = i
 				_set_skill(i, s2))
 		chips.add_child(chip)
-	var desc := UiKit.label(CrewAI.skill_info(skill).desc, 22, Color(1, 1, 1, 0.85), 0)
+	var desc := UiKit.label(tr(String(CrewAI.skill_info(skill).desc)), 22, Color(1, 1, 1, 0.85), 0)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD
 	bv.add_child(desc)
 	if sel:
@@ -579,11 +583,11 @@ func _fill_ai(pc: PanelContainer, i: int, p: Dictionary) -> void:
 		hint.add_theme_constant_override("separation", 6)
 		hint.add_child(UiKit.keycap("@u", 18))
 		hint.add_child(UiKit.keycap("@d", 18))
-		hint.add_child(UiKit.label("skill   ", 20, Color(1, 1, 1, 0.75)))
+		hint.add_child(UiKit.label(tr("skill") + "   ", 20, Color(1, 1, 1, 0.75)))
 		var uk := UiKit.action_keys("use")
 		for k in uk.size():
 			if k > 0:
 				hint.add_child(UiKit.label("/", 18, Color(1, 1, 1, 0.4)))
 			hint.add_child(UiKit.keycap(uk[k], 18))
-		hint.add_child(UiKit.label("remove", 20, Color(1, 1, 1, 0.75)))
+		hint.add_child(UiKit.label(tr("remove"), 20, Color(1, 1, 1, 0.75)))
 		bv.add_child(hint)

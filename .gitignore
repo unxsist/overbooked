@@ -5,3 +5,4 @@ export/
 video_tmp/
 docs/video/
 *.avi
+assets/i18n/*.translation

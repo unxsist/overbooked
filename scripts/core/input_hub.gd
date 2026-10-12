@@ -208,16 +208,16 @@ func rumble(device: String, weak: float, strong: float, dur: float) -> void:
 
 func device_label(device: String) -> String:
 	match device:
-		"kb0": return "Keyboard (WASD)"
-		"kb1": return "Keyboard (Arrows / IJKL)"
+		"kb0": return tr("Keyboard (WASD)")
+		"kb1": return tr("Keyboard (Arrows / IJKL)")
 	if device.begins_with("bot"):
-		return "Gamepad %d" % (int(device.substr(3)) + 1)
+		return tr("Gamepad %d") % (int(device.substr(3)) + 1)
 	if device.begins_with("ai"):
-		return "AI crew member"
+		return tr("AI crew member")
 	if device.begins_with("pad"):
 		var j := int(device.substr(3))
 		var n := Input.get_joy_name(j)
-		return n if n != "" else "Gamepad %d" % (j + 1)
+		return n if n != "" else tr("Gamepad %d") % (j + 1)
 	return device
 
 

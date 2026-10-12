@@ -15,7 +15,7 @@ func setup(entries: Array, mode: String, rows: int, highlight_ts := 0.0, p_light
 	for c in get_children():
 		c.queue_free()
 	if entries.is_empty():
-		var l := UiKit.label("No runs yet. Be the first on the board!", font_size, _dim(), 0)
+		var l := UiKit.label(tr("No runs yet. Be the first on the board!"), font_size, _dim(), 0)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.custom_minimum_size = Vector2(0, font_size * 2.2)
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -86,9 +86,9 @@ func _row(i: int, e: Dictionary, mode: String, hl: bool) -> PanelContainer:
 			cr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			cr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			crew_box.add_child(cr)
-			names.append(str(m[0]))
+			names.append(tr(str(m[0])))
 	var n := int(e.get("size", crew.size()))
-	var cl := UiKit.label(" %d crew" % n if n != 1 else " solo", font_size - 4, _dim())
+	var cl := UiKit.label(" " + (tr("%d crew") % n if n != 1 else tr("solo")), font_size - 4, _dim())
 	cl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	crew_box.add_child(cl)
 	crew_box.tooltip_text = ", ".join(names)
@@ -96,7 +96,7 @@ func _row(i: int, e: Dictionary, mode: String, hl: bool) -> PanelContainer:
 	# detail
 	var detail := ""
 	if mode == "endless":
-		detail = "Wave %d  %s" % [int(e.get("wave", 0)), Modes.fmt_clock(float(e.get("time", 0.0)))]
+		detail = tr("Wave %d  %s") % [int(e.get("wave", 0)), Modes.fmt_clock(float(e.get("time", 0.0)))]
 	else:
 		detail = str(e.get("route", ""))
 	var dl := UiKit.label(detail, font_size - 4, _ink())

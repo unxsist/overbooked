@@ -54,7 +54,7 @@ func grab(att) -> bool:
 	att.hold_item(it)
 	Audio.play("bark" if kind == "dog" else "chicken", -2.0)
 	FX.burst(flight.world, global_position + Vector3.UP * 0.5, "sparkle" if kind == "dog" else "smoke")
-	flight.popup("Gotcha!", global_position + Vector3.UP * 1.0, Color("7fe08a"))
+	flight.popup(tr("Gotcha!"), global_position + Vector3.UP * 1.0, Color("7fe08a"))
 	flight.events.dog_caught()
 	remove_from_group("interactable")
 	queue_free()

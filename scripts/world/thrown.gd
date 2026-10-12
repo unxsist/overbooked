@@ -53,7 +53,7 @@ func _physics_process(dt: float) -> void:
 					if p:
 						p.fulfill(item.kind)
 						flight.add_tips(3, p.global_position + Vector3.UP * 2.2, "Trick shots")
-						flight.popup("Nice throw!", p.global_position + Vector3.UP * 2.4, Color("7fd0ff"))
+						flight.popup(tr("Nice throw!"), p.global_position + Vector3.UP * 2.4, Color("7fd0ff"))
 						FX.burst(flight.world, p.global_position + Vector3.UP * 1.3, "stars", 6)
 						item.queue_free()
 						queue_free()
@@ -67,7 +67,7 @@ func _caught_by(a: Node) -> void:
 	a.hold_item(item)
 	Audio.play("catch", -4.0, 0.1)
 	FX.burst(flight.world, a.global_position + Vector3.UP * 1.0, "sparkle")
-	flight.popup("Catch!", a.global_position + Vector3.UP * 1.8, Color("7fe08a"))
+	flight.popup(tr("Catch!"), a.global_position + Vector3.UP * 1.8, Color("7fe08a"))
 	queue_free()
 
 

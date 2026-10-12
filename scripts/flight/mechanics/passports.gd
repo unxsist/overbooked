@@ -80,7 +80,7 @@ func _physics_process(dt: float) -> void:
 		if is_instance_valid(it2) and it2.is_inside_tree() and not _found.has(it2) and any_crew_near(it2.global_position, 2.2):
 			_found[it2] = true
 			Audio.play("ui_confirm", -10.0, 0.1)
-			popup("A passport!", it2.global_position + Vector3.UP * 1.2, Color("ffd76a"))
+			popup(tr("A passport!"), it2.global_position + Vector3.UP * 1.2, Color("ffd76a"))
 
 
 func _held(it: Item) -> bool:
@@ -94,12 +94,12 @@ func _arrive(p: Passenger) -> void:
 	p.state = "mech_wait"
 	p.rig.speed = 0.0
 	waiters.append(p)
-	set_req(p, "passport", {"on_expire": _offload.bind(p), "title": "No passport!", "hint": "It's on board somewhere. Find it!"})
+	set_req(p, "passport", {"on_expire": _offload.bind(p), "title": tr("No passport!"), "hint": tr("It's on board somewhere. Find it!")})
 	p.request.total *= 1.0 if flight.attendants.size() > 1 else 1.25
 	p.request.time = p.request.total
 	p.rig.react("shock", 1.4, "flail", false, 1.0)
 	Audio.play("gasp", -6.0, 0.1)
-	popup("My passport?! It was RIGHT here!", head(p, 2.1), Color("ffd76a"))
+	popup(tr("My passport?! It was RIGHT here!"), head(p, 2.1), Color("ffd76a"))
 	if waiters.size() == 1 and _items.is_empty():
 		get_tree().create_timer(1.5).timeout.connect(func(): Audio.voice("pa_passport"))
 	_hide_passport(p)
@@ -130,7 +130,7 @@ func _offload(p: Passenger) -> bool:
 	flight.add_anger(6.0)
 	flight.failed_count += 1
 	flight.request_missed.emit(p, "passport")
-	popup("Offloaded! No passport, no flight.", head(p, 2.1), Color("e8433f"))
+	popup(tr("Offloaded! No passport, no flight."), head(p, 2.1), Color("e8433f"))
 	Audio.play("hmph", -4.0, 0.1)
 	p.rig.react("angry", 1.5, "", true, 1.0)
 	_remove_item(p)
@@ -175,7 +175,7 @@ func pax_grab(p: Passenger, att) -> bool:
 	var frac: float = clampf(p.request.time / p.request.total, 0.0, 1.0) if not p.request.is_empty() else 0.5
 	p.clear_request()
 	flight.served(p, "passport", frac)
-	popup("My passport! Thank you!", head(p, 2.1), Color("7fe08a"))
+	popup(tr("My passport! Thank you!"), head(p, 2.1), Color("7fe08a"))
 	p.rig.react("love", 1.2, "cheer", false, 1.4)
 	p.mech_owner = null
 	p.state = "walk_in"
@@ -185,7 +185,7 @@ func pax_grab(p: Passenger, att) -> bool:
 
 func pax_prompts(p: Passenger, att) -> Array:
 	if pax_can_target(p, att):
-		return [["grab", "Return the passport"]]
+		return [["grab", tr("Return the passport")]]
 	return []
 
 
@@ -197,7 +197,7 @@ func tags() -> Array:
 		var it: Item = _items[p]
 		if is_instance_valid(it) and it.is_inside_tree() and _found.has(it) and not _held(it):
 			out.append({"key": it, "pos": it.global_position + Vector3.UP * 0.55, "icon": "passport",
-				"title": "Passport!", "hint": "GRAB it, bring it to the door", "cat": "trouble"})
+				"title": tr("Passport!"), "hint": tr("GRAB it, bring it to the door"), "cat": "trouble"})
 	return out
 
 

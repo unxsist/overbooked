@@ -5,6 +5,8 @@ extends Mech
 ## stuck behind the trolley, of course).
 
 const GUARD_R := 0.6
+# i18n-const: LABEL
+# i18n: "Captain's gratitude"
 const LABEL := "Captain's loo break: guard the cockpit (red spot)!"
 
 var captain: Passenger = null
@@ -52,7 +54,7 @@ func _start() -> bool:
 	flight.world.add_child(guard_icon)
 	Audio.voice("pa_pilot_break")
 	Audio.play("call_bell", -2.0, 0.0)
-	flight.hud.banner("CAPTAIN'S LOO BREAK!", "Guard the cockpit door + keep a loo free")
+	flight.hud.banner(tr("CAPTAIN'S LOO BREAK!"), tr("Guard the cockpit door + keep a loo free"))
 	flight.events.event_label = LABEL
 	return true
 
@@ -83,7 +85,7 @@ func _spawn_captain() -> void:
 	if cabin.pilots.size() > 0:
 		cabin.pilots[0].visible = false
 	Audio.play("door", -8.0)
-	popup("Back in five!", head(p, 2.1), Color("ffd76a"))
+	popup(tr("Back in five!"), head(p, 2.1), Color("ffd76a"))
 	# around the docked trolley, then down the aisle
 	_path = [Vector3(1.15, 0, 0.8), Vector3(cabin.galley - 1.0, 0, 0.8), Vector3(cabin.row_x(0) - 0.5, 0, 0), Vector3(cabin.rear0 + 0.15, 0, 0)]
 
@@ -100,7 +102,7 @@ func _physics_process(dt: float) -> void:
 		"wait_guard":
 			if g or _t > 14.0:
 				if not g:
-					popup("I can't hold it any longer!", guard_pos + Vector3(0, 2.2, 0), Color("ff7a6a"))
+					popup(tr("I can't hold it any longer!"), guard_pos + Vector3(0, 2.2, 0), Color("ff7a6a"))
 				_spawn_captain()
 				stage = "to_loo"
 		"to_loo", "back":
@@ -115,7 +117,7 @@ func _physics_process(dt: float) -> void:
 				_loo_clean = false
 				flight.add_anger(5.0)
 				Audio.play("hmph", -2.0, 0.0)
-				popup("This lavatory is a DISGRACE!", head(captain, 2.2), Color("e8433f"))
+				popup(tr("This lavatory is a DISGRACE!"), head(captain, 2.2), Color("e8433f"))
 		"in_loo":
 			if _t > 3.6:
 				_toilet.leave()
@@ -125,7 +127,7 @@ func _physics_process(dt: float) -> void:
 				stage = "back"
 				_path = [Vector3(cabin.rear0 + 0.15, 0, 0), Vector3(cabin.row_x(0) - 0.5, 0, 0), Vector3(cabin.galley - 1.0, 0, 0.8),
 					Vector3(1.15, 0, 0.8), Vector3(0.5, 0, 0), Vector3(-0.6, 0, 0)]
-				popup("Much better.", head(captain, 2.1), Color("7fe08a"))
+				popup(tr("Much better."), head(captain, 2.1), Color("7fe08a"))
 	# the cockpit door must be guarded while he's out of the flight deck
 	if stage in ["to_loo", "wait_loo", "in_loo", "back"]:
 		if not g:
@@ -135,10 +137,10 @@ func _physics_process(dt: float) -> void:
 			if _warn_t <= 0.0:
 				_warn_t = 3.5
 				Audio.play("smoke_alarm", -14.0, 0.0)
-				popup("Cockpit unguarded!", guard_pos + Vector3(0, 2.0, 0), Color("e8433f"))
+				popup(tr("Cockpit unguarded!"), guard_pos + Vector3(0, 2.0, 0), Color("e8433f"))
 		# blocked by the trolley: everyone hears about it
 		if captain and captain.blocked_time > 2.5 and int(_t * 10) % 40 == 0:
-			popup("Excuse me, CAPTAIN coming through!", head(captain, 2.2), Color("ffd76a"))
+			popup(tr("Excuse me, CAPTAIN coming through!"), head(captain, 2.2), Color("ffd76a"))
 
 
 func _walk(dt: float) -> void:
@@ -177,9 +179,9 @@ func _finish() -> void:
 	var pos := guard_pos + Vector3(0, 2.0, 0)
 	if g_ok:
 		flight.add_tips(30, pos, "Captain's gratitude")
-		popup("Thanks for holding the fort, crew!", pos + Vector3.UP * 0.4, Color("7fe08a"))
+		popup(tr("Thanks for holding the fort, crew!"), pos + Vector3.UP * 0.4, Color("7fe08a"))
 	else:
-		popup("Who left the cockpit unguarded?!", pos + Vector3.UP * 0.4, Color("e8433f"))
+		popup(tr("Who left the cockpit unguarded?!"), pos + Vector3.UP * 0.4, Color("e8433f"))
 	if _loo_clean:
 		flight.add_tips(10, pos, "Captain's gratitude")
 	if cabin.pilots.size() > 0:
@@ -223,19 +225,19 @@ func tags() -> Array:
 	var out: Array = []
 	if not guarded():
 		out.append({"key": "guardspot", "pos": guard_pos + Vector3.UP * 1.2, "icon": "guardspot",
-			"title": "Guard the cockpit!", "hint": "Stand here until he's back", "cat": "trouble",
+			"title": tr("Guard the cockpit!"), "hint": tr("Stand here until he's back"), "cat": "trouble",
 			"urgent": stage != "wait_guard"})
 	if stage in ["to_loo", "wait_loo"]:
 		for t in cabin.toilets:
 			if t.dirty or t.occupant:
 				out.append({"key": "cptloo%d" % t.get_instance_id(), "pos": t.global_position + Vector3.UP * 2.1, "icon": "captain",
-					"title": "Captain needs this loo!", "hint": "Hold USE to clean" if t.dirty else "Occupied...", "cat": "info"})
+					"title": tr("Captain needs this loo!"), "hint": tr("Hold USE to clean") if t.dirty else tr("Occupied..."), "cat": "info"})
 				break
 	return out
 
 
 func objective() -> String:
-	return "Stand on the red guard spot + keep a loo clean for the captain"
+	return tr("Stand on the red guard spot + keep a loo clean for the captain")
 
 
 func coach_trigger(id: String) -> Variant:

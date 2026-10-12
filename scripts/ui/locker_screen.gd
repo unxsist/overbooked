@@ -41,7 +41,7 @@ var _shake := 0.0
 func _ready() -> void:
 	thumbs = MetaThumbs.new()
 	add_child(thumbs)
-	f = MetaUi.frame(self, "CREW LOCKER", "shirt", "Dress your crew. Paint your planes.")
+	f = MetaUi.frame(self, tr("CREW LOCKER"), "shirt", tr("Dress your crew. Paint your planes."))
 	_shown_miles = Meta.miles()
 	miles_chip = MetaUi.miles_chip(Meta.miles())
 	f.head.add_child(MetaUi.level_chip(Meta.lifetime()))
@@ -60,10 +60,10 @@ func _ready() -> void:
 	foot.alignment = BoxContainer.ALIGNMENT_CENTER
 	foot.add_theme_constant_override("separation", 30)
 	f.body.add_child(foot)
-	foot.add_child(UiKit.hint_bar([[["LB", "RB"], "Category"], [["@l", "@r", "@u", "@d"], "Choose"],
-		[UiKit.action_keys("grab"), "Buy / equip"], [UiKit.action_keys("use"), "Next crew member"],
-		[UiKit.action_keys("back"), "Back"]], 20))
-	var back := MetaUi.button("Done", "", 26)
+	foot.add_child(UiKit.hint_bar([[["LB", "RB"], tr("Category")], [["@l", "@r", "@u", "@d"], tr("Choose")],
+		[UiKit.action_keys("grab"), tr("Buy / equip")], [UiKit.action_keys("use"), tr("Next crew member")],
+		[UiKit.action_keys("back"), tr("Back")]], 20))
+	var back := MetaUi.button(tr("Done"), "", 26)
 	MetaUi.button_style(back, true)
 	back.gui_input.connect(func(e):
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
@@ -99,7 +99,7 @@ func _build_left() -> Control:
 		var c := PanelContainer.new()
 		c.mouse_filter = Control.MOUSE_FILTER_STOP
 		c.custom_minimum_size = Vector2(112, 0)
-		var l := UiKit.label("P%d %s" % [i + 1, Game.PLAYER_NAMES[i]], 22, Color.WHITE, 6, true)
+		var l := UiKit.label("P%d %s" % [i + 1, tr(Game.PLAYER_NAMES[i])], 22, Color.WHITE, 6, true)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		c.add_child(l)
 		var idx := i
@@ -108,7 +108,7 @@ func _build_left() -> Control:
 				_set_crew(idx))
 		crew_row.add_child(c)
 		crew_chips.append({"node": c, "label": l})
-	airline_note = UiKit.label("Airline-wide: every flight uses this", 22, Color(1, 1, 1, 0.55), 6)
+	airline_note = UiKit.label(tr("Airline-wide: every flight uses this"), 22, Color(1, 1, 1, 0.55), 6)
 	airline_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(airline_note)
 	return v
@@ -160,7 +160,7 @@ func _build_detail() -> Control:
 	d_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	d_status.custom_minimum_size = Vector2(380, 0)
 	v.add_child(d_status)
-	d_btn = MetaUi.button("Equip", "check", 32)
+	d_btn = MetaUi.button(tr("Equip"), "check", 32)
 	d_btn.gui_input.connect(func(e):
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 			_activate())
@@ -229,7 +229,8 @@ func _add_card(id: String) -> void:
 	th.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	th.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(th)
-	var nm := UiKit.label(it.name, 17 if str(it.name).length() > 13 else 19, Color.WHITE, 5)
+	var item_name := tr(it.name)
+	var nm := UiKit.fit(UiKit.label(item_name, 19, Color.WHITE, 5), CARD.x - 22, 0.68)
 	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	nm.clip_text = true
 	nm.custom_minimum_size = Vector2(CARD.x - 16, 0)
@@ -286,15 +287,15 @@ func _refresh(new_preview := false) -> void:
 			stl.remove_child(ch)
 			ch.queue_free()
 		if c.id == eq:
-			stl.add_child(MetaUi.badge("EQUIPPED", Color("5ccb6b"), UiKit.INK, 15))
+			stl.add_child(MetaUi.badge(tr("EQUIPPED"), Color("5ccb6b"), UiKit.INK, 15))
 		elif state == "owned":
-			stl.add_child(UiKit.label("OWNED", 16, Color(1, 1, 1, 0.6), 4, true))
+			stl.add_child(UiKit.label(tr("OWNED"), 16, Color(1, 1, 1, 0.6), 4, true))
 		elif state == "ach":
 			stl.add_child(MetaUi.icon_rect("trophy", 22))
-			stl.add_child(UiKit.label("REWARD", 16, Color("ffb02e"), 4, true))
+			stl.add_child(UiKit.label(tr("REWARD"), 16, Color("ffb02e"), 4, true))
 		elif state == "level":
 			stl.add_child(MetaUi.icon_rect("lock", 22))
-			stl.add_child(UiKit.label("LVL %d" % int(it.get("lvl", 1)), 18, Color("7fd0ff"), 4, true))
+			stl.add_child(UiKit.label(tr("LVL %d") % int(it.get("lvl", 1)), 18, Color("7fd0ff"), 4, true))
 		else:
 			stl.add_child(MetaUi.icon_rect("miles", 22))
 			stl.add_child(UiKit.label(MetaCatalog.fmt(int(it.price)), 20, UiKit.GOLD if state == "buy" else Color("ff8a7a"), 5))
@@ -332,43 +333,46 @@ func _update_detail() -> void:
 	var id: String = items[sel]
 	var it := MetaCatalog.item(id)
 	var rc := MetaUi.rarity_color(it.rarity)
-	d_name.text = it.name
+	d_name.text = tr(it.name)
 	d_name.label_settings.font_color = rc.lightened(0.2) if it.rarity != "default" else Color.WHITE
 	for ch in d_badges.get_children():
 		d_badges.remove_child(ch)
 		ch.queue_free()
-	d_badges.add_child(MetaUi.badge(MetaCatalog.RARITY[it.rarity].name.to_upper(), rc))
-	d_badges.add_child(MetaUi.badge(_slot().name.to_upper(), Color(1, 1, 1, 0.15), Color.WHITE))
-	var desc: String = it.desc
+	d_badges.add_child(MetaUi.badge(tr(MetaCatalog.RARITY[it.rarity].name).to_upper(), rc))
+	d_badges.add_child(MetaUi.badge(tr(_slot().name).to_upper(), Color(1, 1, 1, 0.15), Color.WHITE))
+	var desc: String = tr(it.desc)
 	if it.has("airline"):
-		desc += "\n\nHull lettering: %s" % it.airline
+		desc += "\n\n" + tr("Hull lettering: %s") % it.airline
 	d_desc.text = desc
 	var state := Meta.item_state(id)
 	var slot: String = _slot().id
 	var eq := Meta.equipped(slot, crew) == id
-	var who := ("for %s (P%d)" % [Game.PLAYER_NAMES[crew], crew + 1]) if _crew_slot() else "for the whole airline"
+	var crew_name := tr(Game.PLAYER_NAMES[crew])
 	var btn_text := ""
 	var enabled := true
 	match state:
 		"owned":
-			d_status.text = ("Equipped " + who) if eq else ("You own this. Equip it " + who + ".")
-			btn_text = "Equipped" if eq else "Equip"
+			if _crew_slot():
+				d_status.text = (tr("Equipped for %s (P%d)") if eq else tr("You own this. Equip it for %s (P%d).")) % [crew_name, crew + 1]
+			else:
+				d_status.text = tr("Equipped for the whole airline") if eq else tr("You own this. Equip it for the whole airline.")
+			btn_text = tr("Equipped") if eq else tr("Equip")
 			enabled = not eq
 		"buy":
-			d_status.text = "Costs %s Air Miles. You have %s." % [MetaCatalog.fmt(int(it.price)), MetaCatalog.fmt(Meta.miles())]
-			btn_text = "Buy  %s" % MetaCatalog.fmt(int(it.price))
+			d_status.text = tr("Costs %s Air Miles. You have %s.") % [MetaCatalog.fmt(int(it.price)), MetaCatalog.fmt(Meta.miles())]
+			btn_text = tr("Buy  %s") % MetaCatalog.fmt(int(it.price))
 		"poor":
-			d_status.text = "Costs %s Air Miles: %s more to go. Fly to earn miles!" % [MetaCatalog.fmt(int(it.price)), MetaCatalog.fmt(int(it.price) - Meta.miles())]
-			btn_text = "Need %s" % MetaCatalog.fmt(int(it.price))
+			d_status.text = tr("Costs %s Air Miles: %s more to go. Fly to earn miles!") % [MetaCatalog.fmt(int(it.price)), MetaCatalog.fmt(int(it.price) - Meta.miles())]
+			btn_text = tr("Need %s") % MetaCatalog.fmt(int(it.price))
 			enabled = false
 		"level":
-			d_status.text = "Reach airline level %d to unlock this item (you are level %d)." % [int(it.get("lvl", 1)), Meta.airline_level()]
-			btn_text = "Locked"
+			d_status.text = tr("Reach airline level %d to unlock this item (you are level %d).") % [int(it.get("lvl", 1)), Meta.airline_level()]
+			btn_text = tr("Locked")
 			enabled = false
 		"ach":
 			var a := MetaCatalog.achievement(it.ach)
-			d_status.text = "Achievement reward: \"%s\" - %s" % [a.get("name", "?"), a.get("desc", "")]
-			btn_text = "Locked"
+			d_status.text = tr("Achievement reward: \"%s\" - %s") % [tr(a.get("name", "?")), tr(a.get("desc", ""))]
+			btn_text = tr("Locked")
 			enabled = false
 	(d_btn.get_meta("label") as Label).text = btn_text
 	MetaUi.button_style(d_btn, true, enabled)

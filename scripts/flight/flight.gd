@@ -422,7 +422,7 @@ func _set_phase(p: String) -> void:
 		hud._tip_t = 0.0
 	match p:
 		"intro":
-			hud.banner("%s  >  %s" % [lvl.from, lvl.to], lvl.title)
+			hud.banner("%s  >  %s" % [lvl.from, lvl.to], tr(lvl.title))
 			Audio.play("door", -6.0)
 		"boarding":
 			Audio.voice("pa_welcome")
@@ -430,25 +430,25 @@ func _set_phase(p: String) -> void:
 				"mia_sxm": "pa_tilt", "mia_las": "pa_vip", "ams_nrt": "pa_longhaul"}.get(lvl.id, "")
 			if intro != "":
 				get_tree().create_timer(6.5).timeout.connect(func(): if is_instance_valid(self): Audio.voice(intro))
-			hud.banner("BOARDING", "Seat passengers & stow bags!")
+			hud.banner(tr("BOARDING"), tr("Seat passengers & stow bags!"))
 		"prep":
 			Audio.voice("pa_takeoff")
 			Audio.play("seatbelt_chime")
 			cabin.set_seatbelt(true)
-			hud.banner("PREPARE FOR PUSHBACK", "Close the door & bins, dock the trolley")
+			hud.banner(tr("PREPARE FOR PUSHBACK"), tr("Close the door & bins, dock the trolley"))
 			cabin.door.need_close(true)
 		"taxi":
 			airport.bridge_visible(true, false)
 			airport.play_departure()
 			Audio.play("tug")
 			Audio.voice("pa_pushback")
-			hud.banner("PUSHBACK", "Safety demo + check seatbelts, trays & phones")
+			hud.banner(tr("PUSHBACK"), tr("Safety demo + check seatbelts, trays & phones"))
 			events.start_taxi()
 			get_tree().create_timer(4.0).timeout.connect(func(): if phase == "taxi": Audio.voice("pa_safety"))
 		"crew_seats":
 			Audio.voice("pa_crew_seats")
 			Audio.play("seatbelt_chime")
-			hud.banner("CREW, TAKE YOUR SEATS!", "Stand on a jump seat before the takeoff roll")
+			hud.banner(tr("CREW, TAKE YOUR SEATS!"), tr("Stand on a jump seat before the takeoff roll"))
 			_release_trolleys()
 			_ouch.clear()
 		"takeoff":
@@ -456,7 +456,7 @@ func _set_phase(p: String) -> void:
 			airport.release_hold()
 			Audio.play("takeoff")
 			Audio.loop("taxi", "taxi_loop", false)
-			hud.banner("TAKEOFF!", "")
+			hud.banner(tr("TAKEOFF!"), "")
 		"cruise":
 			atmo.set_outside(false)
 			_unstrap_all()
@@ -475,7 +475,7 @@ func _set_phase(p: String) -> void:
 			Audio.voice("pa_descent")
 			Audio.play("seatbelt_chime")
 			cabin.set_seatbelt(true)
-			hud.banner("DESCENT", "Collect trash, dock the trolley, everyone seated")
+			hud.banner(tr("DESCENT"), tr("Collect trash, dock the trolley, everyone seated"))
 			for p3 in passengers:
 				if p3.state in ["to_toilet", "queue"]:
 					p3.cancel_toilet()
@@ -488,7 +488,7 @@ func _set_phase(p: String) -> void:
 				if not p4.request.is_empty() and p4.request.type != "doctor":
 					p4.clear_request()
 			Audio.voice("pa_landing_seats")
-			hud.banner("SEATS FOR LANDING!", "Get to a jump seat")
+			hud.banner(tr("SEATS FOR LANDING!"), tr("Get to a jump seat"))
 			_release_trolleys()
 			_ouch.clear()
 		"landing":
@@ -497,7 +497,7 @@ func _set_phase(p: String) -> void:
 			cabin.terrain.visible = false
 			airport.play_arrival()
 			Audio.play("gear", -4.0)
-			hud.banner("FINAL APPROACH", "")
+			hud.banner(tr("FINAL APPROACH"), "")
 		"taxi_in":
 			_unstrap_all()
 			if _landing_clean:
@@ -507,16 +507,16 @@ func _set_phase(p: String) -> void:
 					if p5.state == "seated" and randf() < 0.7:
 						p5._emote("heart", 2.0)
 						p5.rig.poke(0.8)
-				popup("Smooth landing!", cabin.center() + Vector3(0, 2.6, 0), Color("7fe08a"))
+				popup(tr("Smooth landing!"), cabin.center() + Vector3(0, 2.6, 0), Color("7fe08a"))
 			Audio.loop("taxi", "taxi_loop", true, -12.0)
-			hud.banner("TAXI TO THE GATE", "Keep everyone seated!")
+			hud.banner(tr("TAXI TO THE GATE"), tr("Keep everyone seated!"))
 			events.start_taxi_in()
 		"deplane":
 			Audio.loop("taxi", "taxi_loop", false)
 			Audio.voice("pa_vegas" if lvl.id == "mia_las" else ("pa_good_landing" if _landing_clean else "pa_arrival"))
 			if lvl.id == "mia_las":
 				Audio.play("slot")
-			hud.banner("WELCOME TO %s!" % lvl.to, "Open the door, then wave everyone goodbye")
+			hud.banner(tr("WELCOME TO %s!") % lvl.to, tr("Open the door, then wave everyone goodbye"))
 			events.start_deplane()
 			cabin.door.need_close(false)
 		"done":
@@ -559,7 +559,7 @@ func _on_segment_done(name: String) -> void:
 				else:
 					_holding = true
 					_hold_t = 0.0
-					hud.banner("HOLDING SHORT", "The captain won't go until the cabin is ready!")
+					hud.banner(tr("HOLDING SHORT"), tr("The captain won't go until the cabin is ready!"))
 		"roll":
 			Audio.play("gear", -4.0)
 		"climb":
@@ -586,7 +586,7 @@ func _update_tilt(dt: float) -> void:
 		_gust_t = randf_range(8.0, 15.0)
 		_gust = (1.0 if randf() < 0.5 else -1.0) * randf_range(0.14, 0.2)
 		Audio.play("tilt_creak", -2.0, 0.15)
-		popup("Gust!", cabin.center() + Vector3(0, 2.6, 0), Color("ffd76a"))
+		popup(tr("Gust!"), cabin.center() + Vector3(0, 2.6, 0), Color("ffd76a"))
 		juice.on_gust(signf(_gust))
 		for p in passengers:
 			if p.state == "seated" and randf() < 0.3:
@@ -614,7 +614,7 @@ func _flung(what: String) -> void:
 		if not a.strapped and not _ouch.has(a):
 			_ouch[a] = true
 			add_anger(3.0)
-			popup("Ouch! Not seated!", a.global_position + Vector3.UP * 1.6, Color("e8433f"))
+			popup(tr("Ouch! Not seated!"), a.global_position + Vector3.UP * 1.6, Color("e8433f"))
 			if a.held:
 				var it: Item = a.release_item()
 				if it.is_drink():
@@ -685,7 +685,7 @@ func _process(dt: float) -> void:
 					# every few seconds of waiting at the runway costs a little goodwill
 					_hold_t = 0.0
 					add_anger(2.5)
-					popup("Captain: cabin crew, are we ready?!", cabin.center() + Vector3(0, 2.4, -1.0), Color("ffd76a"))
+					popup(tr("Captain: cabin crew, are we ready?!"), cabin.center() + Vector3(0, 2.4, -1.0), Color("ffd76a"))
 		"crew_seats":
 			if phase_time > 5.0:
 				_set_phase("takeoff")
@@ -712,7 +712,7 @@ func _process(dt: float) -> void:
 				for c in checklist:
 					if not c[1]:
 						add_anger(8.0)
-						popup("Not done: " + c[0], cabin.center() + Vector3.UP * 2.5, Color("e8433f"))
+						popup(tr("Not done: %s") % c[0], cabin.center() + Vector3.UP * 2.5, Color("e8433f"))
 				_set_phase("landing_seats")
 		"landing_seats":
 			if phase_time > 5.0:
@@ -731,7 +731,7 @@ func _process(dt: float) -> void:
 				_set_phase("deplane")
 		"deplane":
 			events.update_deplane(dt)
-			checklist = [["Door open", cabin.door.is_open], ["Passengers off: %d left" % events.remaining(), events.remaining() == 0]]
+			checklist = [[tr("Door open"), cabin.door.is_open], [tr("Passengers off: %d left") % events.remaining(), events.remaining() == 0]]
 			if events.remaining() == 0 or phase_time > 90.0:
 				if events.remaining() > 0:
 					add_anger(2.0 * events.remaining())
@@ -759,7 +759,7 @@ func _update_departure(dt: float) -> void:
 		if _delay_t > 4.0:
 			_delay_t = 0.0
 			add_anger(4.0)
-			popup("Delayed!", cabin.center() + Vector3(0, 2.5, -1.0), Color("e8433f"))
+			popup(tr("Delayed!"), cabin.center() + Vector3(0, 2.5, -1.0), Color("e8433f"))
 
 
 func _door_spawn() -> Vector3:
@@ -800,7 +800,7 @@ func _prep_checklist() -> Array:
 	var bins_closed := cabin.bins.all(func(b): return not b.is_open)
 	var docked := trolleys.all(func(t): return t.docked)
 	var seated := passengers.all(func(p): return p.state == "seated")
-	return [["Door closed", not cabin.door.is_open], ["Bins closed", bins_closed], ["Trolley docked", docked], ["All seated", seated]]
+	return [[tr("Door closed"), not cabin.door.is_open], [tr("Bins closed"), bins_closed], [tr("Trolley docked"), docked], [tr("All seated"), seated]]
 
 
 func _descent_checklist() -> Array:
@@ -808,7 +808,7 @@ func _descent_checklist() -> Array:
 	var seated := passengers.all(func(p): return p.state == "seated")
 	var trash := passengers.all(func(p): return p.request.is_empty() or p.request.type != "trash")
 	var held := attendants.all(func(a): return a.held == null or a.held.kind != "trash")
-	return [["Trash collected", trash and held], ["Trolley docked", docked], ["All seated", seated]]
+	return [[tr("Trash collected"), trash and held], [tr("Trolley docked"), docked], [tr("All seated"), seated]]
 
 
 func _update_cruise(dt: float) -> void:
@@ -889,7 +889,7 @@ func start_turbulence(dur: float) -> void:
 	Audio.voice("pa_turbulence")
 	Audio.play("seatbelt_chime")
 	cabin.set_seatbelt(true)
-	hud.banner("TURBULENCE!", "Hold on to your drinks!")
+	hud.banner(tr("TURBULENCE!"), tr("Hold on to your drinks!"))
 	events.on_turbulence()
 	for p in passengers:
 		if p.state in ["to_toilet", "queue", "standing_up"]:
@@ -945,6 +945,11 @@ func kick(v: Vector3) -> void:
 
 # ------------------------------------------------------------------ scoring
 
+## Category keys stay English (also used for ordering); results_screen tr()s them at display.
+# i18n: "Service tips", "VIP service", "Combo bonus", "Extras & events", "Goodbye tips", "Happy cabin bonus"
+# i18n: "Flawless service", "Crew seated for landing", "Trick shots", "Captain's gratitude", "Duty-free haggling"
+# i18n: "Celebrity", "Teamwork", "Chant bonus", "Emergency drill", "Evacuation speed", "Nap time"
+# i18n: "Waves cleared", "Royal protocol", "Survival bonus"
 var breakdown := {}   # category -> tips
 
 
@@ -1050,7 +1055,7 @@ func request_failed(p: Node, type: String) -> void:
 		print("[trace] missed %s in %s t=%.0f" % [type, phase, phase_time])
 	combo = 0
 	add_anger(7.0 if type != "toilet" else 5.0)
-	popup("Too slow!", p.global_position + Vector3.UP * 2.0, Color("e8433f"))
+	popup(tr("Too slow!"), p.global_position + Vector3.UP * 2.0, Color("e8433f"))
 	FX.burst(world, p.global_position + Vector3.UP * 1.4, "angry")
 	hud.flash(Color(1, 0.1, 0.1, 0.18))
 	Audio.play("fail", -6.0, 0.0)
@@ -1276,39 +1281,39 @@ func objective() -> String:
 	if tutorial and tutorial.step < tutorial.steps.size():
 		return ""
 	match phase:
-		"intro": return "Get ready, passengers are coming!"
+		"intro": return tr("Get ready, passengers are coming!")
 		"boarding":
 			if passengers.any(func(p): return p.state == "need_bag"):
-				return "A bag doesn't fit! Take it to a bin with space"
-			return "Passengers are boarding: help them stow bags"
-		"prep": return "Close the door & all bins, park the trolley on its dock"
-		"taxi": return "Do the safety demo + fix seatbelts, trays & phones"
+				return tr("A bag doesn't fit! Take it to a bin with space")
+			return tr("Passengers are boarding: help them stow bags")
+		"prep": return tr("Close the door & all bins, park the trolley on its dock")
+		"taxi": return tr("Do the safety demo + fix seatbelts, trays & phones")
 		"crew_seats", "landing_seats":
 			var free := attendants.filter(func(a): return not a.strapped).size()
-			return "Everyone to a yellow JUMP SEAT!" if free > 0 else "All crew seated. Hold on!"
-		"takeoff": return "Takeoff! Stay seated"
+			return tr("Everyone to a yellow JUMP SEAT!") if free > 0 else tr("All crew seated. Hold on!")
+		"takeoff": return tr("Takeoff! Stay seated")
 		"cruise":
 			if events.event_label != "":
 				match events.event_label:
-					"Medical emergency!": return "Find the doctor (green cross), escort them, bring water"
-					"Dog on the loose!": return "Catch the dog and bring it back to its owner"
-					"Chicken on the loose!": return "Catch the chicken (dash!) and return it"
-					"Entertainment outage!": return "Hold USE on the cockpit door to reboot the screens"
-					"Northern lights!": return "Sit the standing passengers back down"
-				return events.event_label
+					"Medical emergency!": return tr("Find the doctor (green cross), escort them, bring water")
+					"Dog on the loose!": return tr("Catch the dog and bring it back to its owner")
+					"Chicken on the loose!": return tr("Catch the chicken (dash!) and return it")
+					"Entertainment outage!": return tr("Hold USE on the cockpit door to reboot the screens")
+					"Northern lights!": return tr("Sit the standing passengers back down")
+				return tr(events.event_label)
 			if cabin.cockpit.wants_coffee:
-				return "The captain wants coffee! Bring it to the cockpit door"
+				return tr("The captain wants coffee! Bring it to the cockpit door")
 			for o in cabin.stations:
 				if o is Oven and o.on_fire:
-					return "FIRE in the galley! Grab the extinguisher"
+					return tr("FIRE in the galley! Grab the extinguisher")
 			if turbulence_on:
-				return "Turbulence! Careful with drinks"
-			return "%s: serve the requests" % events.act_name if events.act_name != "" else "Serve the requests"
-		"descent": return "Collect trash, dock the trolley, everyone seated"
-		"landing": return "Landing! Stay seated"
-		"taxi_in": return "Sit down passengers who stand up too early"
+				return tr("Turbulence! Careful with drinks")
+			return tr("%s: serve the requests") % tr(events.act_name) if events.act_name != "" else tr("Serve the requests")
+		"descent": return tr("Collect trash, dock the trolley, everyone seated")
+		"landing": return tr("Landing! Stay seated")
+		"taxi_in": return tr("Sit down passengers who stand up too early")
 		"deplane":
 			if not cabin.door.is_open:
-				return "Hold USE on the door to open it"
-			return "Return lost items & wave goodbye at the door"
+				return tr("Hold USE on the door to open it")
+			return tr("Return lost items & wave goodbye at the door")
 	return ""

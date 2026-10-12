@@ -7,6 +7,8 @@ extends Mech
 const KIT := Color("1f9e4a")
 const KIT2 := Color("f7d34a")
 const CHANT_TIME := 9.0
+# i18n-const: CHANTS
+# i18n: "Chant bonus"
 const CHANTS := ["CHAMPIONS! CHAMPIONS!", "OLÉ, OLÉ OLÉ OLÉ!", "WE ARE THE CHAMPIONS!", "WHO'S GOT THE CUP? WE'VE GOT THE CUP!"]
 
 var team: Array = []
@@ -71,7 +73,7 @@ func _pick_captain() -> void:
 	captain = cand[0]
 	trophy = Item.make("trophy")
 	_give(captain)
-	popup("Captain's got the cup!", head(captain, 2.3), Color("ffd76a"))
+	popup(tr("Captain's got the cup!"), head(captain, 2.3), Color("ffd76a"))
 
 
 func _give(p: Passenger) -> void:
@@ -117,8 +119,8 @@ func _new_trophy_request() -> void:
 	var p: Passenger = cand.pick_random()
 	if holder:
 		_take_from_holder()
-	set_req(p, "trophy", {"on_fulfill": _got_trophy.bind(p), "title": "My turn with the cup!"})
-	popup("Pass the cup!", head(p, 2.2), Color("ffd76a"))
+	set_req(p, "trophy", {"on_fulfill": _got_trophy.bind(p), "title": tr("My turn with the cup!")})
+	popup(tr("Pass the cup!"), head(p, 2.2), Color("ffd76a"))
 
 
 func _got_trophy(_with: String, p: Passenger) -> bool:
@@ -126,7 +128,7 @@ func _got_trophy(_with: String, p: Passenger) -> bool:
 	_give(p)
 	flight.juice.ripple(p.global_position, 4.0, "cheer", 6.0, 0.8, 10, 2)
 	Audio.play("cheer_small", -4.0, 0.05)
-	popup("WE'VE GOT THE CUP!", head(p, 2.5), Color("ffd76a"))
+	popup(tr("WE'VE GOT THE CUP!"), head(p, 2.5), Color("ffd76a"))
 	return false
 
 
@@ -164,7 +166,7 @@ func _physics_process(dt: float) -> void:
 		var cand := seated(func(p): return p.has_meta("team"))
 		if not cand.is_empty() and flight.phase_time < flight.lvl.cruise_time * 0.9:
 			var p: Passenger = cand.pick_random()
-			set_req(p, "wine", {"title": "Champagne!", "on_fulfill": _champagne.bind(p)})
+			set_req(p, "wine", {"title": tr("Champagne!"), "on_fulfill": _champagne.bind(p)})
 			p.request.total *= 1.4
 			p.request.time = p.request.total
 	if chanting > 0.0:
@@ -187,7 +189,7 @@ func _check_trophy(_dt: float) -> void:
 			Audio.play("trophy_clang", 0.0, 0.0)
 			Audio.play("gasp", -2.0, 0.0)
 			flight.shake(0.25)
-			popup("THE TROPHY HIT THE FLOOR!!", n.global_position + Vector3.UP * 1.6, Color("e8433f"))
+			popup(tr("THE TROPHY HIT THE FLOOR!!"), n.global_position + Vector3.UP * 1.6, Color("e8433f"))
 			flight.juice.ripple(n.global_position, 99.0, "jump", 8.0, 0.7, 20, 2)
 	# carried through turbulence at a run: it slips
 	if flight.turbulence_on:
@@ -213,8 +215,8 @@ func _start_chant() -> void:
 	chanting = CHANT_TIME
 	_beat = 0.0
 	Audio.play("chant", -2.0, 0.0)
-	flight.hud.banner("CHANT!", "Tips x1.5, but misses hurt double!")
-	popup(CHANTS.pick_random(), cabin.center() + Vector3(0, 2.6, 0), Color("ffd76a"))
+	flight.hud.banner(tr("CHANT!"), tr("Tips x1.5, but misses hurt double!"))
+	popup(tr(CHANTS.pick_random()), cabin.center() + Vector3(0, 2.6, 0), Color("ffd76a"))
 	# a few climb on their seats
 	var cand := seated(func(p): return p.has_meta("team"))
 	cand.shuffle()
@@ -237,7 +239,7 @@ func _update_chant(dt: float) -> void:
 	else:
 		flight.add_anger(dt * 0.5)
 	if chanting <= 0.0:
-		popup("...and breathe.", cabin.center() + Vector3(0, 2.4, 0), Color("cfd8ff"))
+		popup(tr("...and breathe."), cabin.center() + Vector3(0, 2.4, 0), Color("cfd8ff"))
 
 
 func _on_served(p: Node, _type: String, _frac: float, amount: int) -> void:
@@ -248,7 +250,7 @@ func _on_served(p: Node, _type: String, _frac: float, amount: int) -> void:
 func _on_missed(p: Node, _type: String) -> void:
 	if chanting > 0.0:
 		flight.add_anger(4.0)
-		popup("BOOOO!", p.global_position + Vector3.UP * 2.4, Color("e8433f"))
+		popup(tr("BOOOO!"), p.global_position + Vector3.UP * 2.4, Color("e8433f"))
 
 
 func _champagne(_with: String, p: Passenger) -> bool:
@@ -256,7 +258,7 @@ func _champagne(_with: String, p: Passenger) -> bool:
 		Audio.play("champagne", -2.0, 0.05)
 		FX.burst(flight.world, p.global_position + Vector3.UP * 1.3, "splash", 14)
 		flight.spawn_puddle(p.aisle_point() + Vector3(randf_range(-0.3, 0.3), 0, randf_range(-0.2, 0.2)))
-		popup("CHAMPAGNE SHOWER!", head(p, 2.4), Color("ffd76a"))
+		popup(tr("CHAMPAGNE SHOWER!"), head(p, 2.4), Color("ffd76a"))
 		flight.juice.ripple(p.global_position, 2.5, "cheer", 6.0, 0.8, 5, 1)
 	return false
 
@@ -270,8 +272,8 @@ func request_rate() -> float:
 func tags() -> Array:
 	var out: Array = []
 	if chanting > 0.0:
-		out.append({"key": "chant", "pos": cabin.center() + Vector3(0, 2.4, -1.2), "icon": "chant", "title": "CHANT! x1.5",
-			"hint": "Misses hurt double", "cat": "info", "frac": chanting / CHANT_TIME})
+		out.append({"key": "chant", "pos": cabin.center() + Vector3(0, 2.4, -1.2), "icon": "chant", "title": tr("CHANT! x1.5"),
+			"hint": tr("Misses hurt double"), "cat": "info", "frac": chanting / CHANT_TIME})
 	return out
 
 

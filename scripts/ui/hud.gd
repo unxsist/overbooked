@@ -3,6 +3,8 @@ extends CanvasLayer
 ## In-flight HUD drawn at full resolution over the pixel viewport.
 ## Top-left: order tickets. Top-right: route progress, timer, tips, stars, cabin mood.
 
+## Translated when shown; GRAB / USE become the (translated) action names on the player chips.
+# i18n-const: TIPS
 const TIPS := {
 	"boarding": [
 		"Passengers stuck in the aisle need help: GRAB their bag, then GRAB a bin with space.",
@@ -52,6 +54,7 @@ var tickets: Array = []
 var route: RouteBar
 var timer_label: Label
 var phase_label: Label
+var _phase_fit := ""
 var tips_label: Label
 var combo_label: Label
 var stars_bar: Control
@@ -172,6 +175,7 @@ func _ready() -> void:
 	rv.add_child(route)
 	phase_label = _label(rv, "", 24, 6)
 	phase_label.label_settings.font_color = Color("ffd76a")
+	phase_label.clip_text = true  # long (translated) objectives shrink to fit the route panel
 	var sep := ColorRect.new()
 	sep.color = Color(1, 1, 1, 0.15)
 	sep.custom_minimum_size = Vector2(3, 0)
@@ -211,7 +215,7 @@ func _ready() -> void:
 	mood_face.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	mood_face.custom_minimum_size = Vector2(44, 44)
 	mood_face.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-	mood_label = _label(th, "MOOD", 20, 5)
+	mood_label = _label(th, tr("MOOD"), 20, 5)
 	mood_label.label_settings.font_color = Color("cfd8ff")
 	mood_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	th.add_child(mood_face)
@@ -307,14 +311,14 @@ func _ready() -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
 		pc.add_child(row)
-		var t := _label(row, Game.PLAYER_NAMES[a.index] + "  ", 22, 6)
+		var t := _label(row, tr(Game.PLAYER_NAMES[a.index]) + "  ", 22, 6)
 		t.label_settings.font_color = a.color.lightened(0.4)
 		if CrewAI.is_ai(a):
 			var tag := CrewAI.ui_tag(CrewAI.skill_of(a.device), 18)
 			tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			row.add_child(tag)
 			continue
-		for act in [["grab", "grab"], ["use", "use"], ["dash", "dash"]]:
+		for act in [["grab", tr("grab")], ["use", tr("use")], ["dash", tr("dash")]]:
 			var kc := UiKit.keycap(InputHub.hint(a.device, act[0]), 20)
 			kc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			row.add_child(kc)
@@ -455,12 +459,12 @@ func flash(col: Color) -> void:
 func star_reached(n: int) -> void:
 	Audio.play("star", 0.0, 0.0)
 	flash(Color(1, 0.9, 0.4, 0.15))
-	var l := _label(root, "%d STAR%s!" % [n, "" if n == 1 else "S"], 72, 14)
+	var l := _label(root, I18n.tn("%d STAR!", "%d STARS!", n) % n, 72, 14)
 	l.label_settings.font_color = Color("ffd76a")
-	l.position = Vector2(root.size.x * 0.5 - 200, 260)
-	l.size = Vector2(400, 90)
+	l.position = Vector2(root.size.x * 0.5 - 300, 260)
+	l.size = Vector2(600, 90)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.pivot_offset = Vector2(200, 45)
+	l.pivot_offset = Vector2(300, 45)
 	l.scale = Vector2.ONE * 2.0
 	var tw := create_tween()
 	tw.tween_property(l, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -491,22 +495,23 @@ func _process(dt: float) -> void:
 	_tip_scale = move_toward(_tip_scale, 1.0, dt * 3.0)
 	tips_label.scale = Vector2.ONE * _tip_scale
 	var names := {
-		"intro": "Welcome aboard", "boarding": "Boarding", "prep": "Pushback prep",
-		"taxi": "Taxiing", "crew_seats": "Crew, seats!", "takeoff": "Taking off",
-		"cruise": "In-flight service", "descent": "Descent", "landing_seats": "Seats for landing",
-		"landing": "Landing", "taxi_in": "Taxi to gate", "deplane": "Deplaning",
-		"done": "Arrived", "failed": "Diverted!",
+		"intro": tr("Welcome aboard"), "boarding": tr("Boarding"), "prep": tr("Pushback prep"),
+		"taxi": tr("Taxiing"), "crew_seats": tr("Crew, seats!"), "takeoff": tr("Taking off"),
+		"cruise": tr("In-flight service"), "descent": tr("Descent"), "landing_seats": tr("Seats for landing"),
+		"landing": tr("Landing"), "taxi_in": tr("Taxi to gate"), "deplane": tr("Deplaning"),
+		"done": tr("Arrived"), "failed": tr("Diverted!"),
 	}
 	phase_label.text = names.get(flight.phase, flight.phase)
 	if flight.phase == "cruise":
+		# event / act names stay English in Events (they're compared elsewhere): translate here
 		var ev: String = flight.events.event_label
-		phase_label.text = ev if ev != "" else (flight.events.act_name if flight.events.act_name != "" else phase_label.text)
+		phase_label.text = tr(ev) if ev != "" else (tr(flight.events.act_name) if flight.events.act_name != "" else phase_label.text)
 	var t_left := 0.0
 	var warn := false
 	match flight.phase:
 		"boarding", "prep":
 			t_left = flight.departure_slot - flight.flight_time
-			phase_label.text += "  -  departs in" if t_left > 0 else "  -  DELAYED"
+			phase_label.text = (tr("%s  -  departs in") if t_left > 0 else tr("%s  -  DELAYED")) % phase_label.text
 			warn = t_left < 10
 		"cruise":
 			t_left = flight.lvl.cruise_time - flight.phase_time + 25.0
@@ -519,12 +524,19 @@ func _process(dt: float) -> void:
 		"taxi", "taxi_in", "takeoff", "landing":
 			t_left = flight.airport.time_left()
 			if flight._holding:
-				phase_label.text = "HOLDING - finish the checks!"
+				phase_label.text = tr("HOLDING - finish the checks!")
 				t_left = 0.0
 				warn = true
 		"deplane":
 			t_left = 90.0 - flight.phase_time
 	timer_label.text = _fmt(absf(t_left))
+	if phase_label.text != _phase_fit:
+		_phase_fit = phase_label.text
+		var pf: Font = phase_label.label_settings.font
+		var fs := 24
+		while fs > 15 and pf.get_string_size(_phase_fit, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > 330.0:
+			fs -= 1
+		phase_label.label_settings.font_size = fs
 	timer_label.label_settings.font_color = Color("ff7a6a") if warn else Color.WHITE
 	# checklist
 	var show_check := flight.phase in ["prep", "descent", "taxi", "deplane"]
@@ -547,7 +559,7 @@ func _process(dt: float) -> void:
 	if a > 0.75:
 		mood_fill.color = mood_fill.color.lerp(Color.WHITE, (sin(Time.get_ticks_msec() * 0.02) + 1.0) * 0.2)
 	mood_face.texture = Icons.tex("heart" if a < 0.3 else ("question" if a < 0.6 else "angry"), 3)
-	mood_label.text = "HAPPY" if a < 0.3 else ("GRUMPY" if a < 0.7 else "FURIOUS!")
+	mood_label.text = tr("HAPPY") if a < 0.3 else (tr("GRUMPY") if a < 0.7 else tr("FURIOUS!"))
 	mood_label.label_settings.font_color = Color("7fe08a") if a < 0.3 else (Color("f7c843") if a < 0.7 else Color("ff6a5a"))
 
 
@@ -594,7 +606,9 @@ func _update_tip(dt: float) -> void:
 	if _tip_t <= 0.0:
 		_tip_t = 7.0
 		_tip_i += 1
-		tip_label.text = "TIP: " + list[_tip_i % list.size()]
+		# GRAB / USE in tips refer to the action names on the player chips at the bottom
+		var tip: String = I18n.keyed(tr(list[_tip_i % list.size()]), tr("grab").to_upper(), tr("use").to_upper())
+		tip_label.text = tr("TIP: %s") % tip
 		tip_label.modulate.a = 0.0
 		create_tween().tween_property(tip_label, "modulate:a", 1.0, 0.4)
 
@@ -620,10 +634,10 @@ func _build_pause() -> void:
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_theme_constant_override("separation", 18)
 	pause_panel.add_child(v)
-	var t := _label(v, "PAUSED", 64, 12)
+	var t := _label(v, tr("PAUSED"), 64, 12)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	for s in PAUSE_ITEMS:
-		var l := _label(v, s, 40)
+		var l := _label(v, tr(s), 40)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		pause_items.append(l)
 
@@ -641,9 +655,10 @@ func _refresh_pause() -> void:
 	for i in pause_items.size():
 		var l: Label = pause_items[i]
 		l.label_settings.font_color = Color("ffd76a") if i == pause_sel else Color(1, 1, 1, 0.7)
-		l.text = ("> %s <" if i == pause_sel else "%s") % ("Endless & Daily" if i == 3 and flight.lvl.has("mode") else PAUSE_ITEMS[i])
+		l.text = ("> %s <" if i == pause_sel else "%s") % (tr("Endless & Daily") if i == 3 and flight.lvl.has("mode") else tr(PAUSE_ITEMS[i]))
 
 
+# i18n-const: PAUSE_ITEMS
 const PAUSE_ITEMS := ["Resume", "Settings", "Restart flight", "Route map"]
 var _settings_overlay: Node = null
 
@@ -787,7 +802,7 @@ func _update_objective() -> void:
 	vignette.modulate.a = lerpf(vignette.modulate.a, target_a, 0.15)
 	if crit and not _mood_warned:
 		_mood_warned = true
-		banner("PASSENGERS ARE FURIOUS!", "Serve fast or the flight gets diverted!")
+		banner(tr("PASSENGERS ARE FURIOUS!"), tr("Serve fast or the flight gets diverted!"))
 		Audio.play("grumble", 0.0, 0.0)
 	elif a < 0.5:
 		_mood_warned = false

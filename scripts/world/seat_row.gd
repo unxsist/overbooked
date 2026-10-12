@@ -75,7 +75,7 @@ func add_lost(kind: String, owner: Passenger) -> void:
 	add_child(it)
 	it.global_position = owner.seat.pos + Vector3(0, 0.46, 0)
 	lost.append({"item": it, "owner": owner})
-	flight.popup("Left their %s!" % kind, it.global_position + Vector3.UP * 1.2, Color("ffd76a"))
+	flight.popup(tr("Left their %s!") % tr(Prompts.ITEM_NAMES.get(kind, kind)), it.global_position + Vector3.UP * 1.2, Color("ffd76a"))
 
 
 func can_target(att) -> bool:
@@ -104,12 +104,12 @@ func grab(att) -> bool:
 			att.release_item().queue_free()
 			kid.return_from_carry()
 			flight.add_tips(12, kid.global_position + Vector3.UP * 1.6)
-			flight.popup("Back to your seat!", kid.global_position + Vector3.UP * 1.9, Color("7fe08a"))
+			flight.popup(tr("Back to your seat!"), kid.global_position + Vector3.UP * 1.9, Color("7fe08a"))
 			return true
 		var t: String = att.held.serves()
 		if t == "":
 			if att.held.kind == "meal":
-				flight.popup(att.held.state.capitalize() + " food?!", interact_pos() + Vector3.UP * 1.4, Color("e8433f"))
+				flight.popup(tr("Burnt food?!") if att.held.state == "burnt" else tr("Cold food?!"), interact_pos() + Vector3.UP * 1.4, Color("e8433f"))
 				Audio.play("grumble", -4.0)
 			return false
 		var p := best_accepting(t)
@@ -130,7 +130,7 @@ func grab(att) -> bool:
 	if doc and att.get("follower") == null:
 		doc.start_following(att)
 		att.follower = doc
-		flight.popup("Lead the way!", doc.global_position + Vector3.UP * 1.9, Color("7fe08a"))
+		flight.popup(tr("Lead the way!"), doc.global_position + Vector3.UP * 1.9, Color("7fe08a"))
 		return true
 	if not lost.is_empty():
 		var entry: Dictionary = lost.pop_front()

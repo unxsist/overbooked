@@ -5,6 +5,8 @@ extends Mech
 ## lullaby over the PA, and the cabin nods off one kid at a time.
 
 const SING := 4.5
+# i18n-const: LABEL
+# i18n: "Nap time"
 const LABEL := "NAP TIME! Hold USE on the PA mic to sing a lullaby"
 
 var mic: Node = null
@@ -41,7 +43,7 @@ class PaMic extends Station:
 		return mod.sing(att, dt)
 
 	func custom_prompts(_att) -> Variant:
-		return [["hold", "Sing a lullaby over the PA"]]
+		return [["hold", tr("Sing a lullaby over the PA")]]
 
 
 func _ready() -> void:
@@ -65,7 +67,7 @@ func start_big(kind: String) -> bool:
 	flight.world.add_child(mic)
 	Audio.voice("pa_naptime")
 	Audio.play("toddler_cry", -2.0, 0.0)
-	flight.hud.banner("NAP TIME!", "Sing a lullaby: hold USE on the PA mic")
+	flight.hud.banner(tr("NAP TIME!"), tr("Sing a lullaby: hold USE on the PA mic"))
 	flight.events.event_label = LABEL
 	var kids := flight.passengers.filter(func(p): return p.is_kid and p.state == "seated" and p.request.is_empty())
 	var k := 0
@@ -73,7 +75,7 @@ func start_big(kind: String) -> bool:
 		k += 1
 		get_tree().create_timer(0.25 * k).timeout.connect(func():
 			if is_instance_valid(p) and p.state == "seated" and p.request.is_empty():
-				set_req(p, "cranky", {"title": "Overtired!"})
+				set_req(p, "cranky", {"title": tr("Overtired!")})
 				p.request.total *= 1.4
 				p.request.time = p.request.total)
 	return true
@@ -106,7 +108,7 @@ func _finish_nap() -> void:
 			asleep += 1
 	flight.add_tips(25 + asleep * 3, mic.global_position + Vector3.UP * 2.0, "Nap time")
 	flight.anger = maxf(0.0, flight.anger - 12.0)
-	popup("Sweet dreams, little ones...", mic.global_position + Vector3.UP * 2.3, Color("c9a8ff"))
+	popup(tr("Sweet dreams, little ones..."), mic.global_position + Vector3.UP * 2.3, Color("c9a8ff"))
 	_sleep_t = 35.0
 	cabin.set_cabin_dim(0.6)
 	get_tree().create_timer(12.0).timeout.connect(func():
@@ -171,7 +173,7 @@ func _physics_process(dt: float) -> void:
 			if not kids.is_empty():
 				var k: Passenger = kids.pick_random()
 				k.start_running()
-				popup("Wheee!", head(k, 1.7), Color("ffd76a"))
+				popup(tr("Wheee!"), head(k, 1.7), Color("ffd76a"))
 	_cranky_t -= dt * flight.player_mult
 	if _cranky_t <= 0.0:
 		_cranky_t = randf_range(10.0, 15.0)
@@ -182,8 +184,8 @@ func _physics_process(dt: float) -> void:
 
 func tags() -> Array:
 	if mic and napping:
-		return [{"key": mic, "pos": mic.global_position + Vector3.UP * 1.6, "icon": "lullaby", "title": "Lullaby time!",
-			"hint": "Hold USE: sing over the PA", "cat": "comfort", "frac": 1.0 - sung / SING, "urgent": true}]
+		return [{"key": mic, "pos": mic.global_position + Vector3.UP * 1.6, "icon": "lullaby", "title": tr("Lullaby time!"),
+			"hint": tr("Hold USE: sing over the PA"), "cat": "comfort", "frac": 1.0 - sung / SING, "urgent": true}]
 	return []
 
 

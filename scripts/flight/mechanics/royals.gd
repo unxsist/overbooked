@@ -4,6 +4,8 @@ extends Mech
 ## a royal while a higher-ranked one is still waiting is a scandal. The Queen's corgis
 ## keep escaping, and two guards stand in the aisle (hold USE to ask one to step aside).
 
+# i18n: "King", "Queen", "Prince", "Princess", "Royal protocol"
+# i18n-const: MENU
 const NAMES := ["", "The King", "The Queen", "The Prince", "The Princess"]
 const MENU := {
 	"coffee": "Earl Grey, milk first", "water": "Still water, room temperature", "snack": "Cucumber sandwiches",
@@ -88,7 +90,7 @@ func on_phase(ph: String) -> void:
 
 func _royal_title(p: Passenger, type: String) -> String:
 	var rank: int = p.get_meta("royal")
-	return "#%d %s: %s" % [rank, NAMES[rank].replace("The ", ""), MENU.get(type, type.capitalize())]
+	return "#%d %s: %s" % [rank, tr(NAMES[rank].replace("The ", "")), tr(MENU.get(type, type.capitalize()))]
 
 
 func _wrap(p: Passenger) -> void:
@@ -118,13 +120,13 @@ func _royal_served(_with: String, p: Passenger) -> bool:
 		flight.served(p, type, 0.0)
 		flight.add_anger(5.0)
 		Audio.play("gasp", -2.0, 0.0)
-		popup("BREACH OF ETIQUETTE!", head(p, 2.4), Color("e8433f"))
-		popup("We are NOT amused.", head(higher, 2.2), Color("ff9a7a"))
+		popup(tr("BREACH OF ETIQUETTE!"), head(p, 2.4), Color("e8433f"))
+		popup(tr("We are NOT amused."), head(higher, 2.2), Color("ff9a7a"))
 		higher.rig.react("angry", 1.6, "", true, 1.0)
 		flight.juice.ripple(p.global_position, 3.5, "whoa", 6.0, 0.8, 6, 1)
 		return true
 	flight.add_tips(8, head(p, 2.3), "Royal protocol")
-	popup("Splendid.", head(p, 2.4), Color("ffd76a"))
+	popup(tr("Splendid."), head(p, 2.4), Color("ffd76a"))
 	return false
 
 
@@ -142,8 +144,8 @@ func _release_corgi() -> void:
 	flight.world.add_child(c)
 	corgis.append(c)
 	Audio.play("bark", 0.0, 0.1, 0.0, 1.35)
-	popup("WINSTON! COME BACK!", head(q, 2.2), Color("ffd76a"))
-	flight.hud.banner("A ROYAL CORGI ESCAPED!", "Catch it and return it to the Queen")
+	popup(tr("WINSTON! COME BACK!"), head(q, 2.2), Color("ffd76a"))
+	flight.hud.banner(tr("A ROYAL CORGI ESCAPED!"), tr("Catch it and return it to the Queen"))
 	_ask_for_corgi(q)
 
 
@@ -152,7 +154,7 @@ func _ask_for_corgi(q: Passenger) -> void:
 		if q.request.type == "corgi":
 			return
 		q.clear_request()
-	set_req(q, "corgi", {"title": "#2 Queen: My corgi!", "on_fulfill": _corgi_back.bind(q), "on_expire": _corgi_lost.bind(q)})
+	set_req(q, "corgi", {"title": tr("#2 Queen: My corgi!"), "on_fulfill": _corgi_back.bind(q), "on_expire": _corgi_lost.bind(q)})
 
 
 func corgi_caught(c: Node) -> void:
@@ -161,7 +163,7 @@ func corgi_caught(c: Node) -> void:
 
 func _corgi_back(_with: String, q: Passenger) -> bool:
 	Audio.play("aww", -2.0)
-	popup("Good boy, Winston!", head(q, 2.3), Color("7fe08a"))
+	popup(tr("Good boy, Winston!"), head(q, 2.3), Color("7fe08a"))
 	FX.burst(flight.world, q.global_position + Vector3.UP * 1.3, "hearts", 10)
 	if not corgis.is_empty() or _corgi_in_hands():
 		# another one's still out there
@@ -186,7 +188,7 @@ func _corgi_lost(q: Passenger) -> bool:
 	for a in flight.attendants:
 		if a.held and a.held.kind == "corgi":
 			a.release_item().queue_free()
-	popup("Her Majesty is most displeased.", head(q, 2.3), Color("e8433f"))
+	popup(tr("Her Majesty is most displeased."), head(q, 2.3), Color("e8433f"))
 	return false
 
 
@@ -194,7 +196,7 @@ func _corgi_home(c: Node, said: bool) -> void:
 	corgis.erase(c)
 	if is_instance_valid(c):
 		if said:
-			popup("*trots back on its own*", c.global_position + Vector3.UP * 1.0, Color("cfd8ff"))
+			popup(tr("*trots back on its own*"), c.global_position + Vector3.UP * 1.0, Color("cfd8ff"))
 		c.queue_free()
 
 
@@ -214,7 +216,7 @@ func _scan_floor() -> void:
 				c.position = pos
 				flight.world.add_child(c)
 				corgis.append(c)
-				popup("The corgi escaped again!", pos + Vector3.UP * 1.0, Color("ffd76a"))
+				popup(tr("The corgi escaped again!"), pos + Vector3.UP * 1.0, Color("ffd76a"))
 
 
 # ------------------------------------------------------------------ guards
@@ -257,7 +259,7 @@ func _update_guards(dt: float) -> void:
 		guards[1].set_meta("post", a)
 		for g in guards:
 			g.state = "mech_walk"
-		popup("Changing of the guard!", cabin.center() + Vector3(0, 2.4, 0), Color("ffd76a"))
+		popup(tr("Changing of the guard!"), cabin.center() + Vector3(0, 2.4, 0), Color("ffd76a"))
 		Audio.play("fanfare", -10.0, 0.0)
 	for g in guards:
 		if not is_instance_valid(g):
@@ -329,7 +331,7 @@ func pax_use(p: Passenger, att, dt: float) -> float:
 	if v >= 0.45:
 		p.set_meta("ask", 0.0)
 		p.set_meta("aside", 7.0)
-		popup("*steps aside smartly*", head(p, 2.4), Color("cfd8ff"))
+		popup(tr("*steps aside smartly*"), head(p, 2.4), Color("cfd8ff"))
 		Audio.play("stamp", -10.0, 0.1)
 		return 1.0
 	return v / 0.45
@@ -337,7 +339,7 @@ func pax_use(p: Passenger, att, dt: float) -> float:
 
 func pax_prompts(p: Passenger, att) -> Array:
 	if pax_can_target(p, att):
-		return [["hold", "Excuse me, sir!"]]
+		return [["hold", tr("Excuse me, sir!")]]
 	return []
 
 
@@ -346,7 +348,7 @@ func tags() -> Array:
 	for c in corgis:
 		if is_instance_valid(c):
 			out.append({"key": c, "pos": c.global_position + Vector3.UP * 0.8, "icon": "corgi",
-				"title": "Royal corgi!", "hint": "Dash + GRAB, back to the Queen", "cat": "trouble"})
+				"title": tr("Royal corgi!"), "hint": tr("Dash + GRAB, back to the Queen"), "cat": "trouble"})
 	return out
 
 

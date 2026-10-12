@@ -23,7 +23,7 @@ var _shake := 0.0
 
 
 func _ready() -> void:
-	f = MetaUi.frame(self, "HANGAR", "wrench", "Upgrade your airline. Every tier helps a little.")
+	f = MetaUi.frame(self, tr("HANGAR"), "wrench", tr("Upgrade your airline. Every tier helps a little."))
 	_shown_miles = Meta.miles()
 	level_box = VBoxContainer.new()
 	f.head.add_child(level_box)
@@ -40,9 +40,9 @@ func _ready() -> void:
 	foot.alignment = BoxContainer.ALIGNMENT_CENTER
 	foot.add_theme_constant_override("separation", 30)
 	f.body.add_child(foot)
-	foot.add_child(UiKit.hint_bar([[["@u", "@d"], "Choose"], [UiKit.action_keys("grab"), "Upgrade"],
-		[UiKit.action_keys("back"), "Back"]], 20))
-	var back := MetaUi.button("Done", "", 26)
+	foot.add_child(UiKit.hint_bar([[["@u", "@d"], tr("Choose")], [UiKit.action_keys("grab"), tr("Upgrade")],
+		[UiKit.action_keys("back"), tr("Back")]], 20))
+	var back := MetaUi.button(tr("Done"), "", 26)
 	MetaUi.button_style(back, true)
 	back.gui_input.connect(func(e):
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
@@ -59,7 +59,7 @@ func _build_list() -> Control:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 8)
 	v.custom_minimum_size = Vector2(780, 0)
-	v.add_child(UiKit.label("UPGRADES", 20, Color(UiKit.GOLD, 0.8), 0, true))
+	v.add_child(UiKit.label(tr("UPGRADES"), 20, Color(UiKit.GOLD, 0.8), 0, true))
 	for i in MetaCatalog.UPGRADES.size():
 		var u: Dictionary = MetaCatalog.UPGRADES[i]
 		var pc := PanelContainer.new()
@@ -68,7 +68,7 @@ func _build_list() -> Control:
 		h.add_theme_constant_override("separation", 16)
 		pc.add_child(h)
 		h.add_child(MetaUi.icon_rect(u.icon, 44))
-		var nm := UiKit.label(u.name, 30, Color.WHITE, 7)
+		var nm := UiKit.label(tr(u.name), 30, Color.WHITE, 7)
 		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		h.add_child(nm)
@@ -121,7 +121,7 @@ func _build_right() -> Control:
 	card.add_child(m)
 	tag.add_child(UiKit.shadowed(Meta.airline_name(), 46, Color.WHITE, 10))
 	var lv := Meta.airline_level()
-	tag.add_child(UiKit.label("Level %d  ·  %s" % [lv, MetaCatalog.level_title(lv)], 24, Color("7fd0ff"), 6))
+	tag.add_child(UiKit.label(tr("Level %d  ·  %s") % [lv, MetaCatalog.level_title(lv)], 24, Color("7fd0ff"), 6))
 	# selected upgrade
 	var dp := PanelContainer.new()
 	dp.add_theme_stylebox_override("panel", UiKit.box(Color(1, 1, 1, 0.05), 22, Color(1, 1, 1, 0.1), 2, 24))
@@ -149,7 +149,7 @@ func _build_right() -> Control:
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	dv.add_child(gap)
-	d_btn = MetaUi.button("Upgrade", "wrench", 30)
+	d_btn = MetaUi.button(tr("Upgrade"), "wrench", 30)
 	d_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	d_btn.custom_minimum_size = Vector2(380, 0)
 	d_btn.gui_input.connect(func(e):
@@ -157,7 +157,7 @@ func _build_right() -> Control:
 			_buy())
 	dv.add_child(d_btn)
 	# fleet
-	v.add_child(UiKit.label("YOUR FLEET", 20, Color(UiKit.GOLD, 0.8), 0, true))
+	v.add_child(UiKit.label(tr("YOUR FLEET"), 20, Color(UiKit.GOLD, 0.8), 0, true))
 	var fleet := HFlowContainer.new()
 	fleet.add_theme_constant_override("h_separation", 10)
 	fleet.add_theme_constant_override("v_separation", 10)
@@ -185,7 +185,7 @@ func _build_right() -> Control:
 		fv.add_child(pi)
 		var short := "???"
 		if have:
-			var words: PackedStringArray = str(pl.name).split(" ")
+			var words: PackedStringArray = tr(pl.name).split(" ")
 			short = words[words.size() - 1]
 			for w in words:
 				if w.contains("-") or (w.length() > 1 and w[1].is_valid_int()):
@@ -194,7 +194,7 @@ func _build_right() -> Control:
 		var fl := UiKit.label(short, 16, Color.WHITE if have else Color(1, 1, 1, 0.4), 5)
 		fl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		fv.add_child(fl)
-		fc.tooltip_text = pl.name if have else "Unlock more of the campaign to add this aircraft"
+		fc.tooltip_text = tr(pl.name) if have else tr("Unlock more of the campaign to add this aircraft")
 		fleet.add_child(fc)
 	return v
 
@@ -228,36 +228,36 @@ func _refresh() -> void:
 		var st := Meta.upgrade_state(r.id)
 		match st:
 			"max":
-				pr.add_child(MetaUi.badge("MAXED", Color("5ccb6b"), UiKit.INK, 18))
+				pr.add_child(MetaUi.badge(tr("MAXED"), Color("5ccb6b"), UiKit.INK, 18))
 			"level":
 				pr.add_child(MetaUi.icon_rect("lock", 26))
-				pr.add_child(UiKit.label("LVL %d" % int(u.get("lvl", 1)), 22, Color("7fd0ff"), 5, true))
+				pr.add_child(UiKit.label(tr("LVL %d") % int(u.get("lvl", 1)), 22, Color("7fd0ff"), 5, true))
 			_:
 				pr.add_child(MetaUi.icon_rect("miles", 28))
 				pr.add_child(UiKit.label(MetaCatalog.fmt(int(u.tiers[Meta.upgrade_tier(r.id)].price)), 26, UiKit.GOLD if st == "buy" else Color("ff8a7a"), 6))
 	var u2: Dictionary = MetaCatalog.UPGRADES[sel]
 	var tier := Meta.upgrade_tier(u2.id)
 	d_icon.texture = MetaUi.icon(u2.icon)
-	d_name.text = u2.name
-	d_desc.text = u2.desc
-	d_now.text = ("Now: " + str(u2.tiers[tier - 1].txt)) if tier > 0 else "Now: not installed"
+	d_name.text = tr(u2.name)
+	d_desc.text = tr(u2.desc)
+	d_now.text = (tr("Now: %s") % tr(u2.tiers[tier - 1].txt)) if tier > 0 else tr("Now: not installed")
 	var st2 := Meta.upgrade_state(u2.id)
 	var label := ""
 	var enabled := true
 	if st2 == "max":
-		d_next.text = "Fully upgraded!"
-		label = "Maxed out"
+		d_next.text = tr("Fully upgraded!")
+		label = tr("Maxed out")
 		enabled = false
 	else:
 		var nt: Dictionary = u2.tiers[tier]
-		d_next.text = "Tier %d: %s" % [tier + 1, nt.txt]
+		d_next.text = tr("Tier %d: %s") % [tier + 1, tr(nt.txt)]
 		match st2:
-			"buy": label = "Upgrade  %s" % MetaCatalog.fmt(int(nt.price))
+			"buy": label = tr("Upgrade  %s") % MetaCatalog.fmt(int(nt.price))
 			"poor":
-				label = "Need %s" % MetaCatalog.fmt(int(nt.price))
+				label = tr("Need %s") % MetaCatalog.fmt(int(nt.price))
 				enabled = false
 			"level":
-				label = "Airline level %d" % int(u2.get("lvl", 1))
+				label = tr("Airline level %d") % int(u2.get("lvl", 1))
 				enabled = false
 	(d_btn.get_meta("label") as Label).text = label
 	MetaUi.button_style(d_btn, true, enabled)

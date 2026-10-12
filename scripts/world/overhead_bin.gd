@@ -78,7 +78,7 @@ func can_target(att) -> bool:
 func grab(att) -> bool:
 	if att.held and att.held.kind == "bag":
 		if not has_space(att.held.state):
-			flight.popup("Full!", global_position + Vector3.UP * 2.2, Color("e8433f"))
+			flight.popup(tr("Full!"), global_position + Vector3.UP * 2.2, Color("e8433f"))
 			Audio.play("fail", -10.0)
 			return true
 		var it: Item = att.release_item()

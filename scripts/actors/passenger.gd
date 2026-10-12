@@ -367,7 +367,7 @@ func grab(att) -> bool:
 	if _wants_held(att):
 		att.release_item().queue_free()
 		fulfill()
-		flight.popup("My %s!" % lost_item, global_position + Vector3.UP * 1.9, Color("7fe08a"))
+		flight.popup(tr("My %s!") % tr(lost_item), global_position + Vector3.UP * 1.9, Color("7fe08a"))
 		lost_item = ""
 		return true
 	if state == "running" and att.held == null:
@@ -497,7 +497,7 @@ func complete_work() -> void:
 		call_light.light_energy = 0.0
 		if want == "calm":
 			fulfill()
-			flight.popup("Just lonely <3", global_position + Vector3.UP * 1.9, Color("f59ac0"))
+			flight.popup(tr("Just lonely <3"), global_position + Vector3.UP * 1.9, Color("f59ac0"))
 		else:
 			flight.add_tips(2, global_position + Vector3.UP * 1.8)
 			set_request(want)
@@ -511,11 +511,11 @@ func complete_work() -> void:
 				partner.partner = null
 			flight.cabin.set_recline(seat, false)
 			partner = null
-			flight.popup("Peace restored", global_position + Vector3.UP * 1.9, Color("7fe08a"))
+			flight.popup(tr("Peace restored"), global_position + Vector3.UP * 1.9, Color("7fe08a"))
 		"music":
 			wine_guy = false
 			tipsy = 0
-			flight.popup("No more wine for you!", global_position + Vector3.UP * 1.9, Color("ffd76a"))
+			flight.popup(tr("No more wine for you!"), global_position + Vector3.UP * 1.9, Color("ffd76a"))
 			Audio.play("shush", -2.0)
 		"wake":
 			fulfill()
@@ -537,7 +537,7 @@ func fulfill(with_item := "") -> void:
 	if type == "wine" and wine_guy:
 		if with_item == "water":
 			tipsy = maxi(0, tipsy - 1)
-			flight.popup("...fine. Water.", global_position + Vector3.UP * 1.9, Color("7fd0ff"))
+			flight.popup(tr("...fine. Water."), global_position + Vector3.UP * 1.9, Color("7fd0ff"))
 			flight.add_tips(3, global_position + Vector3.UP * 1.8)
 			wine_t = randf_range(9.0, 13.0)
 			return
@@ -549,7 +549,7 @@ func fulfill(with_item := "") -> void:
 			get_tree().create_timer(3.0).timeout.connect(func():
 				if is_instance_valid(self) and state == "seated" and request.is_empty():
 					set_request("music")
-					flight.popup("*hic* SING ALONG!", global_position + Vector3.UP * 1.9, Color("ff9ac8")))
+					flight.popup(tr("*hic* SING ALONG!"), global_position + Vector3.UP * 1.9, Color("ff9ac8")))
 	flight.served(self, type, frac)
 	match type:
 		"ring": flight.events.proposal_moment(self)
@@ -585,7 +585,7 @@ func _expire() -> void:
 			flight.cabin.set_recline(seat, false)
 			partner = null
 		"ring":
-			flight.popup("...awkward.", global_position + Vector3.UP * 1.9, Color("e8433f"))
+			flight.popup(tr("...awkward."), global_position + Vector3.UP * 1.9, Color("e8433f"))
 		"doctor":
 			flight.events.patient_failed(self)
 		"wake":

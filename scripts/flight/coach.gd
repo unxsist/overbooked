@@ -203,7 +203,7 @@ func _begin(id: String, tgt: Variant) -> void:
 	_t = 0.0
 	var m: Array = Game.MECHANICS[id]
 	icon.texture = UiKit.icon(m[0], 4)
-	title.text = "NEW!  " + String(m[1]).to_upper()
+	title.text = tr("NEW!  %s") % tr(m[1]).to_upper()
 	text.text = keyed(m[2])
 	panel.visible = true
 	panel.modulate.a = 0.0
@@ -253,16 +253,18 @@ func _update_arrow() -> void:
 	arrow.global_position = Vector3(p.x, 2.35 + absf(sin(Time.get_ticks_msec() * 0.006)) * 0.3, p.z)
 
 
-## Swap GRAB / USE for the joined players' keys, e.g. "hold [E]" or "hold [E / /]".
+## Translate a how-to, then swap GRAB / USE for the joined players' keys,
+## e.g. "hold [E]" or "hold [E / /]".
 func keyed(s: String) -> String:
-	for act in ["GRAB", "USE"]:
+	var caps := {}
+	for act in ["grab", "use"]:
 		var keys: Array = []
 		for a in CrewAI.humans(flight):
-			var k := InputHub.hint(a.device, act.to_lower())
+			var k := InputHub.hint(a.device, act)
 			if not keys.has(k):
 				keys.append(k)
-		s = s.replace(act, "[" + " / ".join(keys) + "]")
-	return s
+		caps[act] = "[" + " / ".join(keys) + "]"
+	return I18n.keyed(tr(s), caps.grab, caps.use)
 
 
 # ------------------------------------------------------------------ UI
@@ -339,7 +341,7 @@ func _show_intro() -> void:
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	intro.add_child(v)
 	var t := Label.new()
-	t.text = "NEW ON THIS FLIGHT"
+	t.text = tr("NEW ON THIS FLIGHT")
 	t.label_settings = Hud.font(30, 6)
 	t.label_settings.font_color = Color("ffd76a")
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -364,13 +366,13 @@ func _show_intro() -> void:
 		bg.add_child(ir)
 		cell.add_child(bg)
 		var l := Label.new()
-		l.text = md[1]
+		l.text = tr(md[1])
 		l.label_settings = Hud.font(20, 5)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cell.add_child(l)
 		row.add_child(cell)
 	var sub := Label.new()
-	sub.text = "You'll get a quick tip the first time each one happens."
+	sub.text = tr("You'll get a quick tip the first time each one happens.")
 	sub.label_settings = Hud.font(20, 5)
 	sub.label_settings.font_color = Color("cfd8ff")
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

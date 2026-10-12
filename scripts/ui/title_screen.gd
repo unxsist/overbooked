@@ -3,6 +3,7 @@ extends Control
 ## Title: orbiting cabin diorama, the bobbing logo with sparkles and a small
 ## vertical menu. The device that presses GRAB on Play becomes player 1.
 
+# i18n-const: ITEMS
 const ITEMS := [
 	["play", "Campaign", "plane"], ["modes", "Endless & Daily", "storm"], ["locker", "Crew Locker", "crown"],
 	["hangar", "Hangar", "trolley"], ["logbook", "Logbook", "star"], ["settings", "Settings", "gear"], ["quit", "Quit", "bye"],
@@ -68,20 +69,20 @@ func _ready() -> void:
 		b.add_child(h)
 		var ic := UiKit.icon_rect(it[2], 36)
 		h.add_child(ic)
-		var l := UiKit.label(it[1].to_upper(), 34, Color.WHITE, 8)
+		var l := UiKit.label(tr(it[1]).to_upper(), 34, Color.WHITE, 8)
 		h.add_child(l)
 		menu.add_child(b)
 		buttons.append({"node": b, "label": l, "icon": ic})
 	cursor = UiKit.icon_rect("plane", 64)
 	add_child(cursor)
-	var hints := UiKit.hint_bar([[["@u", "@d"], "Choose"], [UiKit.action_keys("grab"), "Select"]], 22)
+	var hints := UiKit.hint_bar([[["@u", "@d"], tr("Choose")], [UiKit.action_keys("grab"), tr("Select")]], 22)
 	hints.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	hints.offset_top = -100
 	hints.offset_bottom = -60
 	hints.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	hints.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(hints)
-	var credits := UiKit.label("A game by Jeroen Nijhuis   -   Made with Godot   -   Voices & music made with ElevenLabs", 20, Color(1, 1, 1, 0.5), 6)
+	var credits := UiKit.label(tr("A game by Jeroen Nijhuis   -   Made with Godot   -   Voices & music made with ElevenLabs"), 20, Color(1, 1, 1, 0.5), 6)
 	credits.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	credits.offset_top = -40
 	credits.offset_bottom = -12

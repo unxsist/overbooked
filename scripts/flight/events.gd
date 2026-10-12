@@ -23,6 +23,8 @@ var dog_owner: Passenger = null
 var patient: Passenger = null
 var doctor: Passenger = null
 var outage := false
+## English id-like label (compared by coach/mechanics); tr() it where shown.
+# i18n: "Medical emergency!", "Dog on the loose!", "Chicken on the loose!", "Northern lights!", "Entertainment outage!"
 var event_label := ""          # shown in the HUD while a big event runs
 var balls: Array = []
 var _ball_t := 12.0
@@ -41,6 +43,8 @@ func setup(f: Flight) -> void:
 	flight = f
 	cabin = f.cabin
 	var meals: bool = f.meals_available()
+	# act names stay English (act_name); translated where shown
+	# i18n: "Drinks & snacks", "Meal service", "Snack round", "Free time", "Quiet time"
 	acts = [
 		{"at": 0.0, "name": "Drinks & snacks", "pa": "pa_drinks",
 			"w": {"water": 4.0, "coffee": 4.0, "snack": 3.0, "blanket": 1.0, "call": 1.5, "trash": 0.5}},
@@ -115,7 +119,7 @@ func update_cruise(dt: float) -> void:
 		act_name = a.name
 		if a.pa != "":
 			Audio.voice(a.pa)
-		flight.hud.banner(a.name.to_upper(), "")
+		flight.hud.banner(tr(a.name).to_upper(), "")
 		_dim = a.get("dim", 1.0)
 		cabin.set_cabin_dim(_dim)
 	for b in big:
@@ -132,7 +136,7 @@ func update_cruise(dt: float) -> void:
 			flight.world.add_child(b)
 			balls.append(b)
 			Audio.play("party", -4.0, 0.1)
-			flight.popup("Beach ball!", b.position + Vector3.UP * 1.8, Color("ff9ac8"))
+			flight.popup(tr("Beach ball!"), b.position + Vector3.UP * 1.8, Color("ff9ac8"))
 	if _aurora_t > 0.0:
 		_aurora_t -= dt
 		if _aurora_t <= 0.0:
@@ -180,9 +184,9 @@ func _start_small_inner(kind: String) -> bool:
 					b.set_request("fight")
 					if b.seat.row != a.seat.row:
 						cabin.set_recline(a.seat, true)
-						flight.popup("Recline war!", a.global_position + Vector3.UP * 2.1, Color("ff9a7a"))
+						flight.popup(tr("Recline war!"), a.global_position + Vector3.UP * 2.1, Color("ff9a7a"))
 					else:
-						flight.popup("Armrest battle!", a.global_position + Vector3.UP * 2.1, Color("ff9a7a"))
+						flight.popup(tr("Armrest battle!"), a.global_position + Vector3.UP * 2.1, Color("ff9a7a"))
 					Audio.play("fight", -2.0)
 					return true
 			return false
@@ -192,7 +196,7 @@ func _start_small_inner(kind: String) -> bool:
 				return false
 			var k: Passenger = kids.pick_random()
 			k.start_running()
-			flight.popup("Kid on the loose!", k.global_position + Vector3.UP * 1.6, Color("ffd76a"))
+			flight.popup(tr("Kid on the loose!"), k.global_position + Vector3.UP * 1.6, Color("ffd76a"))
 			return true
 		"wine":
 			if _wine_done:
@@ -204,7 +208,7 @@ func _start_small_inner(kind: String) -> bool:
 			var w: Passenger = adults.pick_random()
 			w.wine_guy = true
 			w.wine_t = 0.5
-			flight.popup("Someone's thirsty...", w.global_position + Vector3.UP * 2.0, Color("ffd76a"))
+			flight.popup(tr("Someone's thirsty..."), w.global_position + Vector3.UP * 2.0, Color("ffd76a"))
 			return true
 		"snore":
 			var c := _seated(func(p): return not p.is_kid)
@@ -220,7 +224,7 @@ func _start_small_inner(kind: String) -> bool:
 			var pr: Passenger = cand2.pick_random()
 			pr.set_request("ring")
 			Audio.voice("pa_proposal")
-			flight.popup("A proposal! Bring bubbly (hold USE at the bar)", pr.global_position + Vector3.UP * 2.1, Color("ff9ac8"))
+			flight.popup(tr("A proposal! Bring bubbly (hold USE at the bar)"), pr.global_position + Vector3.UP * 2.1, Color("ff9ac8"))
 			return true
 	return flight.mech.start_small(kind) if flight.mech else false
 
@@ -251,7 +255,7 @@ func on_turbulence() -> void:
 				var it := Item.make("bag", str(randi() % 1000))
 				flight.drop_on_floor(it, Vector3(b.global_position.x + randf_range(-0.6, 0.6), 0, randf_range(-0.22, 0.22)))
 		if not bins.is_empty():
-			flight.popup("Bags everywhere!", cabin.center() + Vector3(0, 2.4, -1.0), Color("ffd76a")))
+			flight.popup(tr("Bags everywhere!"), cabin.center() + Vector3(0, 2.4, -1.0), Color("ffd76a")))
 
 
 # ------------------------------------------------------------------ big events
@@ -273,14 +277,14 @@ func _start_big(kind: String) -> void:
 			Audio.play("gasp")
 			Audio.voice("pa_doctor")
 			event_label = "Medical emergency!"
-			flight.hud.banner("MEDICAL EMERGENCY", "Find the doctor and bring them to the patient")
+			flight.hud.banner(tr("MEDICAL EMERGENCY"), tr("Find the doctor and bring them to the patient"))
 			get_tree().create_timer(2.5).timeout.connect(func():
 				if is_instance_valid(doctor):
 					doctor.doctor_waiting = true
 					doctor.bubble.texture = Icons.bubble("doctor", Color("d8ffd8"))
 					doctor.bubble.visible = true
 					doctor.emote_time = 999.0
-					flight.popup("I'm a doctor!", doctor.global_position + Vector3.UP * 2.0, Color("7fe08a")))
+					flight.popup(tr("I'm a doctor!"), doctor.global_position + Vector3.UP * 2.0, Color("7fe08a")))
 		"pet", "chicken":
 			var animal := "dog" if kind == "pet" else "chicken"
 			var cand2 := _seated(func(p): return not p.is_kid)
@@ -298,19 +302,19 @@ func _start_big(kind: String) -> void:
 				Audio.play("bark")
 				Audio.voice("pa_pet")
 				event_label = "Dog on the loose!"
-				flight.hud.banner("A DOG ESCAPED!", "Catch it and bring it back to its owner")
+				flight.hud.banner(tr("A DOG ESCAPED!"), tr("Catch it and bring it back to its owner"))
 			else:
 				Audio.play("chicken")
 				Audio.voice("pa_chicken")
 				event_label = "Chicken on the loose!"
-				flight.hud.banner("THERE'S A CHICKEN!", "Catch it (dash!) and return it to its owner")
+				flight.hud.banner(tr("THERE'S A CHICKEN!"), tr("Catch it (dash!) and return it to its owner"))
 		"aurora":
 			flight.atmo.show_aurora(true)
 			_aurora_t = 32.0
 			Audio.play("crowd_ooh")
 			Audio.voice("pa_aurora")
 			event_label = "Northern lights!"
-			flight.hud.banner("THE NORTHERN LIGHTS!", "Everyone's standing up to look. Sit them down!")
+			flight.hud.banner(tr("THE NORTHERN LIGHTS!"), tr("Everyone's standing up to look. Sit them down!"))
 			var lookers := _seated()
 			lookers.shuffle()
 			var k := 0
@@ -328,7 +332,7 @@ func _start_big(kind: String) -> void:
 			Audio.play("wifi_down")
 			Audio.voice("pa_wifi")
 			event_label = "Entertainment outage!"
-			flight.hud.banner("SCREENS ARE DOWN!", "Reboot the system at the cockpit door (hold USE)")
+			flight.hud.banner(tr("SCREENS ARE DOWN!"), tr("Reboot the system at the cockpit door (hold USE)"))
 			var cand3 := _seated()
 			cand3.shuffle()
 			for p in cand3.slice(0, 7):
@@ -345,7 +349,7 @@ func doctor_done(p: Passenger) -> void:
 	p.patient_stage = 2
 	p.set_request("water")
 	flight.add_tips(15, p.global_position + Vector3.UP * 1.8)
-	flight.popup("Water, quickly!", p.global_position + Vector3.UP * 2.1, Color("7fd0ff"))
+	flight.popup(tr("Water, quickly!"), p.global_position + Vector3.UP * 2.1, Color("7fd0ff"))
 	if doctor:
 		doctor.is_doctor = false
 		doctor.emote_time = 0.0
@@ -356,7 +360,7 @@ func patient_recovered(p: Passenger) -> void:
 	flight.add_tips(25, p.global_position + Vector3.UP * 2.0)
 	flight.anger = maxf(0.0, flight.anger - 15.0)
 	Audio.play("applause")
-	flight.popup("Saved! The cabin cheers", p.global_position + Vector3.UP * 2.2, Color("7fe08a"))
+	flight.popup(tr("Saved! The cabin cheers"), p.global_position + Vector3.UP * 2.2, Color("7fe08a"))
 	event_label = ""
 
 
@@ -364,7 +368,7 @@ func patient_failed(p: Passenger) -> void:
 	p.rig.rotation.z = 0.0
 	p.patient_stage = 0
 	flight.add_anger(12.0)
-	flight.popup("...I'm fine. No thanks to you.", p.global_position + Vector3.UP * 2.1, Color("e8433f"))
+	flight.popup(tr("...I'm fine. No thanks to you."), p.global_position + Vector3.UP * 2.1, Color("e8433f"))
 	if doctor and is_instance_valid(doctor):
 		doctor.doctor_waiting = false
 		doctor.is_doctor = false
@@ -383,14 +387,14 @@ func dog_caught() -> void:
 func dog_returned(owner: Passenger) -> void:
 	Audio.play("aww")
 	flight.anger = maxf(0.0, flight.anger - 8.0)
-	flight.popup("Good boy!", owner.global_position + Vector3.UP * 2.1, Color("7fe08a"))
+	flight.popup(tr("Good boy!"), owner.global_position + Vector3.UP * 2.1, Color("7fe08a"))
 	event_label = ""
 
 
 func dog_owner_gave_up(_owner: Passenger) -> void:
 	if pet and is_instance_valid(pet):
 		pet.queue_free()
-		flight.popup("The dog found its own way back...", cabin.center() + Vector3(0, 2.4, 0), Color("ffd76a"))
+		flight.popup(tr("The dog found its own way back..."), cabin.center() + Vector3(0, 2.4, 0), Color("ffd76a"))
 	pet = null
 	for a in flight.attendants:
 		if a.held and a.held.kind in ["dog", "chicken"]:
@@ -406,7 +410,7 @@ func end_outage() -> void:
 	for p in flight.passengers:
 		if not p.request.is_empty() and p.request.type == "screen":
 			p.fulfill()
-	flight.popup("Screens are back!", cabin.center() + Vector3(0, 2.4, 0), Color("7fe08a"))
+	flight.popup(tr("Screens are back!"), cabin.center() + Vector3(0, 2.4, 0), Color("7fe08a"))
 	event_label = ""
 
 
@@ -432,14 +436,15 @@ func start_taxi() -> void:
 func taxi_checklist() -> Array:
 	var demo := cabin.demo_spots.all(func(d): return d.done)
 	var left := flight.passengers.filter(func(p): return not p.request.is_empty() and p.request.type in ["belt", "tray", "phone"]).size()
-	return [["Safety demo", demo], ["Seatbelts, trays, phones" + (": %d left" % left if left > 0 else ""), left == 0 and flight.phase_time > 9.0]]
+	var belts: String = tr("Seatbelts, trays, phones: %d left") % left if left > 0 else tr("Seatbelts, trays, phones")
+	return [[tr("Safety demo"), demo], [belts, left == 0 and flight.phase_time > 9.0]]
 
 
 func end_taxi() -> void:
 	for d in cabin.demo_spots:
 		if not d.done:
 			flight.add_anger(6.0)
-			flight.popup("Skipped the safety demo!", d.global_position + Vector3.UP * 1.6, Color("e8433f"))
+			flight.popup(tr("Skipped the safety demo!"), d.global_position + Vector3.UP * 1.6, Color("e8433f"))
 		d.activate(false)
 	for p in flight.passengers:
 		if not p.request.is_empty() and p.request.type in ["belt", "tray", "phone"]:
@@ -470,6 +475,7 @@ func start_deplane() -> void:
 	var seated := flight.passengers.filter(func(p): return p.state in ["seated", "early_stand"])
 	seated.shuffle()
 	for i in mini(3, seated.size()):
+		# i18n: "phone", "teddy", "passport"
 		seated[i].lost_item = ["phone", "teddy", "passport"][i % 3]
 	for p in flight.passengers:
 		if p.state == "early_stand":
@@ -535,7 +541,7 @@ func passenger_left(p: Passenger) -> void:
 	gone += 1
 	if not p.request.is_empty() and p.request.type == "lost":
 		flight.add_anger(4.0)
-		flight.popup("Lost forever: %s" % p.lost_item, door_inside() + Vector3.UP * 1.8, Color("e8433f"))
+		flight.popup(tr("Lost forever: %s") % tr(p.lost_item), door_inside() + Vector3.UP * 1.8, Color("e8433f"))
 
 
 func proposal_moment(p: Passenger) -> void:
@@ -545,7 +551,7 @@ func proposal_moment(p: Passenger) -> void:
 	cabin.set_cabin_dim(0.45)
 	get_tree().create_timer(4.0).timeout.connect(func(): cabin.set_cabin_dim(_dim))
 	flight.anger = maxf(0.0, flight.anger - 20.0)
-	flight.popup("SHE SAID YES!", p.global_position + Vector3.UP * 2.3, Color("ff9ac8"))
+	flight.popup(tr("SHE SAID YES!"), p.global_position + Vector3.UP * 2.3, Color("ff9ac8"))
 	var partner := _neighbor_any(p)
 	for q in [p, partner]:
 		if q:

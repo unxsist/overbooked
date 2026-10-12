@@ -41,7 +41,8 @@ func _ready() -> void:
 		_demo()
 	else:
 		_welcome()
-		check_achievements()
+		if not check_achievements().is_empty():
+			save()  # otherwise the same unlock would toast again on every launch
 	for a in args:
 		if a.begins_with("--meta-shot="):
 			_dev_shots(a.get_slice("=", 1), args)
@@ -89,7 +90,7 @@ func _welcome() -> void:
 		var bonus := stars * MetaCatalog.MILES_NEW_STAR
 		_add_miles(bonus)
 		var t := get_tree().create_timer(1.6)
-		t.timeout.connect(func(): toasts.push("WELCOME TO AIR MILES", "Back pay for your %d stars" % stars, "coin", "+%s" % MetaCatalog.fmt(bonus), "gold"))
+		t.timeout.connect(func(): toasts.push(tr("WELCOME TO AIR MILES"), I18n.tn("Back pay for your %d star", "Back pay for your %d stars", stars) % stars, "coin", "+%s" % MetaCatalog.fmt(bonus), "gold"))
 	save()
 
 
@@ -333,14 +334,14 @@ func check_achievements(toast := true) -> Array:
 
 func toast_achievement(id: String) -> void:
 	var a := MetaCatalog.achievement(id)
-	var sub: String = a.name
+	var sub: String = tr(a.name)
 	if a.has("item"):
-		sub += "  ·  Unlocked: " + str(MetaCatalog.item(a.item).get("name", ""))
-	toasts.push("ACHIEVEMENT UNLOCKED", sub, a.icon, "+%s" % MetaCatalog.fmt(int(a.get("miles", 0))), "gold")
+		sub = tr("{achievement}  ·  Unlocked: {item}").format({"achievement": sub, "item": tr(str(MetaCatalog.item(a.item).get("name", "")))})
+	toasts.push(tr("ACHIEVEMENT UNLOCKED"), sub, a.icon, "+%s" % MetaCatalog.fmt(int(a.get("miles", 0))), "gold")
 
 
 func toast_challenge(c: Dictionary, crew: int, is_new: bool) -> void:
-	toasts.push("CHALLENGE COMPLETE", Challenges.text(c, crew), Challenges.icon(c),
+	toasts.push(tr("CHALLENGE COMPLETE"), Challenges.text(c, crew), Challenges.icon(c),
 		"+%d" % MetaCatalog.MILES_CHALLENGE if is_new else "", "green")
 
 
@@ -392,16 +393,16 @@ func award(res: Dictionary, sm := {}) -> Dictionary:
 	var tips := int(res.get("tips", 0))
 	var stars := 0 if failed else int(res.get("stars", 0))
 	var life_before := lifetime()
-	var lines: Array = []   # [label, miles, icon]
-	lines.append(["Diverted: consolation" if failed else "Tips earned", int(round(tips * (MetaCatalog.MILES_DIVERTED_RATE if failed else 1.0))), "coin"])
+	var lines: Array = []   # [label (translated, display only), miles, icon]
+	lines.append([tr("Diverted: consolation") if failed else tr("Tips earned"), int(round(tips * (MetaCatalog.MILES_DIVERTED_RATE if failed else 1.0))), "coin"])
 	if stars > 0:
-		lines.append(["%d star%s" % [stars, "" if stars == 1 else "s"], stars * MetaCatalog.MILES_PER_STAR, "star"])
+		lines.append([I18n.tn("%d star", "%d stars", stars) % stars, stars * MetaCatalog.MILES_PER_STAR, "star"])
 	if campaign and not failed:
 		var prev: int = _prev_best if _prev_best >= 0 else int(Game.progress.get(lid, 0))
 		if res.get("first_clear", false):
-			lines.append(["First clear!", MetaCatalog.MILES_FIRST_CLEAR, "plane"])
+			lines.append([tr("First clear!"), MetaCatalog.MILES_FIRST_CLEAR, "plane"])
 		if stars > prev:
-			lines.append(["New best: +%d star%s" % [stars - prev, "" if stars - prev == 1 else "s"], (stars - prev) * MetaCatalog.MILES_NEW_STAR, "star"])
+			lines.append([I18n.tn("New best: +%d star", "New best: +%d stars", stars - prev) % (stars - prev), (stars - prev) * MetaCatalog.MILES_NEW_STAR, "star"])
 	# challenges
 	var chs: Array = []
 	var new_ch := 0
@@ -423,20 +424,20 @@ func award(res: Dictionary, sm := {}) -> Dictionary:
 					data.challenges[lid] = {}
 				data.challenges[lid][c.id] = true
 		if new_ch > 0:
-			lines.append(["Challenge%s completed" % ("" if new_ch == 1 else "s"), new_ch * MetaCatalog.MILES_CHALLENGE, "check"])
+			lines.append([I18n.tn("Challenge completed", "Challenges completed", new_ch), new_ch * MetaCatalog.MILES_CHALLENGE, "check"])
 	if mode == "endless" and int(res.get("wave", 0)) > 0:
-		lines.append(["Reached wave %d" % int(res.wave), int(res.wave) * 40, "storm"])
+		lines.append([tr("Reached wave %d") % int(res.wave), int(res.wave) * 40, "storm"])
 	if mode == "daily" and not failed:
 		var today := Time.get_date_string_from_system()
 		if data.daily_claimed != today:
 			data.daily_claimed = today
-			lines.append(["Daily flight bonus", MetaCatalog.MILES_DAILY, "sun"])
+			lines.append([tr("Daily flight bonus"), MetaCatalog.MILES_DAILY, "sun"])
 	var sub := 0
 	for l in lines:
 		sub += int(l[1])
 	var ff := upgrade_value("frequent")
 	if ff > 0.0 and sub > 0:
-		lines.append(["Frequent Flyer +%d%%" % int(round(ff * 100)), int(round(sub * ff)), "coin"])
+		lines.append([tr("Frequent Flyer +%d%%") % int(round(ff * 100)), int(round(sub * ff)), "coin"])
 	var total := 0
 	for l in lines:
 		total += int(l[1])

@@ -185,7 +185,7 @@ func _boss_intro() -> void:
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	card.add_child(v)
 	var top := Label.new()
-	top.text = "BOSS FLIGHT"
+	top.text = tr("BOSS FLIGHT")
 	top.label_settings = Hud.font(30, 6)
 	top.label_settings.font_color = Color("ff7a6a")
 	top.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -202,13 +202,14 @@ func _boss_intro() -> void:
 	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	h.add_child(ic)
 	var name_l := Label.new()
-	name_l.text = boss.get("name", "BOSS")
+	# i18n: "BOSS"
+	name_l.text = tr(String(boss.get("name", "BOSS")))
 	name_l.label_settings = Hud.font(64, 12)
 	name_l.label_settings.font_color = Color("ffd76a")
 	h.add_child(name_l)
 	for r in boss.get("rules", []):
 		var l := Label.new()
-		l.text = "•  " + str(r)
+		l.text = "•  " + tr(str(r))
 		l.label_settings = Hud.font(26, 6)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(l)

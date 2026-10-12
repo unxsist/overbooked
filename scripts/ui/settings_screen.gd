@@ -7,6 +7,7 @@ extends Control
 
 signal closed
 
+# i18n-keys: name
 const TABS := [
 	{"id": "display", "name": "Display", "icon": "monitor"},
 	{"id": "graphics", "name": "Graphics", "icon": "sun"},
@@ -16,6 +17,7 @@ const TABS := [
 	{"id": "controls", "name": "Controls", "icon": "arrow_r"},
 ]
 const STEPS := 10
+# i18n-const: ACTION_NAMES
 const ACTION_NAMES := {"up": "Move up", "down": "Move down", "left": "Move left", "right": "Move right",
 	"grab": "Grab / serve", "use": "Use / throw", "dash": "Dash"}
 
@@ -56,104 +58,110 @@ func _rows_for(id: String) -> Array:
 	match id:
 		"display":
 			return [
-				{"key": "window_mode", "label": "Window mode", "icon": "monitor", "type": "choice",
-					"opts": ["windowed", "borderless", "fullscreen"], "names": ["Windowed", "Borderless", "Fullscreen"],
-					"desc": "Borderless fills the screen and switches instantly. Fullscreen takes over the display."},
-				{"key": "vsync", "label": "V-Sync", "icon": "check", "type": "toggle",
-					"desc": "Locks the frame rate to your display's refresh rate to stop screen tearing."},
-				{"key": "fps_cap", "label": "Frame rate limit", "icon": "star", "type": "choice",
-					"opts": [0, 30, 60, 120, 144, 240], "names": ["Unlimited", "30 FPS", "60 FPS", "120 FPS", "144 FPS", "240 FPS"],
-					"desc": "Caps the frame rate. Handy on laptops to save battery and keep the fans quiet."},
-				{"key": "hud_scale", "label": "HUD size", "icon": "monitor", "type": "choice",
-					"opts": [0.85, 1.0, 1.15, 1.3], "names": ["Small", "Normal", "Large", "Extra large"],
-					"desc": "Size of the in-flight HUD: order tickets, timer, tips and prompts."},
-				{"key": "show_fps", "label": "Show FPS counter", "icon": "coin", "type": "toggle",
-					"desc": "Shows the current frame rate in the top-left corner."},
+				{"key": "window_mode", "label": tr("Window mode"), "icon": "monitor", "type": "choice",
+					"opts": ["windowed", "borderless", "fullscreen"], "names": [tr("Windowed"), tr("Borderless"), tr("Fullscreen")],
+					"desc": tr("Borderless fills the screen and switches instantly. Fullscreen takes over the display.")},
+				{"key": "vsync", "label": tr("V-Sync"), "icon": "check", "type": "toggle",
+					"desc": tr("Locks the frame rate to your display's refresh rate to stop screen tearing.")},
+				{"key": "fps_cap", "label": tr("Frame rate limit"), "icon": "star", "type": "choice",
+					"opts": [0, 30, 60, 120, 144, 240], "names": [tr("Unlimited"), "30 FPS", "60 FPS", "120 FPS", "144 FPS", "240 FPS"],
+					"desc": tr("Caps the frame rate. Handy on laptops to save battery and keep the fans quiet.")},
+				{"key": "hud_scale", "label": tr("HUD size"), "icon": "monitor", "type": "choice",
+					"opts": [0.85, 1.0, 1.15, 1.3], "names": [tr("Small"), tr("Normal"), tr("Large"), tr("Extra large")],
+					"desc": tr("Size of the in-flight HUD: order tickets, timer, tips and prompts.")},
+				{"key": "show_fps", "label": tr("Show FPS counter"), "icon": "coin", "type": "toggle",
+					"desc": tr("Shows the current frame rate in the top-left corner.")},
 			]
 		"graphics":
 			var fp := _forward_plus()
-			var na := "" if fp else "  (Not available in this renderer.)"
+			var na := "" if fp else "  " + tr("(Not available in this renderer.)")
 			return [
-				{"key": "preset", "label": "Quality preset", "icon": "star", "type": "choice",
-					"opts": ["low", "medium", "high", "ultra"], "names": ["Low", "Medium", "High", "Ultra"], "extra": {"custom": "Custom"},
-					"desc": "Sets all graphics options at once. Low is for older laptops, Ultra for strong GPUs. Changing any option below switches to Custom.", "impact": "High"},
-				{"key": "pixel", "label": "Pixel size", "icon": "monitor", "type": "choice",
-					"opts": [3, 2, 1], "names": ["Chunky", "Classic", "Crisp"],
-					"desc": "How big the game's pixels are. Classic is the intended look. Chunky is fastest, Crisp renders at full resolution.", "impact": "High"},
-				{"key": "outline", "label": "Pixel outlines", "icon": "check", "type": "toggle",
-					"desc": "The dark outline around characters and props that makes the pixel art pop.", "impact": "Low"},
-				{"key": "shadows", "label": "Shadows", "icon": "moon", "type": "choice",
-					"opts": [0, 1, 2, 3], "names": ["Off", "Low", "High", "Ultra"],
-					"desc": "Sun shadows across the cabin. Higher settings are sharper and reach further.", "impact": "Medium"},
-				{"key": "ssao", "label": "Ambient occlusion", "icon": "cloud", "type": "toggle", "disabled": not fp,
-					"desc": "Soft contact shadows in corners and under seats for extra depth." + na, "impact": "Medium"},
-				{"key": "bloom", "label": "Bloom & glow", "icon": "sun", "type": "toggle",
-					"desc": "Glowing lights, screens, signs and lightning.", "impact": "Low"},
-				{"key": "fog", "label": "Volumetric light", "icon": "sunset", "type": "toggle", "disabled": not fp,
-					"desc": "Sun shafts through the cabin windows and atmospheric haze." + na, "impact": "Medium"},
-				{"key": "aa", "label": "Edge smoothing", "icon": "check", "type": "choice",
-					"opts": [0, 1], "names": ["Off", "FXAA"],
-					"desc": "Smooths jagged edges. Off keeps the pixels razor sharp.", "impact": "Low"},
-				{"key": "particles", "label": "Particle effects", "icon": "star", "type": "choice",
-					"opts": [0.5, 1.0, 1.5], "names": ["Low", "Normal", "High"],
-					"desc": "Amount of confetti, sparkles, steam, rain and snow.", "impact": "Low"},
-				{"key": "weather_fx", "label": "Weather effects", "icon": "rain", "type": "toggle",
-					"desc": "Rain, snow and storm streaks outside the plane.", "impact": "Low"},
+				{"key": "preset", "label": tr("Quality preset"), "icon": "star", "type": "choice",
+					"opts": ["low", "medium", "high", "ultra"], "names": [tr("Low"), tr("Medium"), tr("High"), tr("Ultra")], "extra": {"custom": tr("Custom")},
+					"desc": tr("Sets all graphics options at once. Low is for older laptops, Ultra for strong GPUs. Changing any option below switches to Custom."), "impact": "High"},
+				{"key": "pixel", "label": tr("Pixel size"), "icon": "monitor", "type": "choice",
+					"opts": [3, 2, 1], "names": [tr("Chunky"), tr("Classic"), tr("Crisp")],
+					"desc": tr("How big the game's pixels are. Classic is the intended look. Chunky is fastest, Crisp renders at full resolution."), "impact": "High"},
+				{"key": "outline", "label": tr("Pixel outlines"), "icon": "check", "type": "toggle",
+					"desc": tr("The dark outline around characters and props that makes the pixel art pop."), "impact": "Low"},
+				{"key": "shadows", "label": tr("Shadows"), "icon": "moon", "type": "choice",
+					"opts": [0, 1, 2, 3], "names": [tr("Off"), tr("Low"), tr("High"), tr("Ultra")],
+					"desc": tr("Sun shadows across the cabin. Higher settings are sharper and reach further."), "impact": "Medium"},
+				{"key": "ssao", "label": tr("Ambient occlusion"), "icon": "cloud", "type": "toggle", "disabled": not fp,
+					"desc": tr("Soft contact shadows in corners and under seats for extra depth.") + na, "impact": "Medium"},
+				{"key": "bloom", "label": tr("Bloom & glow"), "icon": "sun", "type": "toggle",
+					"desc": tr("Glowing lights, screens, signs and lightning."), "impact": "Low"},
+				{"key": "fog", "label": tr("Volumetric light"), "icon": "sunset", "type": "toggle", "disabled": not fp,
+					"desc": tr("Sun shafts through the cabin windows and atmospheric haze.") + na, "impact": "Medium"},
+				{"key": "aa", "label": tr("Edge smoothing"), "icon": "check", "type": "choice",
+					"opts": [0, 1], "names": [tr("Off"), "FXAA"],
+					"desc": tr("Smooths jagged edges. Off keeps the pixels razor sharp."), "impact": "Low"},
+				{"key": "particles", "label": tr("Particle effects"), "icon": "star", "type": "choice",
+					"opts": [0.5, 1.0, 1.5], "names": [tr("Low"), tr("Normal"), tr("High")],
+					"desc": tr("Amount of confetti, sparkles, steam, rain and snow."), "impact": "Low"},
+				{"key": "weather_fx", "label": tr("Weather effects"), "icon": "rain", "type": "toggle",
+					"desc": tr("Rain, snow and storm streaks outside the plane."), "impact": "Low"},
 			]
 		"audio":
 			return [
-				{"key": "master", "label": "Master volume", "icon": "speaker", "type": "slider", "desc": "Overall volume."},
-				{"key": "music", "label": "Music", "icon": "music", "type": "slider", "desc": "Soundtrack volume."},
-				{"key": "sfx", "label": "Sound effects", "icon": "coin", "type": "slider", "desc": "Tips, bells, slapstick and everything else that goes ding."},
-				{"key": "voice", "label": "Captain announcements", "icon": "captain", "type": "slider", "desc": "The captain's PA announcements."},
-				{"key": "ambience", "label": "Cabin ambience", "icon": "plane", "type": "slider", "desc": "Engine hum, cabin chatter, rain and wind."},
-				{"key": "mute_unfocused", "label": "Mute in background", "icon": "sleep", "type": "toggle",
-					"desc": "Silences the game while its window isn't focused."},
+				{"key": "master", "label": tr("Master volume"), "icon": "speaker", "type": "slider", "desc": tr("Overall volume.")},
+				{"key": "music", "label": tr("Music"), "icon": "music", "type": "slider", "desc": tr("Soundtrack volume.")},
+				{"key": "sfx", "label": tr("Sound effects"), "icon": "coin", "type": "slider", "desc": tr("Tips, bells, slapstick and everything else that goes ding.")},
+				{"key": "voice", "label": tr("Captain announcements"), "icon": "captain", "type": "slider", "desc": tr("The captain's PA announcements.")},
+				{"key": "ambience", "label": tr("Cabin ambience"), "icon": "plane", "type": "slider", "desc": tr("Engine hum, cabin chatter, rain and wind.")},
+				{"key": "mute_unfocused", "label": tr("Mute in background"), "icon": "sleep", "type": "toggle",
+					"desc": tr("Silences the game while its window isn't focused.")},
 			]
 		"gameplay":
+			var langs: Array = I18n.LANGS.map(func(l): return l[0])
+			var lnames: Array = I18n.LANGS.map(func(l): return l[1])
+			lnames[0] = tr("System default")
 			return [
-				{"key": "relaxed", "label": "Relaxed mode", "icon": "heart", "type": "toggle",
-					"desc": "More patient passengers, fewer requests at once, and the flight is never diverted. Great for cozy co-op."},
-				{"key": "coach", "label": "Coach tips", "icon": "question", "type": "toggle",
-					"desc": "A quick tip the first time each new mechanic shows up. Switching this back on replays every tip."},
-				{"key": "bubble_size", "label": "Request bubble size", "icon": "call", "type": "choice",
-					"opts": [0.85, 1.0, 1.2], "names": ["Small", "Normal", "Large"],
-					"desc": "Size of the request bubbles over passengers and stations."},
-				{"key": "control_hints", "label": "Control hints", "icon": "arrow_r", "type": "choice",
-					"opts": ["auto", "always", "never"], "names": ["First 25 s", "Always", "Never"],
-					"desc": "When to show each crew member's keys along the bottom of the screen."},
+				{"key": "language", "label": tr("Language"), "icon": "chatter", "type": "choice",
+					"opts": langs, "names": lnames,
+					"desc": tr("Language of the menus and all on-screen text. The captain's announcements stay in English.")},
+				{"key": "relaxed", "label": tr("Relaxed mode"), "icon": "heart", "type": "toggle",
+					"desc": tr("More patient passengers, fewer requests at once, and the flight is never diverted. Great for cozy co-op.")},
+				{"key": "coach", "label": tr("Coach tips"), "icon": "question", "type": "toggle",
+					"desc": tr("A quick tip the first time each new mechanic shows up. Switching this back on replays every tip.")},
+				{"key": "bubble_size", "label": tr("Request bubble size"), "icon": "call", "type": "choice",
+					"opts": [0.85, 1.0, 1.2], "names": [tr("Small"), tr("Normal"), tr("Large")],
+					"desc": tr("Size of the request bubbles over passengers and stations.")},
+				{"key": "control_hints", "label": tr("Control hints"), "icon": "arrow_r", "type": "choice",
+					"opts": ["auto", "always", "never"], "names": [tr("First 25 s"), tr("Always"), tr("Never")],
+					"desc": tr("When to show each crew member's keys along the bottom of the screen.")},
 			]
 		"access":
 			return [
-				{"key": "shake", "label": "Screen shake", "icon": "fight", "type": "slider",
-					"desc": "How hard the camera shakes during turbulence, landings and slapstick."},
-				{"key": "flash", "label": "Flashes", "icon": "storm", "type": "slider",
-					"desc": "Brightness of lightning and full-screen flashes. Lower it if bright flashes bother you."},
-				{"key": "toggle_hold", "label": "Toggle instead of hold", "icon": "check", "type": "toggle",
-					"desc": "Tap USE once to start a hold action (soothing, cleaning, the safety demo...) and it keeps going on its own. Tap again to stop."},
-				{"key": "game_speed", "label": "Game speed", "icon": "sleep", "type": "choice",
+				{"key": "shake", "label": tr("Screen shake"), "icon": "fight", "type": "slider",
+					"desc": tr("How hard the camera shakes during turbulence, landings and slapstick.")},
+				{"key": "flash", "label": tr("Flashes"), "icon": "storm", "type": "slider",
+					"desc": tr("Brightness of lightning and full-screen flashes. Lower it if bright flashes bother you.")},
+				{"key": "toggle_hold", "label": tr("Toggle instead of hold"), "icon": "check", "type": "toggle",
+					"desc": tr("Tap USE once to start a hold action (soothing, cleaning, the safety demo...) and it keeps going on its own. Tap again to stop.")},
+				{"key": "game_speed", "label": tr("Game speed"), "icon": "sleep", "type": "choice",
 					"opts": [0.8, 0.9, 1.0], "names": ["80%", "90%", "100%"],
-					"desc": "Slows the whole game down a little, giving you more time to react. Takes effect on the next flight."},
-				{"key": "high_contrast", "label": "High-contrast HUD", "icon": "monitor", "type": "toggle",
-					"desc": "Bolder borders and solid backgrounds on request bubbles and HUD panels."},
-				{"key": "colorblind", "label": "Colorblind-friendly colors", "icon": "check", "type": "toggle",
-					"desc": "Uses a palette that stays distinct with all common types of color blindness (request bubbles and patience bars)."},
-				{"key": "hud_scale", "label": "HUD size", "icon": "monitor", "type": "choice",
-					"opts": [0.85, 1.0, 1.15, 1.3], "names": ["Small", "Normal", "Large", "Extra large"],
-					"desc": "Size of the in-flight HUD (same as Display > HUD size)."},
+					"desc": tr("Slows the whole game down a little, giving you more time to react. Takes effect on the next flight.")},
+				{"key": "high_contrast", "label": tr("High-contrast HUD"), "icon": "monitor", "type": "toggle",
+					"desc": tr("Bolder borders and solid backgrounds on request bubbles and HUD panels.")},
+				{"key": "colorblind", "label": tr("Colorblind-friendly colors"), "icon": "check", "type": "toggle",
+					"desc": tr("Uses a palette that stays distinct with all common types of color blindness (request bubbles and patience bars).")},
+				{"key": "hud_scale", "label": tr("HUD size"), "icon": "monitor", "type": "choice",
+					"opts": [0.85, 1.0, 1.15, 1.3], "names": [tr("Small"), tr("Normal"), tr("Large"), tr("Extra large")],
+					"desc": tr("Size of the in-flight HUD (same as Display > HUD size).")},
 			]
 		"controls":
 			var out: Array = []
 			for dev in ["kb0", "kb1"]:
-				out.append({"type": "header", "label": "KEYBOARD %s" % ("A (left)" if dev == "kb0" else "B (right)"), "icon": "arrow_r"})
+				out.append({"type": "header", "label": tr("KEYBOARD %s") % ("A (left)" if dev == "kb0" else "B (right)"), "icon": "arrow_r"})
 				for a in InputHub.REBINDABLE:
-					out.append({"key": "bind_%s_%s" % [dev, a], "label": ACTION_NAMES[a], "icon": "arrow_r", "type": "bind",
+					out.append({"key": "bind_%s_%s" % [dev, a], "label": tr(ACTION_NAMES[a]), "icon": "arrow_r", "type": "bind",
 						"dev": dev, "action": a,
-						"desc": "Press GRAB to remap, then press the new key. If that key is used elsewhere, the two swap. Press ESC to cancel."})
-			out.append({"key": "reset_binds", "label": "Reset keyboard layouts", "icon": "bye", "type": "button",
-				"desc": "Restore the default keys for both keyboard layouts."})
-			out.append({"type": "info", "label": "Gamepad: A grab  ·  X use  ·  B dash  ·  Start pause", "icon": "check",
-				"desc": "Gamepads use a fixed layout. Up to 4 players can join with any mix of gamepads and keyboard halves."})
+						"desc": tr("Press GRAB to remap, then press the new key. If that key is used elsewhere, the two swap. Press ESC to cancel.")})
+			out.append({"key": "reset_binds", "label": tr("Reset keyboard layouts"), "icon": "bye", "type": "button",
+				"desc": tr("Restore the default keys for both keyboard layouts.")})
+			out.append({"type": "info", "label": tr("Gamepad: A grab  ·  X use  ·  B dash  ·  Start pause"), "icon": "check",
+				"desc": tr("Gamepads use a fixed layout. Up to 4 players can join with any mix of gamepads and keyboard halves.")})
 			return out
 	return []
 
@@ -180,6 +188,38 @@ func _ready() -> void:
 	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(content)
+	var start_tab := 0
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--settings-tab="):
+			start_tab = int(a.substr(15))  # dev: screenshots of a given tab
+	_build_panel()
+	_set_tab(start_tab, false)
+	if not overlay:
+		Audio.music("menu")
+	panel.modulate.a = 0.0
+	panel.scale = Vector2(0.92, 0.92)
+	await get_tree().process_frame
+	panel.pivot_offset = panel.size * 0.5
+	var tw := create_tween().set_parallel()
+	tw.tween_property(panel, "modulate:a", 1.0, 0.2)
+	tw.tween_property(panel, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Rebuild every text after the language changed (keeps the tab and the selected row).
+func _rebuild() -> void:
+	var keep := sel
+	content.remove_child(panel)
+	panel.queue_free()
+	tab_nodes.clear()
+	_build_panel()
+	_set_tab(tab, false)
+	sel = keep
+	_refresh()
+	await get_tree().process_frame
+	panel.pivot_offset = panel.size * 0.5
+
+
+func _build_panel() -> void:
 	panel = PanelContainer.new()
 	var sb := UiKit.box(Color(0.06, 0.07, 0.13, 0.96), 28, UiKit.GOLD, 5, 34)
 	sb.shadow_color = Color(0, 0, 0, 0.5)
@@ -199,11 +239,11 @@ func _ready() -> void:
 	head.add_theme_constant_override("separation", 18)
 	v.add_child(head)
 	head.add_child(UiKit.icon_rect("gear", 60))
-	head.add_child(UiKit.shadowed("SETTINGS", 68, UiKit.CREAM, 12))
+	head.add_child(UiKit.shadowed(tr("SETTINGS"), 68, UiKit.CREAM, 12))
 	var fill := Control.new()
 	fill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(fill)
-	var tag := UiKit.label("Cabin crew preferences", 26, Color(1, 1, 1, 0.45), 6)
+	var tag := UiKit.label(tr("Cabin crew preferences"), 26, Color(1, 1, 1, 0.45), 6)
 	tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(tag)
@@ -223,7 +263,7 @@ func _ready() -> void:
 		if String(TABS[i].icon).begins_with("arrow"):
 			ti.modulate = Color(2.2, 2.2, 2.6)
 		th.add_child(ti)
-		var tl := UiKit.label(TABS[i].name.to_upper(), 24, Color.WHITE, 6, true)
+		var tl := UiKit.label(tr(TABS[i].name).to_upper(), 24, Color.WHITE, 6, true)
 		th.add_child(tl)
 		tab_row.add_child(tb)
 		var idx := i
@@ -253,31 +293,17 @@ func _ready() -> void:
 	foot.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(foot)
 	var hints := UiKit.hint_bar([
-		[["LB", "RB"], "Tabs"], [["@u", "@d"], "Choose"], [["@l", "@r"], "Adjust"],
-		[UiKit.action_keys("use"), "Default"], [UiKit.action_keys("back"), "Save & back"]], 20)
+		[["LB", "RB"], tr("Tabs")], [["@u", "@d"], tr("Choose")], [["@l", "@r"], tr("Adjust")],
+		[UiKit.action_keys("use"), tr("Default")], [UiKit.action_keys("back"), tr("Save & back")]], 20)
 	foot.add_child(hints)
 	var back_btn := PanelContainer.new()
 	back_btn.add_theme_stylebox_override("panel", UiKit.box(UiKit.GOLD, 14, Color("c99a1e"), 3, 14))
-	back_btn.add_child(UiKit.label("Done", 26, UiKit.INK))
+	back_btn.add_child(UiKit.label(tr("Done"), 26, UiKit.INK))
 	back_btn.mouse_filter = Control.MOUSE_FILTER_STOP
 	back_btn.gui_input.connect(func(e):
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 			_leave())
 	foot.add_child(back_btn)
-	var start_tab := 0
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--settings-tab="):
-			start_tab = int(a.substr(15))  # dev: screenshots of a given tab
-	_set_tab(start_tab, false)
-	if not overlay:
-		Audio.music("menu")
-	panel.modulate.a = 0.0
-	panel.scale = Vector2(0.92, 0.92)
-	await get_tree().process_frame
-	panel.pivot_offset = panel.size * 0.5
-	var tw := create_tween().set_parallel()
-	tw.tween_property(panel, "modulate:a", 1.0, 0.2)
-	tw.tween_property(panel, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _build_desc() -> Control:
@@ -393,7 +419,7 @@ func _move_label(dev: String, action: String) -> String:
 
 func _value_text(r: Dictionary) -> String:
 	match r.type:
-		"toggle": return "On" if _val(r) else "Off"
+		"toggle": return tr("On") if _val(r) else tr("Off")
 		"slider": return "%d%%" % int(round(float(_val(r)) * 100))
 		"choice":
 			var v = _val(r)
@@ -401,8 +427,8 @@ func _value_text(r: Dictionary) -> String:
 				return r.extra[v]
 			var idx := _choice_index(r)
 			return r.names[idx] if idx >= 0 else str(v)
-		"bind": return "Press a key..." if capturing == rows.find(r) else str(_val(r))
-		"button": return "Reset"
+		"bind": return tr("Press a key...") if capturing == rows.find(r) else str(_val(r))
+		"button": return tr("Reset")
 	return ""
 
 
@@ -448,6 +474,8 @@ func _change(i: int, d: int) -> void:
 			idx = wrapi((idx if idx >= 0 else 0) + d, 0, r.opts.size())
 			Game.set_setting(r.key, r.opts[idx])
 			Audio.play("ui_move", -4.0, 0.0)
+			if r.key == "language":
+				_rebuild.call_deferred()
 		"bind":
 			capturing = i
 			_capture_guard = 2
@@ -472,6 +500,8 @@ func _reset_row(i: int) -> void:
 		Game.apply_settings()
 	elif Game.DEFAULT_SETTINGS.has(r.get("key", "")):
 		Game.set_setting(r.key, Game.DEFAULT_SETTINGS[r.key])
+		if r.key == "language":
+			_rebuild.call_deferred()
 	else:
 		return
 	_bump[i] = 1.0
@@ -503,9 +533,9 @@ func _refresh() -> void:
 
 func _update_desc() -> void:
 	if not _selectable(sel):
-		d_title.text = TABS[tab].name
+		d_title.text = tr(TABS[tab].name)
 		d_value.text = ""
-		d_text.text = "Choose a setting to see what it does."
+		d_text.text = tr("Choose a setting to see what it does.")
 		d_icon.texture = UiKit.icon(TABS[tab].icon)
 		d_badge.visible = false
 		return
@@ -515,18 +545,19 @@ func _update_desc() -> void:
 	d_value.text = _value_text(r)
 	var txt: String = r.get("desc", "")
 	if r.type == "bind":
-		txt = txt.replace("GRAB", "[" + " / ".join(UiKit.action_keys("grab")) + "]")
+		txt = I18n.keyed(txt, "[" + " / ".join(UiKit.action_keys("grab")) + "]", "[" + " / ".join(UiKit.action_keys("use")) + "]")
 	if r.get("key", "") == "preset":
 		var p = _val(r)
 		if p == "custom":
-			txt += "\n\nYou've tweaked individual options."
+			txt += "\n\n" + tr("You've tweaked individual options.")
 	d_text.text = txt
 	var impact: String = r.get("impact", "")
 	d_badge.visible = impact != ""
 	if impact != "":
 		var col: Color = {"Low": Color("7fe08a"), "Medium": Color("ffd76a"), "High": Color("ff8a6a")}[impact]
 		d_badge.add_theme_stylebox_override("panel", UiKit.box(col, 10, Color(0, 0, 0, 0), 0, 12))
-		d_badge_l.text = "PERFORMANCE IMPACT: " + impact.to_upper()
+		# i18n: "Low||impact", "Medium||impact", "High||impact"
+		d_badge_l.text = tr("PERFORMANCE IMPACT: %s") % tr(impact + "||impact").to_upper()
 
 
 func _scroll_to_sel() -> void:
@@ -567,7 +598,8 @@ func _draw_value(c: Control, i: int) -> void:
 			var kx: float = rr.position.x + (tw - 26 if v else 26)
 			c.draw_circle(Vector2(kx, rr.get_center().y + 3), 17, Color(0, 0, 0, 0.3))
 			c.draw_circle(Vector2(kx, rr.get_center().y), 17 + bump * 4.0, Color.WHITE)
-			c.draw_string(font, Vector2(rr.position.x - 78, h * 0.5 + 11), "ON" if v else "OFF", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, UiKit.GOLD if v else Color(1, 1, 1, 0.5))
+			var onoff := tr("ON") if v else tr("OFF")
+			c.draw_string(font, Vector2(rr.position.x - 214, h * 0.5 + 11), onoff, HORIZONTAL_ALIGNMENT_RIGHT, 200, _fit_size(font, onoff, 30, 200), UiKit.GOLD if v else Color(1, 1, 1, 0.5))
 			if on:
 				_arrows(c, Rect2(rr.position - Vector2(90, 0), Vector2(tw + 90, rr.size.y)))
 		"slider":
@@ -591,7 +623,7 @@ func _draw_value(c: Control, i: int) -> void:
 		"choice":
 			var txt := _value_text(r)
 			var cx := w * 0.5 + 20
-			c.draw_string(font, Vector2(cx - 170, h * 0.5 + 8 - bump * 3.0), txt, HORIZONTAL_ALIGNMENT_CENTER, 340, 30, UiKit.GOLD if on else Color.WHITE)
+			c.draw_string(font, Vector2(cx - 170, h * 0.5 + 8 - bump * 3.0), txt, HORIZONTAL_ALIGNMENT_CENTER, 340, _fit_size(font, txt, 30, 340), UiKit.GOLD if on else Color.WHITE)
 			var n: int = r.opts.size()
 			var idx := _choice_index(r)
 			var pw := 18.0
@@ -621,7 +653,16 @@ func _draw_value(c: Control, i: int) -> void:
 			sb.set_corner_radius_all(12)
 			sb.bg_color = UiKit.GOLD if on else Color(1, 1, 1, 0.12)
 			c.draw_style_box(sb, rr)
-			c.draw_string(font, Vector2(rr.position.x, rr.get_center().y + 10), "Reset", HORIZONTAL_ALIGNMENT_CENTER, rr.size.x, 28, UiKit.INK if on else Color.WHITE)
+			var rs := tr("Reset")
+			c.draw_string(font, Vector2(rr.position.x, rr.get_center().y + 10), rs, HORIZONTAL_ALIGNMENT_CENTER, rr.size.x, _fit_size(font, rs, 28, rr.size.x - 16), UiKit.INK if on else Color.WHITE)
+
+
+## Largest font size (down to 60%) at which a string fits a width.
+func _fit_size(font: Font, txt: String, size: int, max_w: float) -> int:
+	var fs := size
+	while fs > int(size * 0.6) and font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > max_w:
+		fs -= 1
+	return fs
 
 
 func _arrows(c: Control, r: Rect2) -> void:

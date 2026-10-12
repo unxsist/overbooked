@@ -40,7 +40,7 @@ func can_target(att) -> bool:
 
 
 func custom_prompts(_att) -> Variant:
-	return [["grab", "Catch the royal corgi"]]
+	return [["grab", tr("Catch the royal corgi")]]
 
 
 func grab(att) -> bool:
@@ -51,7 +51,7 @@ func grab(att) -> bool:
 	att.hold_item(it)
 	Audio.play("bark", -2.0, 0.1, 0.0, 1.35)
 	FX.burst(flight.world, global_position + Vector3.UP * 0.5, "sparkle")
-	flight.popup("Gotcha, Winston!", global_position + Vector3.UP * 1.0, Color("7fe08a"))
+	flight.popup(tr("Gotcha, Winston!"), global_position + Vector3.UP * 1.0, Color("7fe08a"))
 	mod.corgi_caught(self)
 	remove_from_group("interactable")
 	queue_free()

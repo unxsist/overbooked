@@ -107,6 +107,6 @@ func use(_att, dt: float) -> float:
 		dirty_icon.visible = false
 		stink.emitting = false
 		flight.add_tips(6, global_position + Vector3.UP * 1.8)
-		flight.popup("Sparkling!", global_position + Vector3.UP * 1.5, Color("7fd0ff"))
+		flight.popup(tr("Sparkling!"), global_position + Vector3.UP * 1.5, Color("7fd0ff"))
 		return 1.0
 	return clean_progress / 2.0

@@ -44,7 +44,7 @@ func use(att, dt: float) -> float:
 		done = true
 		activate(false)
 		flight.add_tips(12, global_position + Vector3.UP * 1.8)
-		flight.popup("Safety first!", global_position + Vector3.UP * 1.5, Color("7fd0ff"))
+		flight.popup(tr("Safety first!"), global_position + Vector3.UP * 1.5, Color("7fd0ff"))
 		Audio.play("happy", -4.0)
 		return 1.0
 	return progress / NEED

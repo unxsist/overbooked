@@ -107,7 +107,7 @@ func use(att, dt: float) -> float:
 		Audio.play("extinguisher", -6.0, 0.05, 0.6)
 	if extinguish >= 1.2:
 		set_fire(false)
-		flight.popup("Fire out!", global_position + Vector3.UP * 1.6, Color("7fd0ff"))
+		flight.popup(tr("Fire out!"), global_position + Vector3.UP * 1.6, Color("7fd0ff"))
 		flight.add_tips(5, global_position + Vector3.UP * 1.8)
 		return 1.0
 	return extinguish / 1.2
@@ -125,7 +125,7 @@ func set_fire(on: bool) -> void:
 		FX.burst(flight.world, global_position + Vector3.UP * 1.4, "smoke", 14)
 		if flight.get("juice"):
 			flight.juice.on_fire(global_position)
-		flight.popup("FIRE!", global_position + Vector3.UP * 1.6, Color("ff5a1a"))
+		flight.popup(tr("FIRE!"), global_position + Vector3.UP * 1.6, Color("ff5a1a"))
 	else:
 		fire_light.light_energy = 0.0
 

@@ -11,6 +11,8 @@ const WAVE_LEN := 50.0
 const UNLOCKS := {
 	1: [], 2: ["coffee"], 3: ["recline", "snore"], 4: ["kid", "wine"], 5: ["proposal", "bins"],
 }
+# i18n-const: NEWS
+# i18n: "Survival bonus", "Waves cleared"
 const NEWS := {
 	1: "Drinks & snacks. Warm up!",
 	2: "Hot meals, blankets, the captain's coffee... and turbulence",
@@ -138,7 +140,7 @@ func _wheels_up() -> void:
 	Audio.play("whoosh_big", -4.0, 0.0)
 	flight._set_phase("cruise")
 	_set_act(0, false)
-	flight.hud.banner("WHEELS UP!", "The shift starts now. How long can you keep them happy?")
+	flight.hud.banner(tr("WHEELS UP!"), tr("The shift starts now. How long can you keep them happy?"))
 
 
 func _set_act(i: int, announce: bool) -> void:
@@ -210,8 +212,8 @@ func _start_wave(n: int) -> void:
 	if n >= 6:
 		_bigs.append(randf_range(wave_len * 0.6, wave_len * 0.8))
 	_extra_t = maxf(7.0, 24.0 - 2.0 * n) if n >= 4 else 999.0
-	var news: String = NEWS.get(n, "Faster. Grumpier. Hold on tight!")
-	flight.hud.banner("WAVE %d" % n, news)
+	var news: String = tr(NEWS[n]) if NEWS.has(n) else tr("Faster. Grumpier. Hold on tight!")
+	flight.hud.banner(tr("WAVE %d") % n, news)
 	Audio.play("combo", -2.0, 0.0)
 	if n > 1:
 		Audio.play("crowd_whoa", -8.0, 0.1)
@@ -221,7 +223,7 @@ func _start_wave(n: int) -> void:
 func _wave_cleared() -> void:
 	var bonus := 10 * wave
 	flight.add_tips(bonus, flight.cabin.center() + Vector3(0, 2.4, 0), "Waves cleared")
-	flight.popup("Wave %d cleared!" % wave, flight.cabin.center() + Vector3(0, 2.9, 0), Color("7fe08a"))
+	flight.popup(tr("Wave %d cleared!") % wave, flight.cabin.center() + Vector3(0, 2.9, 0), Color("7fe08a"))
 	Audio.play("cheer_small", -6.0, 0.1)
 
 
@@ -281,7 +283,7 @@ func _check_board() -> void:
 		var rank := _board.size() - passed + 1
 		if rank > 3:
 			return
-		var txt := "NEW RECORD!" if rank == 1 else "Passed #%d on the board!" % rank
+		var txt := tr("NEW RECORD!") if rank == 1 else tr("Passed #%d on the board!") % rank
 		flight.popup(txt, flight.cabin.center() + Vector3(0, 3.0, 0), Color("ffd76a"))
 		Audio.play("star", -4.0 if rank > 1 else 0.0, 0.0)
 		if rank == 1:
@@ -295,7 +297,7 @@ func _override_hud() -> void:
 	if wave > 0:
 		var ev: FlightEvents = flight.events
 		var what: String = ev.event_label if ev.event_label != "" else ev.act_name
-		hud.phase_label.text = what
+		hud.phase_label.text = tr(what)
 
 
 func _finalize(res: Dictionary, _failed: bool) -> void:
@@ -323,7 +325,7 @@ class WaveBar:
 		var font := UiKit.pixel_font()
 		var y := size.y * 0.5
 		var w := director.wave
-		var label := "WAVE %d" % maxi(1, w)
+		var label := tr("WAVE %d") % maxi(1, w)
 		draw_string_outline(font, Vector2(0, y + 10), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, 6, Color("101426"))
 		draw_string(font, Vector2(0, y + 10), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color("ffd76a"))
 		var x0 := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x + 16
@@ -356,7 +358,7 @@ class BoardBar:
 		var w := size.x - 8
 		var y := 24.0
 		if board.is_empty():
-			_text(font, Vector2(0, 18), "SCORE $%d  -  no record yet, set one!" % s, Color("cfd8ff"))
+			_text(font, Vector2(0, 18), tr("SCORE $%d  -  no record yet, set one!") % s, Color("cfd8ff"))
 			return
 		var top := float(board[0].score)
 		# caption: the next leaderboard score to beat
@@ -365,9 +367,9 @@ class BoardBar:
 			if s <= int(board[i].score):
 				next_i = i
 		if next_i < 0:
-			_text(font, Vector2(0, 18), "SCORE $%d  -  NEW RECORD PACE!" % s, Color("7fe08a"))
+			_text(font, Vector2(0, 18), tr("SCORE $%d  -  NEW RECORD PACE!") % s, Color("7fe08a"))
 		else:
-			_text(font, Vector2(0, 18), "SCORE $%d  -  next: #%d $%d" % [s, next_i + 1, int(board[next_i].score)], Color("cfd8ff"))
+			_text(font, Vector2(0, 18), tr("SCORE $%d  -  next: #%d $%d") % [s, next_i + 1, int(board[next_i].score)], Color("cfd8ff"))
 		var maxv := maxf(top * 1.08, s * 1.04) + 1.0
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = Color("232842")

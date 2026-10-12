@@ -5,6 +5,9 @@ extends Mech
 ## proper co-op hold to talk them down (solo works, just slower).
 
 const NEED := 4.0          # calm-down work in the aisle (seconds of one crew holding)
+# i18n-const: LABEL
+# i18n: "UNACCEPTABLE!", "I WANT TO SPEAK TO THE PILOT!", "DO YOU KNOW WHO I AM?!", "THIS IS AN OUTRAGE!"
+# i18n: "Teamwork"
 const LABEL := "Calm the unruly passenger: hold USE together!"
 const GRAWLIX := ["#@%&!", "UNACCEPTABLE!", "I WANT TO SPEAK TO THE PILOT!", "$%#@!!", "DO YOU KNOW WHO I AM?!", "THIS IS AN OUTRAGE!"]
 
@@ -47,20 +50,20 @@ func _start(big: bool) -> Passenger:
 	p.rig.react("angry", 2.0, "flail", true, 1.4)
 	p.rig.puff_steam()
 	Audio.play("shout", -2.0, 0.1)
-	popup(GRAWLIX.pick_random(), head(p, 2.2), Color("ff7a6a"))
+	popup(tr(GRAWLIX.pick_random()), head(p, 2.2), Color("ff7a6a"))
 	flight.juice.ripple(p.global_position, 2.6, "whoa", 6.0, 0.8, 5, 1)
 	if big:
 		Audio.voice("pa_unruly")
 		flight.events.event_label = LABEL
-		flight.hud.banner("AIR RAGE!", "Calm them down: hold USE together!")
+		flight.hud.banner(tr("AIR RAGE!"), tr("Calm them down: hold USE together!"))
 	return p
 
 
 func _calmed_seated(_with: String, p: Passenger) -> bool:
 	if _coop.has(p):
 		flight.add_tips(12, head(p, 2.0), "Teamwork")
-		popup("TEAMWORK!", head(p, 2.5), Color("7fd0ff"))
-	popup("...fine. FINE. Sorry.", head(p, 2.2), Color("7fe08a"))
+		popup(tr("TEAMWORK!"), head(p, 2.5), Color("7fd0ff"))
+	popup(tr("...fine. FINE. Sorry."), head(p, 2.2), Color("7fe08a"))
 	_clear_label()
 	return false   # default fulfill: tips + heart
 
@@ -87,7 +90,7 @@ func _escalate(p: Passenger) -> bool:
 	Audio.play("shout", 0.0, 0.05)
 	Audio.play("gasp", -6.0, 0.1)
 	flight.shake(0.2)
-	flight.hud.banner("HE'S UP!", "Two crew: hold USE on him together!")
+	flight.hud.banner(tr("HE'S UP!"), tr("Two crew: hold USE on him together!"))
 	flight.events.event_label = LABEL
 	return true
 
@@ -95,7 +98,7 @@ func _escalate(p: Passenger) -> bool:
 func _gave_up(p: Passenger) -> bool:
 	flight.request_failed(p, "unruly2")
 	flight.add_anger(6.0)
-	popup("Sir, the police will meet you on arrival.", head(p, 2.3), Color("e8433f"))
+	popup(tr("Sir, the police will meet you on arrival."), head(p, 2.3), Color("e8433f"))
 	_send_back(p)
 	return true
 
@@ -161,7 +164,7 @@ func _physics_process(dt: float) -> void:
 				a.rig.pratfall(-0.6, 0.5)
 				a.rig.dizzy(0.6)
 				Audio.play("bonk", -6.0, 0.1)
-				popup("SHOVE!", a.global_position + Vector3.UP * 1.6, Color("ff7a6a"))
+				popup(tr("SHOVE!"), a.global_position + Vector3.UP * 1.6, Color("ff7a6a"))
 				flight.shake(0.1)
 		# the neighbours get angry
 		for q in flight.passengers:
@@ -170,7 +173,7 @@ func _physics_process(dt: float) -> void:
 				flight.add_anger(0.15)
 		if _yell_t <= 0.0:
 			_yell_t = randf_range(2.2, 3.4)
-			popup(GRAWLIX.pick_random(), head(p, 2.1), Color("ff7a6a"))
+			popup(tr(GRAWLIX.pick_random()), head(p, 2.1), Color("ff7a6a"))
 			p.rig.puff_steam()
 			p.rig.react("angry", 1.0, "flail", false, 1.0)
 	for a in _shove_cd.keys():
@@ -204,17 +207,17 @@ func _calm_standing(p: Passenger) -> void:
 	flight.served(p, "unruly2", frac)
 	if _coop.has(p):
 		flight.add_tips(18, pos, "Teamwork")
-		popup("TEAMWORK!", pos + Vector3.UP * 0.5, Color("7fd0ff"))
+		popup(tr("TEAMWORK!"), pos + Vector3.UP * 0.5, Color("7fd0ff"))
 	flight.anger = maxf(0.0, flight.anger - 8.0)
 	Audio.play("applause", -6.0)
-	popup("I'm sorry. It's been a long day.", pos + Vector3.UP * 0.25, Color("7fe08a"))
+	popup(tr("I'm sorry. It's been a long day."), pos + Vector3.UP * 0.25, Color("7fe08a"))
 	flight.juice.ripple(p.global_position, 4.0, "cheer", 6.0, 0.7, 8, 1)
 	_send_back(p)
 
 
 func pax_prompts(p: Passenger, att) -> Array:
 	if pax_can_target(p, att):
-		return [["hold", "Calm him down (2 crew = faster!)"]]
+		return [["hold", tr("Calm him down (2 crew = faster!)")]]
 	return []
 
 

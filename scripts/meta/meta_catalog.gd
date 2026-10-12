@@ -15,6 +15,11 @@ const MILES_DAILY := 300            # first daily flight of the day
 const MILES_DIVERTED_RATE := 0.25
 
 ## Airline level from lifetime miles earned.
+## Display text in this file (translated at display time with tr()):
+## name (RARITY, SLOTS, ITEMS, UPGRADES, ACHIEVEMENTS), desc (ITEMS, UPGRADES, ACHIEVEMENTS),
+## txt (UPGRADES tiers), LEVEL_TITLES, STATS labels. Not translated: "airline" hull names.
+# i18n-keys: name, desc, txt
+# i18n-const: LEVEL_TITLES, STATS
 const LEVELS := [0, 1500, 4000, 7500, 12000, 18000, 25000, 34000, 45000, 60000]
 const LEVEL_TITLES := ["Startup Airline", "Regional Carrier", "Holiday Charter", "National Carrier",
 	"Continental", "Intercontinental", "Five-Star Airline", "Global Alliance", "Sky Empire", "Legend of the Skies"]
@@ -312,15 +317,18 @@ static func level_for(lifetime: int) -> int:
 	return lv
 
 
+## Translated airline level title (display only).
 static func level_title(lv: int) -> String:
-	return LEVEL_TITLES[clampi(lv - 1, 0, LEVEL_TITLES.size() - 1)]
+	return I18n.t(LEVEL_TITLES[clampi(lv - 1, 0, LEVEL_TITLES.size() - 1)])
 
 
 ## Thousands separators: 12345 -> "12,345".
 static func fmt(n: int) -> String:
 	var s := str(absi(n))
 	var out := ""
+	# thousands separator per language: 12,092 / 12.092 / 12 092
+	var sep: String = {"nl": ".", "de": ".", "es": ".", "fr": "\u00a0"}.get(I18n.lang(), ",")
 	while s.length() > 3:
-		out = "," + s.substr(s.length() - 3) + out
+		out = sep + s.substr(s.length() - 3) + out
 		s = s.substr(0, s.length() - 3)
 	return ("-" if n < 0 else "") + s + out

@@ -25,7 +25,7 @@ func _ready() -> void:
 	sign.render_priority = 6
 	add_child(sign)
 	var l := Label3D.new()
-	l.text = "DUTY FREE"
+	l.text = tr("DUTY FREE")
 	l.font = UiKit.caps_font()
 	l.font_size = 22
 	l.pixel_size = 0.008
@@ -87,9 +87,10 @@ func use(att, dt: float) -> float:
 
 func custom_prompts(att) -> Variant:
 	if att.held == null:
-		return [["grab", "Take %s  (hold %s: next)" % [item(), InputHub.hint(att.device, "use")]]]
+		var shown: String = tr(Prompts.ITEM_NAMES.get(item(), item()))
+		return [["grab", tr("Take {item}  (hold {key}: next)").format({"item": shown, "key": InputHub.hint(att.device, "use")})]]
 	if ITEMS.has(att.held.kind):
-		return [["grab", "Put back " + att.held.kind]]
+		return [["grab", tr("Put back %s") % tr(Prompts.ITEM_NAMES.get(att.held.kind, att.held.kind))]]
 	return []
 
 

@@ -5,6 +5,8 @@ extends Mech
 ## and they walk away from the deal.
 
 const ITEMS := DutyFreeCart.ITEMS
+# i18n-const: NAMES
+# i18n: "Duty-free haggling"
 const NAMES := {"perfume": "Perfume", "chocolate": "Chocolate", "shades": "Sunglasses", "plushie": "Panda plushie"}
 const ZONE := Vector2(0.62, 0.84)   # gold zone on the haggle bar
 
@@ -99,7 +101,7 @@ func _new_shopper() -> void:
 		return
 	var p: Passenger = cand.pick_random()
 	var item: String = ["plushie", "chocolate", "plushie"].pick_random() if p.is_kid else ITEMS.pick_random()
-	set_req(p, item, {"on_fulfill": _sold.bind(p), "title": "Duty-free: " + NAMES[item]})
+	set_req(p, item, {"on_fulfill": _sold.bind(p), "title": tr("Duty-free: %s") % tr(NAMES[item])})
 	Audio.play("register", -12.0, 0.1)
 	if sales == 0 and not _announced:
 		_announced = true
@@ -113,9 +115,9 @@ func _sold(with_item: String, p: Passenger) -> bool:
 	flight.served(p, item, frac)
 	sales += 1
 	Audio.play("register", -2.0, 0.05)
-	popup("Sold! Now haggle...", head(p, 2.2), Color("ff9ac8"))
+	popup(tr("Sold! Now haggle..."), head(p, 2.2), Color("ff9ac8"))
 	set_req(p, "haggle", {"on_fulfill": _too_greedy.bind(p), "on_expire": _no_haggle.bind(p),
-		"title": "Haggle: " + NAMES.get(item, item)})
+		"title": tr("Haggle: %s") % tr(NAMES.get(item, item))})
 	p.request["item"] = with_item
 	return true
 
@@ -128,7 +130,7 @@ func _too_greedy(_with_item: String, p: Passenger) -> bool:
 
 func _no_haggle(p: Passenger) -> bool:
 	p.clear_request()
-	popup("Full price, then.", head(p, 2.0), Color("cfd8ff"))
+	popup(tr("Full price, then."), head(p, 2.0), Color("cfd8ff"))
 	return true
 
 
@@ -141,21 +143,21 @@ func _resolve(p: Passenger, v: float) -> void:
 		p._emote("angry", 1.6)
 		p.rig.react("angry", 1.2, "", false, 1.0)
 		flight.add_anger(2.0)
-		popup("Too greedy! No tip.", pos + Vector3.UP * 0.3, Color("e8433f"))
+		popup(tr("Too greedy! No tip."), pos + Vector3.UP * 0.3, Color("e8433f"))
 	elif v >= ZONE.x and v <= ZONE.y:
 		Audio.play("sold", -2.0, 0.0)
 		FX.burst(flight.world, pos, "stars", 8)
 		p.rig.react("love", 1.4, "cheer", true, 1.6)
 		flight.add_tips(20 if not p.is_vip else 34, pos, "Duty-free haggling")
-		popup("PERFECT HAGGLE!", pos + Vector3.UP * 0.35, Color("ffd76a"))
+		popup(tr("PERFECT HAGGLE!"), pos + Vector3.UP * 0.35, Color("ffd76a"))
 	elif v < ZONE.x:
 		Audio.play("coin", -8.0, 0.05)
 		flight.add_tips(4, pos, "Duty-free haggling")
-		popup("What a bargain!", pos + Vector3.UP * 0.3, Color("cfd8ff"))
+		popup(tr("What a bargain!"), pos + Vector3.UP * 0.3, Color("cfd8ff"))
 	else:
 		Audio.play("coin", -6.0, 0.05)
 		flight.add_tips(9, pos, "Duty-free haggling")
-		popup("Pricey... fine.", pos + Vector3.UP * 0.3, Color("ffd76a"))
+		popup(tr("Pricey... fine."), pos + Vector3.UP * 0.3, Color("ffd76a"))
 
 
 # ------------------------------------------------------------------ gold zone overlay
@@ -207,7 +209,7 @@ func tags() -> Array:
 	for a in flight.attendants:
 		if a.target == cart:
 			return [{"key": cart, "pos": cart.global_position + Vector3.UP * 1.75, "icon": cart.item(),
-				"title": "Duty-free: " + NAMES[cart.item()], "hint": "GRAB take, hold USE: next item", "cat": "shop"}]
+				"title": tr("Duty-free: %s") % tr(NAMES[cart.item()]), "hint": tr("GRAB take, hold USE: next item"), "cat": "shop"}]
 	return []
 
 

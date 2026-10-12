@@ -246,6 +246,8 @@ const ART := {
 	],
 }
 
+# Labels below are translated where they are shown (map / modes briefing chips):
+# i18n-const: TIME_NAMES, WEATHER_NAMES, EVENTS, MODS
 const TIME_NAMES := {"day": "Daytime", "sunset": "Golden hour", "night": "Night flight"}
 const WEATHER_NAMES := {"clear": "Clear skies", "rain": "Tropical rain", "snow": "Snowfall", "storm": "Thunderstorms"}
 ## event -> [icon, label]
@@ -299,6 +301,47 @@ static func label(text: String, size: int, col := Color.WHITE, outline := 0, cap
 	l.text = text
 	l.label_settings = ls(size, col, outline, caps)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+
+## Shrink a one-line label's font (down to min_ratio of its size) until its text fits max_w.
+## For translated text that can run ~30% longer than the English.
+static func fit(l: Label, max_w: float, min_ratio := 0.65) -> Label:
+	var s: LabelSettings = l.label_settings
+	if s == null or l.text == "":
+		return l
+	var f: Font = s.font if s.font else pixel_font()
+	var txt := l.text.to_upper() if l.uppercase else l.text
+	var base := s.font_size
+	var fs := base
+	while fs > int(base * min_ratio) and f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + s.outline_size > max_w:
+		fs -= 1
+	if fs != base:
+		s = s.duplicate()
+		s.font_size = fs
+		l.label_settings = s
+	return l
+
+
+## For autowrapped labels: shrink the font until the longest single word fits max_w, so long
+## compound words (German!) don't get split mid-word.
+static func fit_words(l: Label, max_w: float, min_ratio := 0.7) -> Label:
+	var s: LabelSettings = l.label_settings
+	if s == null or l.text == "":
+		return l
+	var f: Font = s.font if s.font else pixel_font()
+	var longest := ""
+	for w in l.text.replace("\n", " ").replace("-", "- ").split(" ", false):
+		if f.get_string_size(w, HORIZONTAL_ALIGNMENT_LEFT, -1, s.font_size).x > f.get_string_size(longest, HORIZONTAL_ALIGNMENT_LEFT, -1, s.font_size).x:
+			longest = w
+	var probe := Label.new()
+	probe.text = longest
+	probe.label_settings = s
+	probe.uppercase = l.uppercase
+	fit(probe, max_w, min_ratio)
+	if probe.label_settings != s:
+		l.label_settings = probe.label_settings
+	probe.free()
 	return l
 
 
@@ -526,7 +569,18 @@ static func action_keys(action: String) -> Array:
 
 
 ## Hint row: [[keys(Array or String), "label"], ...]
-static func hint_bar(items: Array, size := 24, col := Color.WHITE) -> HBoxContainer:
+## Keycap hint row; shrinks its text size until it fits max_w (translations run longer).
+static func hint_bar(items: Array, size := 24, col := Color.WHITE, max_w := 1840.0) -> HBoxContainer:
+	var row := _hint_row(items, size, col)
+	var s := size
+	while s > int(size * 0.7) and row.get_combined_minimum_size().x > max_w:
+		row.free()
+		s -= 1
+		row = _hint_row(items, s, col)
+	return row
+
+
+static func _hint_row(items: Array, size: int, col: Color) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", int(size * 1.4))
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE

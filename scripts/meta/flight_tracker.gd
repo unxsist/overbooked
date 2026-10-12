@@ -103,7 +103,7 @@ func _tick_upgrades(dt: float) -> void:
 				var was: float = _prev.get(st, 0.0)
 				if _u.oven >= 1.2 and was < warn and st.cook >= warn:
 					Audio.play("monitor_beep", -2.0, 0.0)
-					flight.popup("Burger's burning!", st.global_position + Vector3.UP * 1.9, Color("ff8a5a"))
+					flight.popup(I18n.t("Burger's burning!"), st.global_position + Vector3.UP * 1.9, Color("ff8a5a"))
 				_prev[st] = st.cook
 			elif state == "cold" and _u.oven >= 1.8:
 				st.cook += dt * 0.11

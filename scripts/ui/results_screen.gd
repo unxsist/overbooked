@@ -7,6 +7,8 @@ extends Control
 ## Progress before the current flight, to detect new bests (see snapshot()).
 static var before := {}
 
+# i18n-const: RANKS
+# i18n: "Everything else", "Requests served", "Requests missed", "Crew on duty"
 const RANKS := {
 	"failed": ["DIVERTED TO REYKJAVIK", "Bring a scarf. And an apology.", Color("ff7a6a")],
 	"0": ["TRAINEE", "Everyone survived. Mostly.", Color("b9c4dc")],
@@ -116,19 +118,22 @@ func _build() -> void:
 	hrow.add_theme_constant_override("separation", 22)
 	v.add_child(hrow)
 	hrow.add_child(UiKit.icon_rect("storm" if failed else ("moon" if lvl.time == "night" else "sun"), 76))
-	header = UiKit.shadowed("FLIGHT DIVERTED!" if failed else "WELCOME TO %s!" % city.to_upper(), 80, Color("ff8a7a") if failed else UiKit.CREAM, 14)
+	header = UiKit.shadowed(tr("FLIGHT DIVERTED!") if failed else tr("WELCOME TO %s!") % tr(city).to_upper(), 80, Color("ff8a7a") if failed else UiKit.CREAM, 14)
 	hrow.add_child(header)
 	hrow.add_child(UiKit.icon_rect("plane", 76))
-	var sub := UiKit.label("%s  >  %s     %s" % [lvl.from, lvl.to if not failed else "KEF", lvl.title], 30, Color(1, 1, 1, 0.6), 6)
+	var sub := UiKit.label("%s  >  %s     %s" % [lvl.from, lvl.to if not failed else "KEF", tr(lvl.title)], 30, Color(1, 1, 1, 0.6), 6)
 	if failed:
-		sub.text = "The cabin mood boiled over. Next stop: Reykjavik.     %s" % lvl.title
+		sub.text = tr("The cabin mood boiled over. Next stop: Reykjavik.") + "     " + tr(lvl.title)
 	if mode == "endless":
-		header.text = "SHIFT OVER!"
-		sub.text = "Survived %s   -   reached wave %d   -   %s" % [Modes.fmt_clock(float(res.get("survived", 0.0))), int(res.get("wave", 0)), Game.PLANES[lvl.plane].name]
+		header.text = tr("SHIFT OVER!")
+		sub.text = tr("Survived {time}   -   reached wave {wave}   -   {plane}").format({"time": Modes.fmt_clock(float(res.get("survived", 0.0))),
+			"wave": int(res.get("wave", 0)), "plane": tr(Game.PLANES[lvl.plane].name)})
 	elif mode == "daily":
 		var db: Variant = Modes.daily_record(str(lvl.get("day", ""))).get("best")
 		var day_best := int(db.score) if db is Dictionary else int(res.get("tips", 0))
-		sub.text = "DAILY FLIGHT %s   %s > %s   %s   -   attempt %d today, best $%d" % [Modes.short_date(str(lvl.get("day", ""))), lvl.from, lvl.to if not failed else "KEF", lvl.title, int(res.get("attempts", 1)), day_best]
+		sub.text = tr("DAILY FLIGHT {date}   {from} > {to}   {title}   -   attempt {n} today, best ${best}").format({
+			"date": Modes.short_date(str(lvl.get("day", ""))), "from": lvl.from, "to": lvl.to if not failed else "KEF",
+			"title": tr(lvl.title), "n": int(res.get("attempts", 1)), "best": day_best})
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(sub)
 	# two columns: receipt | stars & rank
@@ -183,13 +188,14 @@ func _build() -> void:
 	var sv := VBoxContainer.new()
 	sv.add_theme_constant_override("separation", 2)
 	stamp.add_child(sv)
-	var rl := UiKit.label("CREW RANK", 20, Color(rk[2], 0.7), 0, true)
+	var rl := UiKit.label(tr("CREW RANK"), 20, Color(rk[2], 0.7), 0, true)
 	rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sv.add_child(rl)
-	var rn := UiKit.label(rk[0], 50 if rk[0].length() < 19 else 40, rk[2], 10, true)
+	var rank_name := tr(rk[0])
+	var rn := UiKit.label(rank_name, 50 if rank_name.length() < 19 else 40, rk[2], 10, true)
 	rn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sv.add_child(rn)
-	var rq := UiKit.label(rk[1], 26, Color(1, 1, 1, 0.75), 6)
+	var rq := UiKit.label(tr(rk[1]), 26, Color(1, 1, 1, 0.75), 6)
 	rq.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sv.add_child(rq)
 	rc.add_child(stamp)
@@ -215,16 +221,17 @@ func _build() -> void:
 		var tease := HBoxContainer.new()
 		tease.alignment = BoxContainer.ALIGNMENT_CENTER
 		tease.add_theme_constant_override("separation", 10)
-		var up := "UP NEXT: %s" % nl.title
+		var up := tr("UP NEXT: %s") % tr(nl.title)
 		if Game.season_of(nx) != Game.season_of(lvl_index):
-			up = "%s UNLOCKED: %s!  UP NEXT: %s" % [Game.SEASONS[Game.season_of(nx)].name, Game.SEASONS[Game.season_of(nx)].region, nl.title]
+			var sn: Dictionary = Game.SEASONS[Game.season_of(nx)]
+			up = tr("{season} UNLOCKED: {region}!  UP NEXT: {title}").format({"season": tr(sn.name), "region": tr(sn.region), "title": tr(nl.title)})
 		tease.add_child(UiKit.label(up, 28, Color("ffd76a"), 6))
 		var news: Array = nl.get("new", []).filter(func(m): return Game.MECHANICS.has(m))
 		if not news.is_empty():
-			tease.add_child(UiKit.label("   NEW:", 26, Color(1, 1, 1, 0.7), 6))
+			tease.add_child(UiKit.label("   " + tr("NEW:"), 26, Color(1, 1, 1, 0.7), 6))
 			for m in news:
 				tease.add_child(UiKit.icon_rect(Game.MECHANICS[m][0], 34))
-				tease.add_child(UiKit.label(Game.MECHANICS[m][1] + "  ", 24, Color.WHITE, 6))
+				tease.add_child(UiKit.label(tr(Game.MECHANICS[m][1]) + "  ", 24, Color.WHITE, 6))
 		v.add_child(tease)
 	# options
 	opt_row = HBoxContainer.new()
@@ -235,11 +242,11 @@ func _build() -> void:
 	var names := []
 	var nxt := lvl_index + 1
 	if not failed and nxt < Game.LEVELS.size() and Game.is_unlocked(nxt):
-		names.append(["next", "Next flight", "plane"])
-	names.append(["retry", "Try again" if failed else "Retry", "coin"])
-	names.append(["map", "Route map", "star"])
+		names.append(["next", tr("Next flight"), "plane"])
+	names.append(["retry", tr("Try again") if failed else tr("Retry"), "coin"])
+	names.append(["map", tr("Route map"), "star"])
 	if mode != "campaign":
-		names = [["retry", "New shift" if mode == "endless" else "Fly again", "coin"], ["modes", "Endless & Daily", "star"]]
+		names = [["retry", tr("New shift") if mode == "endless" else tr("Fly again"), "coin"], ["modes", tr("Endless & Daily"), "star"]]
 	for n in names:
 		var b := PanelContainer.new()
 		var h := HBoxContainer.new()
@@ -254,7 +261,7 @@ func _build() -> void:
 	# NEW BEST flair, pinned to the panel's top-right corner
 	best_flair = PanelContainer.new()
 	best_flair.add_theme_stylebox_override("panel", UiKit.box(UiKit.RED, 12, Color.WHITE, 4, 18))
-	var bl := UiKit.label("NEW BEST!", 34, Color.WHITE, 8, true)
+	var bl := UiKit.label(tr("NEW BEST!"), 34, Color.WHITE, 8, true)
 	best_flair.add_child(bl)
 	best_flair.visible = false
 	best_flair.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -273,7 +280,7 @@ func _build_receipt() -> Control:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 6)
 	paper.add_child(v)
-	var cap := UiKit.label("SHIFT LOG  -  %s" % Game.PLANES[lvl.plane].name if mode == "endless" else "FLIGHT LOG  -  %s %s" % [lvl.from, lvl.to], 22, Color(UiKit.NAVY, 0.6), 0, true)
+	var cap := UiKit.label(tr("SHIFT LOG  -  %s") % tr(Game.PLANES[lvl.plane].name) if mode == "endless" else tr("FLIGHT LOG  -  %s %s") % [lvl.from, lvl.to], 22, Color(UiKit.NAVY, 0.6), 0, true)
 	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(cap)
 	v.add_child(_dash_rule())
@@ -287,13 +294,13 @@ func _build_receipt() -> Control:
 	tot.add_theme_constant_override("separation", 12)
 	v.add_child(tot)
 	tot.add_child(UiKit.icon_rect("coin", 54))
-	var tl := UiKit.label("TOTAL TIPS", 30, UiKit.NAVY, 0, true)
+	var tl := UiKit.label(tr("TOTAL TIPS"), 30, UiKit.NAVY, 0, true)
 	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	tot.add_child(tl)
 	total_label = UiKit.label("$0", 64, Color("2f9e6a") if not failed else Color("8a7f74"))
 	tot.add_child(total_label)
-	var stats := UiKit.label("Served %d     Missed %d     Mood %s" % [res.get("served", 0), res.get("missed", 0), _mood()], 22, Color(UiKit.NAVY, 0.55))
+	var stats := UiKit.label(tr("Served %d     Missed %d     Mood %s") % [res.get("served", 0), res.get("missed", 0), _mood()], 22, Color(UiKit.NAVY, 0.55))
 	stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(stats)
 	return paper
@@ -313,17 +320,17 @@ func _dash_rule() -> Control:
 func _mood() -> String:
 	var a: float = res.get("anger", 0.0)
 	if failed:
-		return "Furious"
+		return tr("Furious")
 	if a < 15:
-		return "Blissful"
+		return tr("Blissful")
 	if a < 40:
-		return "Content"
+		return tr("Content")
 	if a < 70:
-		return "Grumpy"
-	return "Seething"
+		return tr("Grumpy")
+	return tr("Seething")
 
 
-## Receipt lines: [label, amount, prefix, icon]
+## Receipt lines: [label, amount, prefix, icon]. Labels stay English (icon lookup); _row translates.
 func _items() -> Array:
 	var out := []
 	var bd = res.get("breakdown", [])
@@ -367,9 +374,10 @@ func _row(item: Array) -> HBoxContainer:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 12)
 	h.add_child(UiKit.icon_rect(item[3], 36))
-	var l := UiKit.label(item[0], 28, UiKit.NAVY)
+	var l := UiKit.label(tr(item[0]), 28, UiKit.NAVY)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.clip_text = true
+	UiKit.fit(l, 380.0, 0.7)  # longer translations shrink before they clip
 	h.add_child(l)
 	var val := UiKit.label("", 30, Color("2f9e6a") if item[1] >= 0 and item[2] == "$" else UiKit.NAVY)
 	if item[1] < 0:
@@ -387,12 +395,12 @@ func _rank() -> Array:
 	if mode == "endless":
 		var w := int(res.get("wave", 0))
 		if w >= 8:
-			return ["UNSINKABLE", "Wave %d. The airline wants your secret." % w, Color("ffe27a")]
+			return [tr("UNSINKABLE"), tr("Wave %d. The airline wants your secret.") % w, Color("ffe27a")]
 		if w >= 6:
-			return ["IRON CREW", "Wave %d and still smiling. Mostly." % w, Color("f59ac0")]
+			return [tr("IRON CREW"), tr("Wave %d and still smiling. Mostly.") % w, Color("f59ac0")]
 		if w >= 4:
-			return ["DOUBLE SHIFT", "Wave %d. Someone get this crew a coffee." % w, Color("7fd0ff")]
-		return ["ROOKIE SHIFT", "Wave %d. Tomorrow is another shift." % w, Color("b9c4dc")]
+			return [tr("DOUBLE SHIFT"), tr("Wave %d. Someone get this crew a coffee.") % w, Color("7fd0ff")]
+		return [tr("ROOKIE SHIFT"), tr("Wave %d. Tomorrow is another shift.") % w, Color("b9c4dc")]
 	if failed:
 		return RANKS.failed
 	var s: int = res.get("stars", 0)
@@ -534,26 +542,26 @@ func _show() -> void:
 func _flair_text() -> String:
 	if mode != "campaign":
 		if res.get("new_record", false):
-			return "NEW RECORD!"
+			return tr("NEW RECORD!")
 		if mode == "daily" and res.get("day_best", false) and int(res.get("day_prev", -1)) >= 0:
-			return "TODAY'S BEST!"
+			return tr("TODAY'S BEST!")
 		if res.get("first", false):
-			return "FIRST RECORD!"
+			return tr("FIRST RECORD!")
 		return ""
 	if failed:
 		return ""
 	if res.get("first_clear", false):
-		return "FIRST CLEAR!"
+		return tr("FIRST CLEAR!")
 	if res.get("new_best", false):
-		return "NEW BEST!"
+		return tr("NEW BEST!")
 	if not before.has("tips"):
 		return ""
 	var id: String = lvl.id
 	var stars: int = res.get("stars", 0)
 	if stars >= 1 and int(before.progress.get(id, 0)) < 1:
-		return "FIRST CLEAR!"
+		return tr("FIRST CLEAR!")
 	if before.tips.has(id) and int(res.get("tips", 0)) > int(before.tips[id]):
-		return "NEW BEST!"
+		return tr("NEW BEST!")
 	return ""
 
 
@@ -668,16 +676,16 @@ func _mode_board() -> Control:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 6)
 	var rank := int(res.get("rank", 0))
-	var cap := "ENDLESS LEADERBOARD" if mode == "endless" else "DAILY LEADERBOARD  (BEST PER DAY)"
+	var cap := tr("ENDLESS LEADERBOARD") if mode == "endless" else tr("DAILY LEADERBOARD  (BEST PER DAY)")
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 12)
 	box.add_child(head)
 	var cl := UiKit.label(cap, 20, Color(1, 1, 1, 0.6), 0, true)
 	cl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(cl)
-	var rt := "#%d ON THE BOARD" % rank if rank > 0 else "NOT ON THE BOARD (YET)"
+	var rt := tr("#%d ON THE BOARD") % rank if rank > 0 else tr("NOT ON THE BOARD (YET)")
 	if rank == 0 and int(res.get("day_rank", 0)) > 0:
-		rt = "TODAY'S BEST IS #%d" % int(res.day_rank)
+		rt = tr("TODAY'S BEST IS #%d") % int(res.day_rank)
 	head.add_child(UiKit.label(rt, 22, UiKit.GOLD if rank > 0 else Color(1, 1, 1, 0.5), 5, true))
 	var lb := LeaderboardView.new()
 	lb.setup(res.get("board", []), mode, 5 if mode == "endless" else 3, float(res.get("ts", 0.0)), false, 21)

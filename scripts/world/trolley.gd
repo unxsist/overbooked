@@ -73,7 +73,7 @@ func _refresh() -> void:
 		txt += " M%d" % stock.meal
 	if trash > 0:
 		txt += " T%d" % trash
-	stock_label.text = "EMPTY - restock at dock" if total == 0 else ""
+	stock_label.text = tr("EMPTY - restock at dock") if total == 0 else ""
 	stock_label.modulate = Color("ffe9a8") if total > 0 else Color("ff8a7a")
 	stock_label.visible = not docked
 
@@ -157,7 +157,7 @@ func dock() -> void:
 	heading = Vector3(1, 0, 0)
 	_apply_heading()
 	stock_label.visible = false
-	flight.popup("Docked", global_position + Vector3.UP * 1.3, Color("f7c843"))
+	flight.popup(tr("Docked"), global_position + Vector3.UP * 1.3, Color("f7c843"))
 
 
 func _snap_pusher() -> void:

@@ -11,7 +11,8 @@ extends RefCounted
 const SCORES_PATH := "user://overbooked_scores.json"
 const BOARD_SIZE := 10
 
-## Daily twists: id -> [icon, title, description]
+## Daily twists: id -> [icon, title, description] (title/description translated at display)
+# i18n-const: TWISTS
 const TWISTS := {
 	"vip_all": ["crown", "VIP charter", "Everyone on board is a VIP: double tips, zero patience."],
 	"loo_rush": ["toilet", "Loo rush", "Everyone needs the loo. Twice. Keep the lavatories clean!"],
@@ -29,10 +30,16 @@ const TWISTS := {
 const ENDLESS_PLANES := ["a320", "a321", "a320biz", "regional", "prop"]
 const DAILY_PLANES := ["a320", "a320", "a321", "a320biz", "regional", "prop", "bizjet"]
 const SMALL_KINDS := ["coffee", "recline", "kid", "wine", "snore", "proposal", "bins"]
-const MONTHS := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+## Month / weekday names are translation keys ("May||short" = the abbreviated month).
+# i18n-const: MONTHS, MONTHS_LONG, WEEKDAYS, TITLE_ADJ, TITLE_ADJ_NIGHT, TITLE_NOUN
+const MONTHS := ["Jan", "Feb", "Mar", "Apr", "May||short", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 const MONTHS_LONG := ["January", "February", "March", "April", "May", "June", "July", "August",
 	"September", "October", "November", "December"]
 const WEEKDAYS := ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+## Daily flight names: "The <adj> <noun>".
+const TITLE_ADJ := ["Morning", "Midnight", "Golden", "Lazy", "Wild", "Rusty", "Lucky", "Sleepy", "Rowdy", "Silver"]
+const TITLE_ADJ_NIGHT := ["Midnight", "Red-Eye", "Moonlight", "Sleepy", "Starlight"]
+const TITLE_NOUN := ["Express", "Hopper", "Shuttle", "Clipper", "Special", "Connection", "Cruiser", "Run", "Flyer", "Comet"]
 
 static var _data := {}
 static var _loaded := false
@@ -100,7 +107,8 @@ static func long_date(day: String) -> String:
 		return day
 	var unix := Time.get_unix_time_from_datetime_string(day + "T12:00:00")
 	var wd: int = Time.get_datetime_dict_from_unix_time(int(unix)).weekday
-	return "%s %d %s" % [WEEKDAYS[wd], int(parts[2]), MONTHS_LONG[clampi(int(parts[1]) - 1, 0, 11)]]
+	return I18n.t("{weekday} {day} {month}").format({"weekday": I18n.t(WEEKDAYS[wd]), "day": int(parts[2]),
+		"month": I18n.t(MONTHS_LONG[clampi(int(parts[1]) - 1, 0, 11)])})
 
 
 ## "12 Oct"
@@ -108,7 +116,7 @@ static func short_date(day: String) -> String:
 	var parts := day.split("-")
 	if parts.size() < 3:
 		return day
-	return "%d %s" % [int(parts[2]), MONTHS[clampi(int(parts[1]) - 1, 0, 11)]]
+	return I18n.t("{day} {month}").format({"day": int(parts[2]), "month": I18n.t(MONTHS[clampi(int(parts[1]) - 1, 0, 11)])})
 
 
 ## Seconds until the next local midnight (the next daily flight).
@@ -230,6 +238,7 @@ static func endless_level(rng_seed := -1) -> Dictionary:
 		mods.append("vip")
 	if plane == "prop":
 		mods.append("tilt")
+	# i18n-keys: title, blurb
 	return {
 		"id": "endless", "mode": "endless", "title": "Endless Shift", "from": route[0], "to": route[1],
 		"plane": plane, "time": time, "theme": theme, "weather": weather,
@@ -310,14 +319,14 @@ static func daily_level(day: String) -> Dictionary:
 	# targets: roughly campaign-like tips per second of cruise, a bit more for the busier twists
 	var k := 1.0 + 0.08 * twists.size()
 	lvl["stars"] = [int(cruise * 3.1 * k), int(cruise * 5.0 * k), int(cruise * 6.9 * k)]
-	var adj: Array = ["Morning", "Midnight", "Golden", "Lazy", "Wild", "Rusty", "Lucky", "Sleepy", "Rowdy", "Silver"]
-	var noun: Array = ["Express", "Hopper", "Shuttle", "Clipper", "Special", "Connection", "Cruiser", "Run", "Flyer", "Comet"]
-	if time == "night":
-		adj = ["Midnight", "Red-Eye", "Moonlight", "Sleepy", "Starlight"]
-	lvl["title"] = "The %s %s" % [_pick(rng, adj), _pick(rng, noun)]
-	var blurb := "Today's route, the same for every crew."
+	var adj: Array = TITLE_ADJ_NIGHT if time == "night" else TITLE_ADJ
+	# generated text: translated here (the same picks in every language, only the words differ)
+	var a: String = _pick(rng, adj)
+	var nn: String = _pick(rng, TITLE_NOUN)
+	lvl["title"] = I18n.t("The {adj} {noun}").format({"adj": I18n.t(a), "noun": I18n.t(nn)})
+	var blurb := I18n.t("Today's route, the same for every crew.")
 	for tw in twists:
-		blurb += " " + str(TWISTS[tw][2])
+		blurb += " " + I18n.t(str(TWISTS[tw][2]))
 	lvl["blurb"] = blurb
 	return lvl
 

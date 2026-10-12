@@ -56,7 +56,7 @@ func _ready() -> void:
 	var who := UiKit.label("JEROEN NIJHUIS", 84, UiKit.CREAM, 0)
 	who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	card.add_child(who)
-	var pres := UiKit.label("presents", 40, UiKit.GOLD, 0)
+	var pres := UiKit.label(tr("presents"), 40, UiKit.GOLD, 0)
 	pres.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	card.add_child(pres)
 	card.modulate.a = 0.0
@@ -83,9 +83,9 @@ func _ready() -> void:
 	flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(flash)
-	hint = UiKit.label("Press any key to skip", 22, Color(1, 1, 1, 0.0), 6)
+	hint = UiKit.label(tr("Press any key to skip"), 22, Color(1, 1, 1, 0.0), 6)
 	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	hint.offset_left = -320
+	hint.offset_left = -480
 	hint.offset_top = -50
 	hint.offset_right = -24
 	hint.offset_bottom = -16

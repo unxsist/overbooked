@@ -161,10 +161,24 @@ keyboard, a gamepad (LB/RB switch tabs) or the mouse; **Use** resets a row to it
   weather effects. Each option shows its performance impact.
 - **Audio**: master, music, sound effects, captain announcements and cabin ambience (each its own
   mixer bus), plus mute-in-background.
-- **Gameplay**: relaxed mode, coach tips, request bubble size, when to show control hints.
+- **Gameplay**: language, relaxed mode, coach tips, request bubble size, when to show control hints.
 - **Accessibility**: screen shake, flash intensity (lightning and screen flashes), a
   colorblind-friendly palette for request bubbles and patience bars, HUD size.
 - **Controls**: remap every key of both keyboard layouts (conflicting keys swap), or reset them.
+
+## Languages
+
+English, Nederlands, Deutsch, Français and Español. Pick one under **Settings > Gameplay > Language**
+(the default, "System default", follows the OS language and falls back to English). The settings screen switches instantly; other screens follow as you open them.
+The captain's voice announcements stay in English.
+
+- Translations live in `assets/i18n/strings.csv` (columns `keys,en,nl,de,fr,es,_where`), imported by
+  Godot as one `Translation` per language (listed under `internationalization/locale/translations`).
+  Keys are the English source text, so anything untranslated falls back to English.
+- Code uses `tr("...")` (or `I18n.t()` in static functions, `I18n.tn()` for plurals) and translates
+  const data at display time; `tools/i18n.py` collects the keys (`extract`), reports gaps (`stats`) and
+  checks placeholders, `GRAB`/`USE` tokens and line breaks (`check`). See `scripts/core/i18n.gd`.
+- Dev: `godot -- --lang=de ...` forces a language for one run (not saved), e.g. for screenshots.
 
 ## Air Miles, Locker, Hangar & Logbook
 
@@ -276,5 +290,7 @@ godot --write-movie out.avi --fixed-fps 30 -- --video             # record a gam
 godot -- --cine-shots --cine=intro --at=1.3,4.2,6.4 --out=video_tmp/intro   # boot intro frames (offscreen 1080p)
 godot -- --cine-shots --cine=ending --at=4,9,18 --out=video_tmp/ending      # season ending + credits frames
 godot -- --no-intro                                              # skip the boot intro
+godot -- --lang=fr --shot-1080 --screen=map --shots=video_tmp/fr --at=3   # any run in another language
+python3 tools/i18n.py extract && python3 tools/i18n.py check     # refresh translation keys, check them
 godot -- --test-flight --level=3 --bot --lazy --trace-music      # log adaptive-music states, stings, captain lines
 ```

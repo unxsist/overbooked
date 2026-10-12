@@ -87,7 +87,7 @@ func _build_banner() -> void:
 	h.add_theme_constant_override("separation", 16)
 	ribbon.add_child(h)
 	h.add_child(UiKit.icon_rect("storm", 52))
-	h.add_child(UiKit.shadowed("ENDLESS & DAILY", 58, UiKit.CREAM, 12))
+	h.add_child(UiKit.shadowed(tr("ENDLESS & DAILY"), 58, UiKit.CREAM, 12))
 	# crew chip
 	var chip := PanelContainer.new()
 	chip.add_theme_stylebox_override("panel", UiKit.box(Color(0.06, 0.08, 0.15, 0.85), 18, Color(1, 1, 1, 0.15), 3, 16))
@@ -97,7 +97,7 @@ func _build_banner() -> void:
 	var ch := HBoxContainer.new()
 	ch.add_theme_constant_override("separation", 8)
 	chip.add_child(ch)
-	ch.add_child(UiKit.label("CREW", 20, Color(1, 1, 1, 0.6), 0, true))
+	ch.add_child(UiKit.label(tr("CREW"), 20, Color(1, 1, 1, 0.6), 0, true))
 	for m in Modes.crew():
 		var dot := ColorRect.new()
 		dot.color = Game.PLAYER_COLORS[int(m[1]) % Game.PLAYER_COLORS.size()]
@@ -106,7 +106,7 @@ func _build_banner() -> void:
 		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ch.add_child(dot)
 	var n := Modes.crew().size()
-	ch.add_child(UiKit.label("%d crew" % n if n > 1 else "solo", 26, Color.WHITE, 6))
+	ch.add_child(UiKit.label(tr("%d crew") % n if n > 1 else tr("solo"), 26, Color.WHITE, 6))
 
 
 func _build_hints() -> void:
@@ -121,7 +121,7 @@ func _build_hints() -> void:
 	bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bar.add_child(UiKit.hint_bar([[["@l", "@r"], "Choose"], [UiKit.action_keys("grab"), "Fly!"], [UiKit.action_keys("back"), "Title"]], 24))
+	bar.add_child(UiKit.hint_bar([[["@l", "@r"], tr("Choose")], [UiKit.action_keys("grab"), tr("Fly!")], [UiKit.action_keys("back"), tr("Title")]], 24))
 	content.add_child(bar)
 
 
@@ -151,10 +151,10 @@ func _add_card(id: String, body: Control) -> void:
 	tv.add_theme_constant_override("separation", -6)
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hh.add_child(tv)
-	var title := UiKit.shadowed("ENDLESS SHIFT" if id == "endless" else "DAILY FLIGHT", 50, Color.WHITE, 10)
+	var title := UiKit.shadowed(tr("ENDLESS SHIFT") if id == "endless" else tr("DAILY FLIGHT"), 50, Color.WHITE, 10)
 	title.label_settings.outline_color = ACCENT[id].darkened(0.5)
 	tv.add_child(title)
-	var tag := UiKit.label("Survive the waves" if id == "endless" else "One route a day, the same for everyone", 22, ACCENT2[id].lightened(0.3), 5)
+	var tag := UiKit.label(tr("Survive the waves") if id == "endless" else tr("One route a day, the same for everyone"), 22, ACCENT2[id].lightened(0.3), 5)
 	tag.label_settings.outline_color = ACCENT[id].darkened(0.5)
 	tv.add_child(tag)
 	if id == "daily":
@@ -186,7 +186,7 @@ func _add_card(id: String, body: Control) -> void:
 	ah.add_theme_constant_override("separation", 14)
 	act.add_child(ah)
 	ah.add_child(UiKit.icon_rect("plane", 40))
-	var al := UiKit.label("Start the shift!" if id == "endless" else "Fly today's route!", 34, UiKit.INK)
+	var al := UiKit.label(tr("Start the shift!") if id == "endless" else tr("Fly today's route!"), 34, UiKit.INK)
 	ah.add_child(al)
 	var keys := HBoxContainer.new()
 	keys.add_theme_constant_override("separation", 6)
@@ -242,7 +242,7 @@ func _best_row(mode: String, extra: Array) -> HBoxContainer:
 	var b := Modes.best(mode)
 	var bv := VBoxContainer.new()
 	bv.add_theme_constant_override("separation", 0)
-	bv.add_child(_section("YOUR BEST" if mode == "endless" else "BEST DAILY EVER"))
+	bv.add_child(_section(tr("YOUR BEST") if mode == "endless" else tr("BEST DAILY EVER")))
 	bv.add_child(UiKit.label("$%d" % int(b.score) if not b.is_empty() else "--", 46, Color("2f9e6a") if not b.is_empty() else Color(UiKit.NAVY, 0.35)))
 	h.add_child(bv)
 	for e in extra:
@@ -257,7 +257,7 @@ func _best_row(mode: String, extra: Array) -> HBoxContainer:
 func _board(mode: String) -> VBoxContainer:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)
-	v.add_child(_section("TOP 10  -  THIS MACHINE" if mode == "endless" else "TOP 10  -  BEST RUN PER DAY"))
+	v.add_child(_section(tr("TOP 10  -  THIS MACHINE") if mode == "endless" else tr("TOP 10  -  BEST RUN PER DAY")))
 	var lb := LeaderboardView.new()
 	var hl := 0.0
 	if str(Game.last_result.get("mode", "")) == mode:
@@ -270,20 +270,20 @@ func _board(mode: String) -> VBoxContainer:
 func _endless_body() -> VBoxContainer:
 	var bv := VBoxContainer.new()
 	bv.add_theme_constant_override("separation", 12)
-	var d := UiKit.label("One shift that never lands. A random plane, then wave after wave: more requests, less patience, turbulence and every kind of trouble the campaign has to offer. The shift is over when the cabin mood boils over.", 23, Color("4a4f63"))
+	var d := UiKit.label(tr("One shift that never lands. A random plane, then wave after wave: more requests, less patience, turbulence and every kind of trouble the campaign has to offer. The shift is over when the cabin mood boils over."), 23, Color("4a4f63"))
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	bv.add_child(d)
 	var f := _flow()
-	f.add_child(_chip("plane", "Random plane & sky", Color("e9e1cc")))
-	f.add_child(_chip("fire", "New wave every %ds" % int(EndlessDirector.WAVE_LEN), Color("e9e1cc")))
-	f.add_child(_chip("angry", "Ends when the mood boils over", Color("f6c9c0"), Color("e8433f")))
-	f.add_child(_chip("coin", "Score: tips + survival", Color("fff0b8"), Color("f2b230")))
+	f.add_child(_chip("plane", tr("Random plane & sky"), Color("e9e1cc")))
+	f.add_child(_chip("fire", tr("New wave every %ds") % int(EndlessDirector.WAVE_LEN), Color("e9e1cc")))
+	f.add_child(_chip("angry", tr("Ends when the mood boils over"), Color("f6c9c0"), Color("e8433f")))
+	f.add_child(_chip("coin", tr("Score: tips + survival"), Color("fff0b8"), Color("f2b230")))
 	bv.add_child(f)
 	bv.add_child(_rule())
 	var b := Modes.best("endless")
 	var extra: Array = []
 	if not b.is_empty():
-		extra = [["WAVE", str(int(b.get("wave", 0)))], ["SURVIVED", Modes.fmt_clock(float(b.get("time", 0.0)))]]
+		extra = [[tr("WAVE"), str(int(b.get("wave", 0)))], [tr("SURVIVED"), Modes.fmt_clock(float(b.get("time", 0.0)))]]
 	bv.add_child(_best_row("endless", extra))
 	var lb := _board("endless")
 	lb.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -305,7 +305,7 @@ func _daily_body() -> VBoxContainer:
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mid.alignment = BoxContainer.ALIGNMENT_CENTER
 	mid.add_theme_constant_override("separation", 0)
-	var nm := UiKit.label(lvl.title, 30, UiKit.NAVY)
+	var nm := UiKit.label(tr(lvl.title), 30, UiKit.NAVY)
 	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mid.add_child(nm)
 	var pr := HBoxContainer.new()
@@ -322,28 +322,28 @@ func _daily_body() -> VBoxContainer:
 	# conditions, twists and events in one flow
 	var f := _flow()
 	var time_icon: String = {"day": "sun", "sunset": "sunset", "night": "moon"}.get(lvl.time, "sun")
-	f.add_child(_chip("plane", pl.name, Color("e9e1cc")))
-	f.add_child(_chip(time_icon, UiKit.TIME_NAMES.get(lvl.time, lvl.time), Color("e9e1cc")))
-	f.add_child(_chip(lvl.weather, UiKit.WEATHER_NAMES.get(lvl.weather, lvl.weather), Color("e9e1cc")))
+	f.add_child(_chip("plane", tr(pl.name), Color("e9e1cc")))
+	f.add_child(_chip(time_icon, tr(UiKit.TIME_NAMES.get(lvl.time, lvl.time)), Color("e9e1cc")))
+	f.add_child(_chip(lvl.weather, tr(UiKit.WEATHER_NAMES.get(lvl.weather, lvl.weather)), Color("e9e1cc")))
 	for m in lvl.get("mods", []):
 		if m == "vip" and lvl.get("twists", []).has("vip_all"):
 			continue
 		var md: Array = UiKit.MODS.get(m, ["question", m])
 		if (m == "party" and lvl.get("twists", []).has("party")) or (m == "ski_bags" and lvl.get("twists", []).has("ski")) or m == "vip_all":
 			continue
-		f.add_child(_chip(md[0], md[1], Color("f3d9a6")))
+		f.add_child(_chip(md[0], tr(md[1]), Color("f3d9a6")))
 	bv.add_child(f)
 	var tw_box := VBoxContainer.new()
 	tw_box.add_theme_constant_override("separation", 6)
-	tw_box.add_child(_section("TODAY'S TWIST" + ("S" if lvl.twists.size() > 1 else ""), Color("c0392b")))
+	tw_box.add_child(_section(tr("TODAY'S TWISTS") if lvl.twists.size() > 1 else tr("TODAY'S TWIST"), Color("c0392b")))
 	for tw in lvl.twists:
 		var td: Array = Modes.TWISTS[tw]
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 10)
-		var c := _chip(td[0], td[1], Color("fff0b8"), Color("f2b230"))
+		var c := _chip(td[0], tr(td[1]), Color("fff0b8"), Color("f2b230"))
 		c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(c)
-		var dl := UiKit.label(td[2], 19, Color("4a4f63"))
+		var dl := UiKit.label(tr(td[2]), 19, Color("4a4f63"))
 		dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		dl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		dl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -353,16 +353,16 @@ func _daily_body() -> VBoxContainer:
 	# events on board
 	var ev := HBoxContainer.new()
 	ev.add_theme_constant_override("separation", 6)
-	ev.add_child(_section("EXPECT"))
+	ev.add_child(_section(tr("EXPECT")))
 	for b in lvl.get("big", []):
 		var ed: Array = UiKit.EVENTS.get(b[1], ["question", b[1]])
-		ev.add_child(_chip(ed[0], ed[1], Color("f6c9c0"), Color("e8433f")))
+		ev.add_child(_chip(ed[0], tr(ed[1]), Color("f6c9c0"), Color("e8433f")))
 	for e in lvl.get("small", []):
 		var ed: Array = UiKit.EVENTS.get(e, ["question", e])
 		var ic := PanelContainer.new()
 		ic.add_theme_stylebox_override("panel", UiKit.box(Color("e9e1cc"), 10, Color(0, 0, 0, 0), 0, 4))
 		ic.add_child(UiKit.icon_rect(ed[0], 32))
-		ic.tooltip_text = ed[1]
+		ic.tooltip_text = tr(ed[1])
 		ev.add_child(ic)
 	bv.add_child(ev)
 	bv.add_child(_rule())
@@ -371,14 +371,14 @@ func _daily_body() -> VBoxContainer:
 	var today_best: Variant = rec.get("best")
 	var th: Array = Game.star_thresholds(lvl, maxi(1, Game.players.size()))
 	var best_row := _best_row("daily", [
-		["ATTEMPTS TODAY", str(int(rec.get("attempts", 0)))],
-		["TODAY'S BEST", "$%d" % int(today_best.score) if today_best is Dictionary else "--"],
+		[tr("ATTEMPTS TODAY"), str(int(rec.get("attempts", 0)))],
+		[tr("TODAY'S BEST"), "$%d" % int(today_best.score) if today_best is Dictionary else "--"],
 	])
 	bv.add_child(best_row)
 	var tg := VBoxContainer.new()
 	tg.add_theme_constant_override("separation", 0)
 	tg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var cap := _section("TARGETS")
+	var cap := _section(tr("TARGETS"))
 	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	tg.add_child(cap)
 	for i in 3:
@@ -402,7 +402,7 @@ func _endpoint(code: String, align: HorizontalAlignment) -> VBoxContainer:
 	var code_l := UiKit.label(code, 54, UiKit.NAVY)
 	code_l.horizontal_alignment = align
 	b.add_child(code_l)
-	var city := UiKit.label(Game.AIRPORTS[code][0], 22, Color("6a6f83"))
+	var city := UiKit.label(tr(Game.AIRPORTS[code][0]), 22, Color("6a6f83"))
 	city.horizontal_alignment = align
 	b.add_child(city)
 	return b
@@ -485,7 +485,7 @@ func _process(dt: float) -> void:
 	var left := Modes.seconds_to_next_daily()
 	if left != _cd_last and countdown:
 		_cd_last = left
-		countdown.text = "Next daily in %s" % Modes.fmt_hms(left)
+		countdown.text = tr("Next daily in %s") % Modes.fmt_hms(left)
 	if daily.get("day", "") != Modes.today() and not _launching:
 		get_parent().goto("modes")
 		_launching = true

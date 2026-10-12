@@ -132,18 +132,22 @@ func _update_prompt() -> void:
 	if device.begins_with("ai"):
 		prompt_lines = lines  # AI crew members don't need key hints
 		return
+	# preferred lines: target actions (throw/drop only show up without a target, so this
+	# doesn't depend on the (translated) prompt text)
+	var prefer: Array = []
 	for pr in Prompts.for_target(self, target):
 		match pr[0]:
 			"grab": lines.append([InputHub.hint(device, "grab"), pr[1]])
 			"use": lines.append([InputHub.hint(device, "use"), pr[1]])
-			"hold": lines.append(["Hold " + InputHub.hint(device, "use"), pr[1]])
+			"hold": lines.append([tr("Hold %s") % InputHub.hint(device, "use"), pr[1]])
 			_: lines.append(["", pr[1]])
+		prefer.append(pr[0] == "hold" or (pr[0] in ["grab", "use"] and target != null))
 	# keep it to the single most useful line: target actions beat throw/drop
 	if lines.size() > 1:
 		var pick: Array = lines[0]
-		for ln in lines:
-			if ln[0].begins_with("Hold") or (ln[0] != "" and not ln[1].begins_with("Throw") and not ln[1].begins_with("Drop")):
-				pick = ln
+		for i in lines.size():
+			if prefer[i]:
+				pick = lines[i]
 				break
 		lines = [pick]
 	prompt_lines = lines
@@ -388,7 +392,7 @@ func _turbulence(dt: float) -> void:
 			Audio.play("splash")
 			FX.burst(flight.world, global_position + Vector3.UP * 1.0 + facing * 0.3, "splash", 12)
 			rig.react("shock", 0.7, "flail", false, 0.5)
-			flight.popup("Whoops!", global_position + Vector3.UP * 1.5, Color("7fd0ff"))
+			flight.popup(tr("Whoops!"), global_position + Vector3.UP * 1.5, Color("7fd0ff"))
 
 
 func _select_target() -> void:

@@ -244,7 +244,7 @@ static func miles_chip(amount: int, big := true) -> PanelContainer:
 	h.add_child(v)
 	var l := UiKit.label(MetaCatalog.fmt(amount), 40 if big else 30, UiKit.GOLD, 8)
 	v.add_child(l)
-	v.add_child(UiKit.label("AIR MILES", 16, Color(UiKit.GOLD, 0.7), 0, true))
+	v.add_child(UiKit.label(I18n.t("AIR MILES"), 16, Color(UiKit.GOLD, 0.7), 0, true))
 	pc.set_meta("value", l)
 	return pc
 
@@ -261,7 +261,7 @@ static func level_chip(life: int) -> PanelContainer:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 10)
 	v.add_child(h)
-	h.add_child(UiKit.label("LVL %d" % info[0], 30, Color("7fd0ff"), 7, true))
+	h.add_child(UiKit.label(I18n.t("LVL %d") % info[0], 30, Color("7fd0ff"), 7, true))
 	h.add_child(UiKit.label(MetaCatalog.level_title(info[0]), 28, Color.WHITE, 7))
 	var bar := Control.new()
 	bar.custom_minimum_size = Vector2(300, 14)
@@ -271,7 +271,7 @@ static func level_chip(life: int) -> PanelContainer:
 		bar.draw_rect(Rect2(Vector2.ZERO, bar.size), Color(1, 1, 1, 0.12))
 		bar.draw_rect(Rect2(Vector2.ZERO, Vector2(bar.size.x * frac, bar.size.y)), Color("7fd0ff")))
 	v.add_child(bar)
-	var nxt := UiKit.label("%s / %s to next level" % [MetaCatalog.fmt(info[2]), MetaCatalog.fmt(info[3])] if info[3] > 0 else "Max level!", 18, Color(1, 1, 1, 0.5), 4)
+	var nxt := UiKit.label(I18n.t("%s / %s to next level") % [MetaCatalog.fmt(info[2]), MetaCatalog.fmt(info[3])] if info[3] > 0 else I18n.t("Max level!"), 18, Color(1, 1, 1, 0.5), 4)
 	v.add_child(nxt)
 	return pc
 
@@ -304,7 +304,7 @@ static func button_style(b: PanelContainer, on: bool, enabled := true) -> void:
 	l.label_settings.outline_size = 0 if on and enabled else 7
 
 
-## Tab strip (like Settings). Returns [HBoxContainer, Array of {node, label}].
+## Tab strip (like Settings); defs[i].name is translated here. Returns [HBoxContainer, Array of {node, label}].
 static func tabs(defs: Array, on_click: Callable) -> Array:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
@@ -318,7 +318,7 @@ static func tabs(defs: Array, on_click: Callable) -> Array:
 		th.add_theme_constant_override("separation", 10)
 		tb.add_child(th)
 		th.add_child(icon_rect(defs[i].icon, 34))
-		var tl := UiKit.label(str(defs[i].name).to_upper(), 22, Color.WHITE, 6, true)
+		var tl := UiKit.label(I18n.t(str(defs[i].name)).to_upper(), 22, Color.WHITE, 6, true)
 		th.add_child(tl)
 		row.add_child(tb)
 		var idx := i
@@ -374,10 +374,10 @@ static func challenge_card(lvl: Dictionary) -> Control:
 	var cap := HBoxContainer.new()
 	cap.add_theme_constant_override("separation", 8)
 	v.add_child(cap)
-	cap.add_child(UiKit.label("CHALLENGES", 18, Color("2f7a4a"), 0, true))
+	cap.add_child(UiKit.label(I18n.t("CHALLENGES"), 18, Color("2f7a4a"), 0, true))
 	cap.add_child(UiKit.label("%d/3" % done, 18, Color(UiKit.NAVY, 0.45), 0, true))
 	if done < 3:
-		cap.add_child(UiKit.label("+%d miles each" % MetaCatalog.MILES_CHALLENGE, 18, Color(UiKit.NAVY, 0.45), 0, false))
+		cap.add_child(UiKit.label(I18n.t("+%d miles each") % MetaCatalog.MILES_CHALLENGE, 18, Color(UiKit.NAVY, 0.45), 0, false))
 	var cl := Challenges.for_level(lvl)
 	for i in cl.size():
 		var h := HBoxContainer.new()

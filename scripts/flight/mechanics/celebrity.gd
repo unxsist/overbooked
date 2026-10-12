@@ -4,6 +4,8 @@ extends Mech
 ## Hold USE on a fan to send them back. The star has diva requests that tip big, and
 ## loses patience faster with every fan in their face.
 
+# i18n-const: DIVA, FAN_LINES
+# i18n: "Celebrity"
 const DIVA := {
 	"wine": "Champagne. Chilled. Now.", "water": "Sparkling water, NO ice", "coffee": "Oat-milk latte",
 	"blanket": "Cashmere blanket", "snack": "Caviar popcorn",
@@ -69,7 +71,7 @@ func on_phase(ph: String) -> void:
 		if not front.is_empty():
 			_make_celeb(front[0], false)
 	if ph == "cruise" and celeb:
-		popup("Is that... THE Starla Vex?!", head(celeb, 2.3), Color("ffd76a"))
+		popup(tr("Is that... THE Starla Vex?!"), head(celeb, 2.3), Color("ffd76a"))
 		Audio.play("fan_squeal", -4.0, 0.05)
 		Audio.voice("pa_celebrity")
 	if ph in ["descent", "landing_seats"]:
@@ -93,7 +95,7 @@ func _physics_process(dt: float) -> void:
 		var t: String = DIVA.keys().pick_random()
 		if not flight.meals_available() and t == "meal":
 			t = "water"
-		set_req(celeb, t, {"title": "★ " + DIVA[t], "on_fulfill": _diva_served.bind(celeb)})
+		set_req(celeb, t, {"title": "★ " + tr(DIVA[t]), "on_fulfill": _diva_served.bind(celeb)})
 		celeb.request.total *= 0.85
 		celeb.request.time = celeb.request.total
 	var at_slot := 0
@@ -138,14 +140,14 @@ func _new_fan() -> void:
 	p.global_position = p.aisle_point() if flight.blocker_at(p.aisle_point(), 0.42, p) == null else p.seat.pos
 	p.set_meta("slot", slot)
 	fans.append(p)
-	set_req(p, "fan", {"on_expire": _fan_gave_up.bind(p), "title": "Selfie hunter!"})
+	set_req(p, "fan", {"on_expire": _fan_gave_up.bind(p), "title": tr("Selfie hunter!")})
 	var ph := MeshInstance3D.new()
 	ph.mesh = Models.idle_prop("phone")
 	ph.name = "FanPhone"
 	ph.position = Vector3(-0.2, 0.25, 0.05)
 	p.rig.hold_point.add_child(ph)
 	p.rig.carrying = true
-	popup(FAN_LINES.pick_random(), head(p, 2.1), Color("ff9ac8"))
+	popup(tr(FAN_LINES.pick_random()), head(p, 2.1), Color("ff9ac8"))
 	Audio.play("fan_squeal", -8.0, 0.15, 0.5)
 
 
@@ -181,7 +183,7 @@ func _flash(f: Passenger) -> void:
 
 func _diva_served(_with: String, p: Passenger) -> bool:
 	flight.add_tips(10, head(p, 2.2), "Celebrity")
-	popup("Darling, you're a STAR!", head(p, 2.4), Color("ffd76a"))
+	popup(tr("Darling, you're a STAR!"), head(p, 2.4), Color("ffd76a"))
 	_flash_burst(p)
 	return false
 
@@ -193,7 +195,7 @@ func _flash_burst(p: Passenger) -> void:
 
 func _fan_gave_up(p: Passenger) -> bool:
 	flight.request_failed(p, "fan")
-	popup("The star looks VERY annoyed", head(celeb, 2.2), Color("e8433f"))
+	popup(tr("The star looks VERY annoyed"), head(celeb, 2.2), Color("e8433f"))
 	_send_back(p)
 	return true
 
@@ -227,7 +229,7 @@ func pax_use(p: Passenger, att, dt: float) -> float:
 		var frac: float = clampf(p.request.time / p.request.total, 0.0, 1.0) if not p.request.is_empty() else 0.5
 		p.clear_request()
 		flight.served(p, "fan", frac)
-		popup("Back to your seat, please!", head(p, 2.1), Color("7fe08a"))
+		popup(tr("Back to your seat, please!"), head(p, 2.1), Color("7fe08a"))
 		p._emote("angry", 1.0)
 		_send_back(p)
 		return 1.0
@@ -236,7 +238,7 @@ func pax_use(p: Passenger, att, dt: float) -> float:
 
 func pax_prompts(p: Passenger, att) -> Array:
 	if pax_can_target(p, att):
-		return [["hold", "Back to your seat, please!"]]
+		return [["hold", tr("Back to your seat, please!")]]
 	return []
 
 

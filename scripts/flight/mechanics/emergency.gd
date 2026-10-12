@@ -6,6 +6,8 @@ extends Mech
 ## (hold USE on the door; hold USE on anyone who stops to grab their bag), scored on speed.
 
 const COUNTDOWN := 44.0
+# i18n-const: LABEL
+# i18n: "Emergency drill", "Evacuation speed"
 const LABEL := "EMERGENCY! Brace every row, stow bags, dock the trolley!"
 
 var active := false
@@ -47,7 +49,7 @@ func start_big(kind: String) -> bool:
 	flight.shake(0.9)
 	flight.kick(Vector3(0.1, -0.25, 0))
 	flight.hud.flash(Color(1, 0.1, 0.05, 0.3 * float(Game.settings.get("flash", 1.0))))
-	flight.hud.banner("MAYDAY! MAYDAY!", "Brace every row, stow the bags, dock the trolley!")
+	flight.hud.banner(tr("MAYDAY! MAYDAY!"), tr("Brace every row, stow the bags, dock the trolley!"))
 	flight.events.event_label = LABEL
 	flight.juice.ripple(cabin.center(), 99.0, "jump", 10.0, 0.9, 99, 3)
 	Audio.play("crowd_whoa", -2.0, 0.0)
@@ -227,7 +229,7 @@ func _update_brace(dt: float) -> void:
 		# one brace call per row-side (bracing it braces everyone sitting there)
 		if p.state == "seated" and p.request.is_empty() and not p.has_meta("braced") and p.mech_owner == null \
 				and p.row_node.best(["brace"]) == null:
-			set_req(p, "brace", {"on_fulfill": _brace.bind(p), "title": "Brace this row!"}, true)
+			set_req(p, "brace", {"on_fulfill": _brace.bind(p), "title": tr("Brace this row!")}, true)
 	_alarm_t -= dt
 	if _alarm_t <= 0.0:
 		_alarm_t = 1.7
@@ -242,13 +244,15 @@ func _update_brace(dt: float) -> void:
 	if left == 0 and bags == 0 and docked and not _secured:
 		_secured = true
 		_secure_bonus = int(_left * 2.0)
-		popup("CABIN SECURE!", cabin.center() + Vector3(0, 2.6, 0), Color("7fe08a"))
+		popup(tr("CABIN SECURE!"), cabin.center() + Vector3(0, 2.6, 0), Color("7fe08a"))
 		Audio.play("star", -2.0, 0.0)
 		_left = minf(_left, 3.0)
 	if ui:
-		ui_time.text = "BRACE FOR IMPACT  %d" % ceili(maxf(0.0, _left))
-		ui_list.text = "%s Passengers braced: %d left\n%s Loose bags: %d\n%s Trolley docked" % [
-			"[x]" if left == 0 else "[ ]", left, "[x]" if bags == 0 else "[ ]", bags, "[x]" if docked else "[ ]"]
+		ui_time.text = tr("BRACE FOR IMPACT  %d") % ceili(maxf(0.0, _left))
+		ui_list.text = "\n".join([
+			("[x] " if left == 0 else "[ ] ") + tr("Passengers braced: %d left") % left,
+			("[x] " if bags == 0 else "[ ] ") + tr("Loose bags: %d") % bags,
+			("[x] " if docked else "[ ] ") + tr("Trolley docked")])
 		ui.modulate = Color(1, 1, 1, 1) if _left > 10.0 or int(_left * 4) % 2 == 0 else Color(1.4, 1.1, 1.1, 1)
 	if _left <= 0.0:
 		_impact()
@@ -265,7 +269,7 @@ func _brace(_with: String, p: Passenger) -> bool:
 			q.rig.look_camera = 0.0
 			q.rig.hop(0.6)
 	flight.served(p, "brace", 1.0)
-	popup("Heads down!", head(p, 2.0), Color("7fd0ff"))
+	popup(tr("Heads down!"), head(p, 2.0), Color("7fd0ff"))
 	Audio.play("whoa", -12.0, 0.1, 0.1)
 	return true
 
@@ -283,16 +287,16 @@ func _impact() -> void:
 		flight.add_tips(_secure_bonus, cabin.center() + Vector3(0, 2.6, 0), "Emergency drill")
 	if not left.is_empty():
 		flight.add_anger(minf(22.0, left.size() * 1.6))
-		popup("%d not braced!" % left.size(), cabin.center() + Vector3(0, 2.4, 0), Color("e8433f"))
+		popup(tr("%d not braced!") % left.size(), cabin.center() + Vector3(0, 2.4, 0), Color("e8433f"))
 		for p in left:
 			if p.state == "seated":
 				p.rig.react("shock", 1.0, "flail", false, 1.2)
 	if bags > 0:
 		flight.add_anger(bags * 3.0)
-		popup("Loose bags flying!", cabin.center() + Vector3(1.5, 2.2, 0), Color("e8433f"))
+		popup(tr("Loose bags flying!"), cabin.center() + Vector3(1.5, 2.2, 0), Color("e8433f"))
 	if not docked:
 		flight.add_anger(6.0)
-		popup("The trolley!!", flight.trolleys[0].global_position + Vector3.UP * 1.6, Color("e8433f"))
+		popup(tr("The trolley!!"), flight.trolleys[0].global_position + Vector3.UP * 1.6, Color("e8433f"))
 	for p in flight.passengers:
 		if not p.request.is_empty():
 			p.clear_request()
@@ -301,7 +305,7 @@ func _impact() -> void:
 		ui = null
 	cabin.set_seatbelt(true)
 	flight._set_phase("landing_seats")
-	flight.hud.banner("BRACE! BRACE! BRACE!", "Crew: jump seats NOW!")
+	flight.hud.banner(tr("BRACE! BRACE! BRACE!"), tr("Crew: jump seats NOW!"))
 	Audio.voice("pa_brace")
 
 
@@ -331,7 +335,7 @@ func _start_evac() -> void:
 		sr.lost.clear()
 	Audio.voice("pa_evacuate")
 	Audio.play("alarm", -4.0, 0.0)
-	flight.hud.banner("EVACUATE!", "Hold USE on the door to blow the slide!")
+	flight.hud.banner(tr("EVACUATE!"), tr("Hold USE on the door to blow the slide!"))
 
 
 func _update_evac(dt: float) -> void:
@@ -364,8 +368,8 @@ func _update_evac(dt: float) -> void:
 					p.set_meta("bag_grab", true)
 					p.timer = 3.2
 					p.mech_owner = self
-					set_req(p, "bag", {"title": "Grabbing their bag!", "hint": "Hold USE: LEAVE IT!", "cat": "trouble"}, true)
-					popup("My bag!", head(p, 2.0), Color("ffd76a"))
+					set_req(p, "bag", {"title": tr("Grabbing their bag!"), "hint": tr("Hold USE: LEAVE IT!"), "cat": "trouble"}, true)
+					popup(tr("My bag!"), head(p, 2.0), Color("ffd76a"))
 			"deplane_walk":
 				pass
 		if p.mech_owner == self and p.state != "deplane_bag":
@@ -375,7 +379,7 @@ func _update_evac(dt: float) -> void:
 	_whee_t -= dt
 	if _whee_t <= 0.0 and flight.events.gone > 0:
 		_whee_t = randf_range(0.8, 1.6)
-		popup("Wheee!", flight.events.door_inside() + Vector3(0, 1.4, -1.2), Color("ffd76a"))
+		popup(tr("Wheee!"), flight.events.door_inside() + Vector3(0, 1.4, -1.2), Color("ffd76a"))
 		Audio.play("whee", -10.0, 0.15, 0.3)
 
 
@@ -387,7 +391,7 @@ func _process(_dt: float) -> void:
 		_evac_done = true
 		var bonus := clampi(int(170.0 - _evac_t * 4.0), 20, 150)
 		flight.add_tips(bonus, flight.events.door_inside() + Vector3(0, 2.0, 0), "Evacuation speed")
-		popup("Evacuated in %.0fs!" % _evac_t, flight.events.door_inside() + Vector3(0, 2.6, 0), Color("7fe08a"))
+		popup(tr("Evacuated in %.0fs!") % _evac_t, flight.events.door_inside() + Vector3(0, 2.6, 0), Color("7fe08a"))
 		Audio.play("applause", -2.0)
 
 
@@ -402,7 +406,7 @@ func _inflate_slide() -> void:
 	tw.tween_property(slide, "scale", Vector3.ONE, 0.7).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	Audio.play("slide_inflate", 0.0, 0.0)
 	flight.shake(0.2)
-	popup("SLIDE!", cabin.door.global_position + Vector3(0, 2.0, 0), Color("ffd76a"))
+	popup(tr("SLIDE!"), cabin.door.global_position + Vector3(0, 2.0, 0), Color("ffd76a"))
 
 
 func pax_can_target(p: Passenger, att) -> bool:
@@ -420,7 +424,7 @@ func pax_use(p: Passenger, att, dt: float) -> float:
 		p.mech_owner = null
 		p.rig.working = false
 		p._go_exit()
-		popup("LEAVE IT! GO GO GO!", head(p, 2.0), Color("7fe08a"))
+		popup(tr("LEAVE IT! GO GO GO!"), head(p, 2.0), Color("7fe08a"))
 		flight.add_tips(3, head(p, 1.8), "Evacuation speed")
 		return 1.0
 	return v / 0.35
@@ -428,7 +432,7 @@ func pax_use(p: Passenger, att, dt: float) -> float:
 
 func pax_prompts(p: Passenger, att) -> Array:
 	if pax_can_target(p, att):
-		return [["hold", "Leave the bag! GO!"]]
+		return [["hold", tr("Leave the bag! GO!")]]
 	return []
 
 

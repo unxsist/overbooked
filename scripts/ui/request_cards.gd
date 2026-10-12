@@ -30,6 +30,11 @@ static func patience_color(f: float) -> Color:
 	return Color("3fc45e") if f > 0.5 else (Color("f2b230") if f > 0.25 else Color("e8433f"))
 
 
+## Titles and hints stay English in the tags (mechanics add their own) and are
+## translated when a card is shown.
+# i18n-const: REQ
+# i18n-keys: title, hint
+# i18n: "Open the door", "Escaped dog!", "Escaped chicken!", "Or serve water to sober him up"
 const REQ := {
 	# type: [title, hint, category]
 	"coffee": ["Coffee", "From the coffee machine", "drink"],
@@ -112,7 +117,7 @@ func _tags() -> Array:
 			var title: String = p.request.get("title", d[0])
 			var hint: String = p.request.get("hint", d[1])
 			if t == "wine" and p.wine_guy and p.tipsy >= 1:
-				title = "More wine! (%d)" % p.tipsy
+				title = tr("More wine! (%d)") % p.tipsy
 				hint = "Or serve water to sober him up"
 			var calm: bool = p.request.get("calm", false)
 			out.append({"key": p, "pos": p.global_position + Vector3.UP * 1.18, "icon": p.request.get("icon", Passenger.ICON.get(t, t)),
@@ -129,7 +134,7 @@ func _tags() -> Array:
 	var ev = f.events
 	if ev.pet and is_instance_valid(ev.pet):
 		out.append({"key": ev.pet, "pos": ev.pet.global_position + Vector3.UP * 0.8, "icon": ev.pet.kind,
-			"title": "Escaped %s!" % ev.pet.kind, "hint": "Dash + GRAB to catch it", "cat": "trouble"})
+			"title": "Escaped chicken!" if ev.pet.kind == "chicken" else "Escaped dog!", "hint": "Dash + GRAB to catch it", "cat": "trouble"})
 	for b in ev.balls:
 		if is_instance_valid(b):
 			out.append({"key": b, "pos": b.global_position + Vector3.UP * 0.55, "icon": "beachball",
@@ -324,11 +329,12 @@ func _style(c: Dictionary, border: Color, vip: bool, wanted: bool) -> void:
 	c.tail.color = border
 
 
-## Swap the words GRAB / USE in a hint for the keys of the attendant reading it.
+## Translate a hint, then swap the words GRAB / USE for the keys of the attendant reading it.
 func _keyed(text: String, att: Node) -> String:
+	text = tr(text)
 	if att == null:
 		return text
-	return text.replace("GRAB", InputHub.hint(att.device, "grab")).replace("USE", InputHub.hint(att.device, "use"))
+	return I18n.keyed(text, InputHub.hint(att.device, "grab"), InputHub.hint(att.device, "use"))
 
 
 func _process(_dt: float) -> void:
@@ -386,7 +392,7 @@ func _process(_dt: float) -> void:
 		c.text.visible = open
 		if open:
 			_focused[att] = true
-			c.title.text = ("★ " if tag.get("vip", false) else "") + tag.title
+			c.title.text = ("★ " if tag.get("vip", false) else "") + tr(tag.title)
 			# the crew member's own action prompt goes inside the card (with its key)
 			var action: Array = []
 			if is_instance_valid(att.target):

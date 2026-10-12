@@ -88,9 +88,9 @@ func _ready() -> void:
 	add_child(shade)
 	_build_title()
 	_build_credits()
-	hint = UiKit.label("Press any key to skip", 22, Color(1, 1, 1, 0.0), 6)
+	hint = UiKit.label(tr("Press any key to skip"), 22, Color(1, 1, 1, 0.0), 6)
 	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	hint.offset_left = -360
+	hint.offset_left = -480
 	hint.offset_top = -50
 	hint.offset_right = -24
 	hint.offset_bottom = -16
@@ -243,13 +243,15 @@ func _build_title() -> void:
 	title_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(title_box)
 	var city: String = Game.AIRPORTS.get(lvl.to, [lvl.to])[0]
-	var h := UiKit.shadowed("WELCOME TO %s!" % city.to_upper(), 92, UiKit.CREAM, 14)
+	var h := UiKit.shadowed(tr("WELCOME TO %s!") % tr(city).to_upper(), 92, UiKit.CREAM, 14)
 	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title_box.add_child(h)
 	var seasons: Array = Game.get_script().get_script_constant_map().get("SEASONS", [])
-	var sname := "CAMPAIGN COMPLETE"
+	var sname := tr("CAMPAIGN COMPLETE")
 	if seasons.size() > 1 and season >= 1:
-		sname = "%s COMPLETE" % str(seasons[clampi(season - 1, 0, seasons.size() - 1)].get("name", "SEASON %d" % season))
+		var sd: Dictionary = seasons[clampi(season - 1, 0, seasons.size() - 1)]
+		var sn: String = tr(str(sd.name)) if sd.has("name") else tr("SEASON %d") % season
+		sname = tr("%s COMPLETE") % sn
 	var s := UiKit.label(sname, 46, UiKit.GOLD, 10)
 	s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title_box.add_child(s)
@@ -282,7 +284,7 @@ func _build_credits() -> void:
 	logo.custom_minimum_size = Vector2(700, 395)
 	credits.add_child(logo)
 	_gap(30)
-	_line("CREW LOGBOOK", 30, Color(1, 1, 1, 0.55), 6)
+	_line(tr("CREW LOGBOOK"), 30, Color(1, 1, 1, 0.55), 6)
 	# campaign stats
 	var stars := Game.total_stars()
 	var cleared := 0
@@ -295,23 +297,23 @@ func _build_credits() -> void:
 		if st >= 3:
 			perfect += 1
 		best += int(Game.best_tips.get(l.id, 0))
-	_stat("Stars earned", "%d / %d" % [stars, Game.LEVELS.size() * 3])
-	_stat("Flights cleared", "%d / %d" % [cleared, Game.LEVELS.size()])
-	_stat("Three-star flights", str(perfect))
-	_stat("Best tips, all routes", "$%d" % best)
+	_stat(tr("Stars earned"), "%d / %d" % [stars, Game.LEVELS.size() * 3])
+	_stat(tr("Flights cleared"), "%d / %d" % [cleared, Game.LEVELS.size()])
+	_stat(tr("Three-star flights"), str(perfect))
+	_stat(tr("Best tips, all routes"), "$%d" % best)
 	var meta := get_node_or_null("/root/Meta")
 	if meta:
 		var md = meta.get("data")
 		var ms: Dictionary = md.get("stats", {}) if md is Dictionary else {}
 		if int(ms.get("served", 0)) > 0:
-			_stat("Passengers served", str(int(ms.served)))
+			_stat(tr("Passengers served"), str(int(ms.served)))
 		if int(ms.get("flights", 0)) > 0:
-			_stat("Flights flown", str(int(ms.flights)))
+			_stat(tr("Flights flown"), str(int(ms.flights)))
 		if int(ms.get("diverted", 0)) > 0:
-			_stat("Diverted to Reykjavik", "%d (sorry)" % int(ms.diverted))
+			_stat(tr("Diverted to Reykjavik"), tr("%d (sorry)") % int(ms.diverted))
 	# this season's routes
 	_gap(30)
-	_line("THE ROUTES", 30, Color(1, 1, 1, 0.55), 6)
+	_line(tr("THE ROUTES"), 30, Color(1, 1, 1, 0.55), 6)
 	var first := 0
 	var last := Game.LEVELS.size() - 1
 	var seasons: Array = Game.get_script().get_script_constant_map().get("SEASONS", [])
@@ -324,7 +326,7 @@ func _build_credits() -> void:
 		var row := HBoxContainer.new()
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
 		row.add_theme_constant_override("separation", 14)
-		var rl := UiKit.label("%s > %s   %s" % [l2.from, l2.to, l2.title], 30, Color.WHITE, 8)
+		var rl := UiKit.label("%s > %s   %s" % [l2.from, l2.to, tr(l2.title)], 30, Color.WHITE, 8)
 		rl.custom_minimum_size = Vector2(560, 0)
 		row.add_child(rl)
 		var st2 := int(Game.progress.get(l2.id, 0))
@@ -339,24 +341,24 @@ func _build_credits() -> void:
 	# credits proper
 	_gap(60)
 	for block in [
-		["A GAME BY", ["Jeroen Nijhuis"]],
-		["DESIGN, CODE & VOXELS", ["Jeroen Nijhuis", "with a lot of help from Claude"]],
-		["YOUR CAPTAIN TODAY", ["Eric (ElevenLabs voice)"]],
-		["FIRST OFFICER", ["Charlie (ElevenLabs voice)"]],
-		["MUSIC & SOUND", ["Made with ElevenLabs Music & Sound Effects"]],
-		["ENGINE", ["Godot Engine 4.7"]],
-		["FONT", ["Pixelify Sans"]],
-		["CABIN CREW", ["You. Obviously."]],
-		["SPECIAL THANKS", ["Everyone who pressed the call button", "The chicken", "Reykjavik, for always taking us in"]],
+		[tr("A GAME BY"), ["Jeroen Nijhuis"]],
+		[tr("DESIGN, CODE & VOXELS"), ["Jeroen Nijhuis", tr("with a lot of help from Claude")]],
+		[tr("YOUR CAPTAIN TODAY"), [tr("%s (ElevenLabs voice)") % "Eric"]],
+		[tr("FIRST OFFICER"), [tr("%s (ElevenLabs voice)") % "Charlie"]],
+		[tr("MUSIC & SOUND"), [tr("Made with ElevenLabs Music & Sound Effects")]],
+		[tr("ENGINE"), ["Godot Engine 4.7"]],
+		[tr("FONT"), ["Pixelify Sans"]],
+		[tr("CABIN CREW"), [tr("You. Obviously.")]],
+		[tr("SPECIAL THANKS"), [tr("Everyone who pressed the call button"), tr("The chicken"), tr("Reykjavik, for always taking us in")]],
 	]:
 		_line(block[0], 26, UiKit.GOLD, 6)
 		for n in block[1]:
 			_line(n, 40, UiKit.CREAM, 10)
 		_gap(36)
 	_gap(140)
-	var thanks := _line("THANK YOU FOR FLYING OVERBOOKED", 60, UiKit.CREAM, 12)
+	var thanks := _line(tr("THANK YOU FOR FLYING OVERBOOKED"), 60, UiKit.CREAM, 12)
 	thanks.name = "Thanks"
-	_line("See you on the next flight.", 30, Color(1, 1, 1, 0.7), 6)
+	_line(tr("See you on the next flight."), 30, Color(1, 1, 1, 0.7), 6)
 
 
 func _stat(label: String, value: String) -> void:

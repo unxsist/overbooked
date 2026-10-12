@@ -41,7 +41,7 @@ func request_coffee() -> void:
 	coffee_time = COFFEE_PATIENCE
 	_refresh()
 	Audio.play("call_bell", -2.0, 0.0)
-	flight.popup("Captain wants coffee!", global_position + Vector3(0.6, 2.2, 0), Color("ffd76a"))
+	flight.popup(tr("Captain wants coffee!"), global_position + Vector3(0.6, 2.2, 0), Color("ffd76a"))
 
 
 func start_outage() -> void:
@@ -70,7 +70,7 @@ func grab(att) -> bool:
 		Audio.play("knock", -2.0, 0.0)
 		var frac := coffee_time / COFFEE_PATIENCE
 		flight.add_tips(int(10 + 15 * frac), global_position + Vector3(0.6, 2.0, 0))
-		flight.popup("Cheers, crew!", global_position + Vector3(0.6, 2.4, 0), Color("7fe08a"))
+		flight.popup(tr("Cheers, crew!"), global_position + Vector3(0.6, 2.4, 0), Color("7fe08a"))
 		_refresh()
 		return true
 	return false
@@ -101,4 +101,4 @@ func _process(dt: float) -> void:
 		_refresh()
 		Audio.voice("pa_coffee")
 		flight.add_anger(6.0)
-		flight.popup("The captain is NOT amused", global_position + Vector3(0.6, 2.2, 0), Color("e8433f"))
+		flight.popup(tr("The captain is NOT amused"), global_position + Vector3(0.6, 2.2, 0), Color("e8433f"))

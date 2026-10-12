@@ -12,6 +12,7 @@ extends Node
 ## Started automatically for players with "ai": true via Game.flight_started.
 
 const SKILLS := ["rookie", "pro", "ace"]
+# i18n-keys: name, desc
 const SKILL_INFO := {
 	"rookie": {"name": "Rookie", "desc": "Still learning. Takes it slow.", "react": Vector2(0.6, 1.2),
 		"speed": 0.82, "dawdle": 0.12, "trolley": false, "dash": false, "pips": 1, "color": Color("7fd0ff")},
@@ -170,10 +171,10 @@ static func ui_tag(skill: String, size := 20) -> PanelContainer:
 	asb.content_margin_bottom = 0
 	ai.add_theme_stylebox_override("panel", asb)
 	ai.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ai.add_child(UiKit.label("AI", size, UiKit.INK, 0, true))
+	ai.add_child(UiKit.label(I18n.t("AI"), size, UiKit.INK, 0, true))
 	ai.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(ai)
-	var l := UiKit.label(String(info.name).to_upper(), size, col.lightened(0.25), 4, true)
+	var l := UiKit.label(I18n.t(String(info.name)).to_upper(), size, col.lightened(0.25), 4, true)
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	h.add_child(l)
 	return pc

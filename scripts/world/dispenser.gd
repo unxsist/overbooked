@@ -68,7 +68,7 @@ func grab(att) -> bool:
 			it.queue_free()
 			stock += 1
 			Audio.play("luggage")
-			flight.popup("Stowed", global_position + Vector3.UP * 1.4, Color("9a6be0"))
+			flight.popup(tr("Stowed"), global_position + Vector3.UP * 1.4, Color("9a6be0"))
 			return true
 		return false
 	if att.held == null:

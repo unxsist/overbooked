@@ -30,6 +30,8 @@ const LIVE := ["served", "combo", "vip", "vip_streak", "type", "on_time", "capta
 ## Counted challenges scale with crew size (more crew, more requests).
 const SCALED := ["served", "vip", "fast"]
 
+## Display templates (translated in text()).
+# i18n-const: TYPE_NAMES
 const TYPE_NAMES := {
 	"ring": "Serve bubbly to the proposal", "dog": "Return the escaped dog", "chicken": "Return the loose chicken",
 	"doctor": "Get the doctor to the patient", "baby": "Soothe %d crying babies", "meal": "Serve %d hot meals",
@@ -128,28 +130,32 @@ static func goal(c: Dictionary, crew := -1) -> int:
 	return n
 
 
+## Display text of a challenge (translated).
 static func text(c: Dictionary, crew := -1) -> String:
 	var n := goal(c, crew)
 	match c.kind:
-		"served": return "Serve %d requests" % n
-		"no_miss": return "Don't miss a single request"
-		"max_miss": return "Miss no more than %d requests" % n
-		"combo": return "Reach a x%d combo" % n
-		"mood": return "Land with the cabin mood under %d%%" % n
-		"seated": return "Whole crew in jump seats for landing"
-		"no_fire": return "Never burn a meal"
-		"loo_wait": return "Nobody waits %d s for the loo" % n
-		"vip": return "Serve %d VIPs" % n
-		"vip_streak": return "Serve %d VIPs in a row" % n
+		"served": return I18n.t("Serve %d requests") % n
+		"no_miss": return I18n.t("Don't miss a single request")
+		"max_miss": return I18n.t("Miss no more than %d requests") % n
+		"combo": return I18n.t("Reach a x%d combo") % n
+		"mood": return I18n.t("Land with the cabin mood under %d%%") % n
+		"seated": return I18n.t("Whole crew in jump seats for landing")
+		"no_fire": return I18n.t("Never burn a meal")
+		"loo_wait": return I18n.t("Nobody waits %d s for the loo") % n
+		"vip": return I18n.t("Serve %d VIPs") % n
+		"vip_streak": return I18n.t("Serve %d VIPs in a row") % n
 		"type":
-			var s: String = TYPE_NAMES.get(c.get("t", ""), "Serve %d " + str(c.get("t", "")))
+			var t: String = str(c.get("t", ""))
+			if not TYPE_NAMES.has(t):
+				return "Serve %d %s" % [n, t]
+			var s: String = I18n.t(TYPE_NAMES[t])
 			return s % n if s.contains("%d") else s
-		"no_spill": return "Don't spill a single drink"
-		"no_slip": return "Nobody slips or trips"
-		"on_time": return "Push back on time"
-		"captain": return "Bring the captain his coffee" if n <= 1 else "Bring the captain %d coffees" % n
-		"fast": return "Serve %d requests lightning fast" % n
-		"no_flung": return "Nobody gets flung down the aisle"
+		"no_spill": return I18n.t("Don't spill a single drink")
+		"no_slip": return I18n.t("Nobody slips or trips")
+		"on_time": return I18n.t("Push back on time")
+		"captain": return I18n.t("Bring the captain his coffee") if n <= 1 else I18n.t("Bring the captain %d coffees") % n
+		"fast": return I18n.t("Serve %d requests lightning fast") % n
+		"no_flung": return I18n.t("Nobody gets flung down the aisle")
 	return str(c.kind)
 
 
