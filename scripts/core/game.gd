@@ -415,12 +415,28 @@ const DEFAULT_SETTINGS := {
 	"fog": true, "particles": 1.0, "weather_fx": true, "aa": 0,
 	# audio
 	"master": 1.0, "music": 0.7, "sfx": 1.0, "voice": 1.0, "ambience": 0.8, "mute_unfocused": true,
+	# interface: HUD layout modules ("hud_layout" is a preset over them, see UI_PRESETS)
+	"hud_layout": "classic", "ui_status": "panels", "ui_orders": "tickets", "ui_bubbles": "cards",
+	"ui_prompts": "pills", "ui_objective": "pill", "ui_banners": "big", "ui_toasts": "top",
+	"ui_checklist": "panel", "ui_popups": "all",
 	# gameplay ("language": "" follows the system language, else en / nl / de / fr / es)
 	"language": "", "relaxed": false, "coach": true, "bubble_size": 1.0, "control_hints": "auto",
 	# accessibility
 	"shake": 1.0, "flash": 1.0, "colorblind": false, "toggle_hold": false, "game_speed": 1.0, "high_contrast": false,
 	# controls: device -> action -> [[keycode, location], ...] overrides
 	"binds": {},
+}
+## HUD layout presets: the original plus three decluttered proposals.
+## Changing a single module by hand switches the layout to "custom".
+const UI_PRESETS := {
+	"classic": {"ui_status": "panels", "ui_orders": "tickets", "ui_bubbles": "cards", "ui_prompts": "pills",
+		"ui_objective": "pill", "ui_banners": "big", "ui_toasts": "top", "ui_checklist": "panel", "ui_popups": "all", "control_hints": "auto"},
+	"minimal": {"ui_status": "capsule", "ui_orders": "none", "ui_bubbles": "icons", "ui_prompts": "keycap",
+		"ui_objective": "toast", "ui_banners": "slim", "ui_toasts": "results", "ui_checklist": "compact", "ui_popups": "less", "control_hints": "never"},
+	"dock": {"ui_status": "dock", "ui_orders": "dock", "ui_bubbles": "icons", "ui_prompts": "dock",
+		"ui_objective": "dock", "ui_banners": "slim", "ui_toasts": "corner", "ui_checklist": "dock", "ui_popups": "less", "control_hints": "never"},
+	"focus": {"ui_status": "auto", "ui_orders": "urgent", "ui_bubbles": "focus", "ui_prompts": "fade",
+		"ui_objective": "fade", "ui_banners": "slim", "ui_toasts": "corner", "ui_checklist": "compact", "ui_popups": "all", "control_hints": "auto"},
 }
 ## Graphics presets (anything changed by hand switches the preset to "custom").
 const GRAPHICS_PRESETS := {
@@ -439,6 +455,9 @@ func _ready() -> void:
 		if a.begins_with("--lang="):
 			I18n.forced = a.substr(7)  # dev: screenshot a language without saving it
 	load_progress()
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--hud="):
+			set_setting("hud_layout", a.substr(6))  # dev: screenshot a HUD layout (not saved)
 	apply_settings()
 	# AI crew members (players with "ai": true) get their brains when a flight starts
 	flight_started.connect(func(f: Node): CrewAI.on_flight_started(f))
@@ -511,6 +530,18 @@ func apply_settings() -> void:
 ## Change one setting; graphics options flip the preset to "custom", picking a preset applies it.
 func set_setting(key: String, value: Variant) -> void:
 	settings[key] = value
+	if key == "hud_layout" and UI_PRESETS.has(value):
+		for k in UI_PRESETS[value]:
+			settings[k] = UI_PRESETS[value][k]
+	elif UI_PRESETS.classic.has(key):
+		settings.hud_layout = "custom"
+		for pn in UI_PRESETS:
+			var same := true
+			for k in UI_PRESETS[pn]:
+				if settings.get(k) != UI_PRESETS[pn][k]:
+					same = false
+			if same:
+				settings.hud_layout = pn
 	if key == "preset" and GRAPHICS_PRESETS.has(value):
 		for k in GRAPHICS_PRESETS[value]:
 			settings[k] = GRAPHICS_PRESETS[value][k]

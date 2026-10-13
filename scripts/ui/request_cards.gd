@@ -379,7 +379,11 @@ func _process(_dt: float) -> void:
 		var root: Control = c.root
 		move_child(root, -1)
 		var att: Node = focus.get(tag.key)
-		var open := att != null
+		# bubble modes: cards (the focused one expands with text) | icons (never expand,
+		# the focused one just grows) | focus (icons; calm, distant ones fade into the cabin)
+		var bmode := str(Game.settings.get("ui_bubbles", "cards"))
+		var open := att != null and bmode == "cards"
+		var near := att != null
 		var col: Color = cat_color(tag.cat)
 		var frac: float = tag.get("frac", -1.0)
 		var zone: Variant = tag.get("zone")   # skill meter (haggling): a gold target zone instead of patience
@@ -461,12 +465,18 @@ func _process(_dt: float) -> void:
 			want_scale = 1.12 + 0.06 * sin(now * 0.014)
 		elif urgent:
 			want_scale = 1.0 + 0.06 * pulse
+		if near and not open:
+			want_scale = maxf(want_scale, 1.22)
+		elif bmode == "focus" and not urgent and not wanted:
+			want_scale *= 0.82
 		want_scale *= float(Game.settings.get("bubble_size", 1.0))
 		root.pivot_offset = Vector2(sz.x * 0.5, sz.y + 8)
 		root.scale = Vector2.ONE * lerpf(root.scale.x, want_scale, 0.3)
 		# see-through when a crew member is underneath (unless it's the one they're on)
 		var a_want := 1.0
-		if not open:
+		if bmode == "focus" and not near and not urgent and not wanted:
+			a_want = 0.5
+		if not open and not near:
 			for cr in crew_rects:
 				if r.intersects(cr[1]):
 					a_want = 0.3

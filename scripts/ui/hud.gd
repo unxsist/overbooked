@@ -81,6 +81,11 @@ var objective_label: Label
 var vignette: TextureRect
 var mood_label: Label
 var _mood_warned := false
+var modern: HudModern
+var status_panels: Control
+var top_left: Control
+var _obj_t := 0.0          # time since the objective text changed (toast / fade objective modes)
+var _obj_seen := 0.0
 
 
 static func font(size: int, outline := 8) -> LabelSettings:
@@ -136,6 +141,7 @@ func _ready() -> void:
 
 	# ---- top-left: order tickets
 	var tl := VBoxContainer.new()
+	top_left = tl
 	tl.position = Vector2(24, 20)
 	tl.add_theme_constant_override("separation", 12)
 	root.add_child(tl)
@@ -153,6 +159,7 @@ func _ready() -> void:
 
 	# ---- top-right: route + timer, tips + stars, mood
 	var tr := VBoxContainer.new()
+	status_panels = tr
 	tr.anchor_left = 1.0
 	tr.anchor_right = 1.0
 	tr.offset_left = -560
@@ -325,6 +332,12 @@ func _ready() -> void:
 			var al := _label(row, act[1] + "  ", 20, 5)
 			al.label_settings.font_color = Color(1, 1, 1, 0.85)
 
+	if Game.settings.get("control_hints", "auto") == "never" or HudModern.dock_on():
+		players_box.modulate.a = 0.0
+	modern = HudModern.new()
+	modern.hud = self
+	modern.flight = flight
+	root.add_child(modern)
 	_build_pause()
 	get_viewport().size_changed.connect(_fit_root)
 	apply_scale()
@@ -384,15 +397,28 @@ func _label(parent: Node, text: String, size: int, outline := 8) -> Label:
 	return l
 
 
+var _banner_tw: Tween
+
+
 func banner(title: String, sub: String) -> void:
 	banner_title.text = title
 	banner_sub.text = sub
-	var tw := create_tween()
-	banner_box.scale = Vector2(1.6, 1.6)
-	tw.tween_property(banner_box, "modulate:a", 1.0, 0.15)
-	tw.parallel().tween_property(banner_box, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_interval(1.8)
-	tw.tween_property(banner_box, "modulate:a", 0.0, 0.4)
+	if _banner_tw:
+		_banner_tw.kill()
+	var slim := HudModern.ui("banners") != "big"
+	# slim banners: a smaller headline tucked under the top bar instead of a giant title over the cabin
+	banner_title.label_settings.font_size = 50 if slim else 96
+	banner_title.label_settings.outline_size = 12 if slim else 18
+	banner_sub.label_settings.font_size = 24 if slim else 36
+	banner_sub.label_settings.outline_size = 8 if slim else 10
+	banner_box.offset_top = banner_box.offset_top if slim else 190.0
+	banner_box.visible = not (slim and HudModern.dock_on())  # the dock shows it instead
+	_banner_tw = create_tween()
+	banner_box.scale = Vector2(1.25, 1.25) if slim else Vector2(1.6, 1.6)
+	_banner_tw.tween_property(banner_box, "modulate:a", 1.0, 0.15)
+	_banner_tw.parallel().tween_property(banner_box, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_banner_tw.tween_interval(1.3 if slim else 1.8)
+	_banner_tw.tween_property(banner_box, "modulate:a", 0.0, 0.35)
 
 
 func bump_tips() -> void:
@@ -404,6 +430,8 @@ func fly_coins(from: Vector2, count: int) -> void:
 	if from == Vector2.ZERO:
 		return
 	var to := tips_label.get_global_rect().get_center() - Vector2(40, 0)
+	if modern and modern.coin_target() != Vector2.INF:
+		to = modern.coin_target() - Vector2(30, 0)
 	for i in count:
 		var c := TextureRect.new()
 		c.texture = Icons.tex("coin", 3)
@@ -561,6 +589,25 @@ func _process(dt: float) -> void:
 	mood_face.texture = Icons.tex("heart" if a < 0.3 else ("question" if a < 0.6 else "angry"), 3)
 	mood_label.text = tr("HAPPY") if a < 0.3 else (tr("GRUMPY") if a < 0.7 else tr("FURIOUS!"))
 	mood_label.label_settings.font_color = Color("7fe08a") if a < 0.3 else (Color("f7c843") if a < 0.7 else Color("ff6a5a"))
+	_apply_layout()
+
+
+## Show / hide the classic HUD blocks according to the Interface settings.
+func _apply_layout() -> void:
+	status_panels.visible = HudModern.ui("status") == "panels"
+	tickets_box.visible = HudModern.ui("orders") == "tickets"
+	if HudModern.ui("checklist") != "panel":
+		checklist_panel.visible = false
+	tip_label.visible = tip_label.visible and HudModern.ui("objective") in ["pill"]
+	top_left.position = Vector2(24, 20)
+	# slim banners sit just under the top bar (and under its one-line checklist)
+	if HudModern.ui("banners") != "big" and modern:
+		var y := 24.0
+		if modern.capsule.visible:
+			y = modern.capsule.position.y + modern.capsule.size.y + 10.0
+			if modern.cap_check.visible:
+				y += 34.0
+		banner_box.offset_top = y
 
 
 func _update_tickets() -> void:
@@ -785,13 +832,30 @@ func _update_objective() -> void:
 	var o: String = flight.objective()
 	if o != objective_label.text:
 		objective_label.text = o
+		_obj_t = 0.0
 		objective_panel.pivot_offset = objective_panel.size * 0.5
 		objective_panel.scale = Vector2(1.12, 1.12)
 		create_tween().tween_property(objective_panel, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	objective_panel.visible = o != "" and not (flight.coach and flight.coach.showing())
+	# objective modes: pill (always) | toast (a few seconds after it changes) | fade (toast + an
+	# occasional reminder) | dock (shown in the bottom dock instead)
+	var om := HudModern.ui("objective")
+	_obj_t += get_process_delta_time()
+	var obj_on := o != "" and not (flight.coach and flight.coach.showing())
+	match om:
+		"toast":
+			obj_on = obj_on and _obj_t < 4.5
+		"fade":
+			obj_on = obj_on and (_obj_t < 4.5 or fmod(_obj_t, 25.0) < 3.5)
+		"dock":
+			obj_on = false
+	objective_panel.visible = obj_on
+	objective_panel.offset_top = -200 - (modern.bottom_inset() - 60.0 if modern and modern.dock.visible else 0.0)
+	objective_panel.offset_bottom = objective_panel.offset_top + 54
 	tip_label.visible = o == "" and flight.flight_time < 60.0
 	var hints: String = Game.settings.get("control_hints", "auto")
 	var show_chips: bool = hints == "always" or (hints == "auto" and flight.flight_time < 25.0) or pause_panel.visible
+	if HudModern.dock_on() and not pause_panel.visible:
+		show_chips = false  # the dock already shows each crew member's keys
 	players_box.modulate.a = lerpf(players_box.modulate.a, 1.0 if show_chips else 0.0, 0.05)
 	# critical cabin mood: pulsing red edges + one-time warning
 	var a: float = flight.anger / 100.0
@@ -812,13 +876,24 @@ func _update_objective() -> void:
 var _prompt_boxes := {}   # attendant -> PanelContainer
 
 
+## Action prompts above the crew. Modes (Settings > Interface > Action prompts):
+## pills: key + text in a panel | keycap: just the key and a short word, no panel |
+## fade: pills that fade out once you've seen them | dock: shown in the bottom dock instead.
 func _update_prompts() -> void:
+	var mode := HudModern.ui("prompts")
 	var placed: Array = []
 	for a in flight.attendants:
 		var box: PanelContainer = _prompt_boxes.get(a)
+		if box != null and box.get_meta("mode", "") != mode:
+			box.queue_free()
+			box = null
 		if box == null:
 			box = PanelContainer.new()
-			box.add_theme_stylebox_override("panel", panel_style(Color(0.05, 0.06, 0.12, 0.82), a.color, 12))
+			box.set_meta("mode", mode)
+			if mode == "keycap":
+				box.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+			else:
+				box.add_theme_stylebox_override("panel", panel_style(Color(0.05, 0.06, 0.12, 0.82), a.color, 12))
 			box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			var v := VBoxContainer.new()
 			v.add_theme_constant_override("separation", 2)
@@ -830,18 +905,21 @@ func _update_prompts() -> void:
 		# status-only lines ("Brewing...") are dropped; when the action is already shown
 		# inside a request card, the pill above the attendant hides
 		lines = lines.filter(func(ln): return ln[0] != "" or not cards.focused(a))
-		var show: bool = not lines.is_empty() and flight.controls_enabled() and flight.phase != "intro" and not pause_panel.visible and not cards.claims(a)
+		if mode == "keycap":
+			lines = lines.filter(func(ln): return ln[0] != "")
+		var show: bool = not lines.is_empty() and flight.controls_enabled() and flight.phase != "intro" and not pause_panel.visible and not cards.claims(a) and mode != "dock"
 		box.visible = show
 		if not show:
 			continue
 		var key := str(lines)
 		if box.get_meta("key", "") != key:
 			box.set_meta("key", key)
+			box.set_meta("since", Time.get_ticks_msec())
 			for c in v.get_children():
 				c.queue_free()
 			for ln in lines:
 				var h := HBoxContainer.new()
-				h.add_theme_constant_override("separation", 8)
+				h.add_theme_constant_override("separation", 6 if mode == "keycap" else 8)
 				v.add_child(h)
 				if ln[0] != "":
 					var kc := PanelContainer.new()
@@ -852,22 +930,29 @@ func _update_prompts() -> void:
 					sb.content_margin_right = 7
 					sb.content_margin_bottom = 1
 					sb.border_width_bottom = 3
-					sb.border_color = Color("9aa3ae")
+					sb.border_color = a.color.darkened(0.2) if mode == "keycap" else Color("9aa3ae")
 					kc.add_theme_stylebox_override("panel", sb)
 					h.add_child(kc)
 					var kl := Label.new()
 					kl.text = ln[0]
-					kl.label_settings = font(17, 0)
+					kl.label_settings = font(17 if mode != "keycap" else 16, 0)
 					kl.label_settings.font_color = Color("1c1c24")
 					kc.add_child(kl)
 				var tl := Label.new()
 				tl.text = ln[1]
-				tl.label_settings = font(19, 5)
+				tl.label_settings = font(19 if mode != "keycap" else 17, 5 if mode != "keycap" else 6)
 				tl.label_settings.font_color = Color.WHITE if ln[0] != "" else Color("ffd76a")
 				h.add_child(tl)
 			box.reset_size()
 			box.scale = Vector2(0.85, 0.85)
 			create_tween().tween_property(box, "scale", Vector2.ONE, 0.12)
+		# fade mode: once read (2.5 s), the prompt steps back until it changes
+		if mode in ["fade", "keycap"]:
+			var age := (Time.get_ticks_msec() - int(box.get_meta("since", 0))) / 1000.0
+			var hold := 2.5 if mode == "fade" else 4.0
+			box.modulate.a = clampf(1.0 - (age - hold) / 0.6, 0.0, 1.0)
+		else:
+			box.modulate.a = 1.0
 		var sp: Vector2 = flight.world_to_hud(a.global_position + Vector3.UP * 1.7)
 		var sz := box.get_combined_minimum_size()
 		box.pivot_offset = Vector2(sz.x * 0.5, sz.y)

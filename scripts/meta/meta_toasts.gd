@@ -24,7 +24,7 @@ func push(title: String, text: String, icon: String, reward := "", style := "gol
 func _process(dt: float) -> void:
 	_t += dt
 	if current == null:
-		if queue.is_empty():
+		if queue.is_empty() or _hold_for_results():
 			return
 		_show(queue.pop_front())
 		return
@@ -44,6 +44,14 @@ func _process(dt: float) -> void:
 		tw.chain().tween_callback(func():
 			c.queue_free()
 			current = null)
+
+
+## Interface setting "Unlock pop-ups: after the flight" keeps toasts queued while flying.
+func _hold_for_results() -> bool:
+	if Game.settings.get("ui_toasts", "top") != "results":
+		return false
+	var main := get_tree().root.get_node_or_null("Main")
+	return main != null and main.get("current") is Flight and not main.current.phase in ["done", "failed"]
 
 
 func _show(d: Dictionary) -> void:
@@ -88,11 +96,17 @@ func _show(d: Dictionary) -> void:
 		return
 	pc.reset_size()
 	var vw := get_viewport().get_visible_rect().size.x
-	pc.position = Vector2((vw - pc.size.x) * 0.5, -pc.size.y - 20.0)
-	pc.pivot_offset = pc.size * 0.5
+	var corner: bool = Game.settings.get("ui_toasts", "top") == "corner"
+	if corner:
+		# small, top-right, out of the way of the cabin
+		pc.scale = Vector2(0.62, 0.62)
+		pc.position = Vector2(vw - pc.size.x * 0.62 - 24.0, -pc.size.y - 20.0)
+	else:
+		pc.position = Vector2((vw - pc.size.x) * 0.5, -pc.size.y - 20.0)
+		pc.pivot_offset = pc.size * 0.5
 	pc.modulate.a = 1.0
 	var tw := pc.create_tween()
-	tw.tween_property(pc, "position:y", 96.0, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(pc, "position:y", 20.0 if corner else 96.0, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	Audio.play("unlock" if d.style == "gold" else "star", -3.0, 0.0)
 	if d.style == "gold":
 		Audio.play("cheer_small", -10.0, 0.05)

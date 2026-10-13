@@ -1256,11 +1256,16 @@ func drop_on_floor(it: Item, pos: Vector3) -> void:
 
 
 func popup(text: String, pos: Vector3, col := Color.WHITE) -> void:
+	# "Floating text: less" skips the tip amounts (the coins already fly to the counter)
+	# and keeps the rest small and quick
+	var less: bool = Game.settings.get("ui_popups", "all") == "less"
+	if less and text.begins_with("+$"):
+		return
 	var l := Label3D.new()
 	l.text = text
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.no_depth_test = true
-	l.pixel_size = 0.014
+	l.pixel_size = 0.011 if less else 0.014
 	l.font_size = 24
 	l.outline_size = 10
 	l.modulate = col
