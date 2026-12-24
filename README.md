@@ -1,28 +1,58 @@
 # Overbooked ✈️
 
-A chaotic Overcooked-style co-op game where you're the cabin crew. Board the passengers,
-stow their bags, close the bins, serve drinks and hot meals from the galley or the trolley,
+![Drinks and snacks at 11 kilometres](docs/screenshots/05_spring_break_party.png)
+
+A chaotic co-op game for one to four players, inspired by Overcooked, in which you are the cabin crew. Board the
+passengers, stow their bags, close the bins, serve drinks and hot meals from the galley or the trolley,
 clean the lavatories, survive turbulence, and land with a happy cabin.
 
 Voxel art, rendered at low resolution through a pixel-outline post-process, with real-time
 lighting: sun shafts through the windows, volumetric fog, glowing call lights, oven fires
 and night-flight mood lighting.
 
+## How it grew
+
+**8 October 2026: the first version.** Nine flights, six aircraft, drinks, meals, bags, toilets and storms. It
+played, but you could hardly see what a passenger wanted.
+
+![The first version](docs/history/2026-10-08-first.png)
+
+**8 October: readable requests.** A card above every passenger and station says what is wanted and which key does
+it. Clear, but the cabin disappeared behind the cards.
+
+![Request cards everywhere](docs/history/2026-10-08-cards.png)
+
+**9 October: an airy cabin.** The cards shrank to small bubbles that open when you walk up to them, the art got
+another round, and the keys were changed so two people fit on one laptop. That is the picture at the top.
+
+**11 October: a reason to come back.** Coach tips, challenges, progression, and settings with graphics presets,
+accessibility options and remappable keys.
+
+**12 October: a second season.** Nine more flights with their own rules and boss flights, AI crew members, an endless
+shift and a daily flight, five languages, and music that follows the mood of the cabin.
+
+**13 October: a calmer screen.** Three proposals for the layout of the on-screen information, to choose from in the
+settings.
+
+## What works, and what doesn't yet
+
+Works: all eighteen flights, alone, together or with AI crew, plus endless and daily. An autopilot flies the
+flights as a test.
+
+Open: the choice between the three screen layouts. Playing together is on one computer only, not over a network,
+and the captain speaks English in every language. Last worked on in October 2026.
+
 ## Download a build
 
-Every push runs the **Build game** GitHub Action (`.github/workflows/build.yml`). It exports Linux,
-Windows and macOS (universal: Intel + Apple Silicon) builds with Godot 4.7.2, smoke-tests the Linux
-build by letting the AI crew fly a short flight, and packages `Overbooked-linux` (.tar.gz),
-`Overbooked-windows` (.zip) and `Overbooked-macos` (.zip).
-Builds of `master` are published to the rolling **[latest release](../../releases/tag/latest)**
-(Releases page → "Latest build"); builds of other branches and pull requests are attached to their
-Actions run as short-lived artifacts.
+The [releases page](../../releases) has the game for Linux, Windows and macOS (universal: Intel and Apple Silicon),
+with sound. The macOS app is ad-hoc signed, not notarised: after unzipping, right-click `Overbooked.app` and
+choose Open, or run `xattr -cr Overbooked.app` once.
 
-The macOS app is ad-hoc signed, not notarized, so Gatekeeper will block the first launch. After
-unzipping, either right-click `Overbooked.app` > Open, or run `xattr -cr Overbooked.app` once.
+## About the sound
 
-Local export: `godot --headless --export-release "Linux" export/linux/Overbooked.x86_64`
-(needs the 4.7.2 export templates).
+The music, sound effects and announcements were made with ElevenLabs. Its terms allow them inside a finished
+game but not as loose files, so they are in the builds and not in this repository. From this source the game
+runs the same, in silence.
 
 ## Run
 
@@ -239,7 +269,7 @@ Tap **Use** while carrying something to **throw** it: teammates catch it, and so
 who want it ("Nice throw!"). Drinks splash if they hit the floor. **VIPs** (gold star) tip 2.2×
 but have little patience.
 
-Requests arrive at an Overcooked-style pace: there's a cap on how many can be open at once
+Requests come at a brisk pace, with a cap on how many can be open at once
 (more crew, more requests), so the cabin stays busy without drowning you. Each request shows as
 a small bubble with a patience bar over the passenger; walk up to it and it expands to say what
 they want and which key does what.
@@ -269,7 +299,7 @@ the flight diverts to Reykjavik.
   simulated taxi route, lights, gates, tug). The plane stays put; the airport moves.
 - `scripts/ui`: title, crew check-in, route map, HUD and results
 - `shaders/`: pixel outline post-process (Forward+ and Compatibility variants)
-- `assets/audio`: sound effects, captain announcements and music (not in this repository)
+- `assets/audio`: where sound effects, announcements and music belong (not in this repository)
 
 ## Dev tooling
 
@@ -294,3 +324,13 @@ godot -- --lang=fr --shot-1080 --screen=map --shots=video_tmp/fr --at=3   # any 
 python3 tools/i18n.py extract && python3 tools/i18n.py check     # refresh translation keys, check them
 godot -- --test-flight --level=3 --bot --lazy --trace-music      # log adaptive-music states, stings, captain lines
 ```
+
+Local export: `godot --headless --export-release "Linux" export/linux/Overbooked.x86_64` (needs the 4.7.2
+export templates). The **Build game** action does the same for all three systems, by hand, and without sound.
+
+## Credits and licence
+
+Voxel art, code and levels were made for this game; sound with [ElevenLabs](https://elevenlabs.io); engine
+[Godot](https://godotengine.org); fonts Pixelify Sans and Silkscreen (SIL Open Font License). Airports are real, airlines are made up. No licence chosen yet: all rights reserved.
+
+The history was tidied before publishing: times, generated audio and working notes were left out.

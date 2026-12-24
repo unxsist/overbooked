@@ -1,15 +1,14 @@
 name: Build game
 
+# By hand only: a build from this repository has no sound, so it must not replace the releases.
 on:
-  push:
-  pull_request:
   workflow_dispatch:
 
 env:
   GODOT_VERSION: 4.7.2
 
 permissions:
-  contents: write   # publish master builds to the rolling "latest" release
+  contents: read
 
 jobs:
   export:
@@ -94,22 +93,7 @@ jobs:
             echo "PKG=${{ matrix.artifact }}.zip" >> "$GITHUB_ENV"
           fi
 
-      # master builds go to a rolling "latest" release (release assets don't count
-      # toward the Actions artifact storage quota); other branches/PRs get a
-      # short-lived artifact
-      - name: Publish to the "latest" release
-        if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          git tag -f latest
-          git push -f origin refs/tags/latest || true
-          gh release view latest >/dev/null 2>&1 || gh release create latest --prerelease --title "Latest build" --notes "Automatic build of master." || true
-          gh release upload latest "$PKG" --clobber
-          gh release edit latest --notes "Automatic build of master at ${GITHUB_SHA::7} ($(date -u +'%Y-%m-%d %H:%M') UTC)."
-
       - name: Upload artifact
-        if: github.ref != 'refs/heads/master' || github.event_name == 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}-${{ github.sha }}
